@@ -67,6 +67,7 @@ Get documents into DocOrganizer — via multi-file drag-and-drop/file picker upl
 </decisions>
 
 <canonical_refs>
+
 ## Canonical References
 
 **Downstream agents MUST read these before planning or implementing.**
@@ -74,6 +75,7 @@ Get documents into DocOrganizer — via multi-file drag-and-drop/file picker upl
 No external specs — requirements fully captured in decisions above and REQUIREMENTS.md (ING-01, ING-02, ING-05, PLAT-01).
 
 ### Key source files
+
 - `frontend/app/routes/platform/upload.tsx` — existing static upload UI to wire
 - `backend/config.py` — Tigris and Supabase settings already declared
 - `backend/routers/` — router pattern for new endpoints
@@ -81,21 +83,25 @@ No external specs — requirements fully captured in decisions above and REQUIRE
 </canonical_refs>
 
 <code_context>
+
 ## Existing Code Insights
 
 ### Reusable Assets
+
 - `Icon` component: has `camera`, `upload`, `file-text`, `plus`, `x`, `check-circle`, `alert-triangle` icons — covers upload flow UI needs
 - `AuthGuard` layout: all platform routes already protected
 - Supabase client singleton (`frontend/app/services/supabase.ts`): available for metadata writes
 - Backend auth middleware (`backend/auth.py`): `get_current_user` dependency for protected endpoints
 
 ### Established Patterns
+
 - React Router 7 route modules with `meta()` exports
 - Tailwind CSS with custom theme tokens (`bg-bg`, `bg-surface`, `text-text-primary`, `bg-accent`, etc.)
 - Backend FastAPI routers in `backend/routers/` package
 - Pydantic settings for config (`backend/config.py`)
 
 ### Integration Points
+
 - `frontend/app/routes.ts` — needs `/scan` route added, upload route already registered
 - `backend/app.py` — needs new upload/presign router mounted
 - Tigris (S3-compatible) — presigned PUT via boto3/aioboto3
@@ -126,5 +132,5 @@ No external specs — requirements fully captured in decisions above and REQUIRE
 
 ---
 
-*Phase: 03-upload-storage*
-*Context gathered: 2026-04-03*
+_Phase: 03-upload-storage_
+_Context gathered: 2026-04-03_

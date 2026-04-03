@@ -72,10 +72,10 @@
 5. Uploaded documents appear in the library with a "processing" status indicator and are traceable via a job ID
    **Plans**: 4 plans
    Plans:
-   - [ ] 03-01-PLAN.md — Backend upload router: presigned URLs, duplicate check, document metadata
-   - [ ] 03-02-PLAN.md — PWA manifest, service worker, app shell caching
-   - [ ] 03-03-PLAN.md — Wire multi-file upload UI with progress bars and duplicate detection
-   - [ ] 03-04-PLAN.md — Camera scan route: capture, crop, batch, PDF assembly and upload
+   - [x] 03-01-PLAN.md — Backend upload router: presigned URLs, duplicate check, document metadata
+   - [x] 03-02-PLAN.md — PWA manifest, service worker, app shell caching
+   - [x] 03-03-PLAN.md — Wire multi-file upload UI with progress bars and duplicate detection
+   - [x] 03-04-PLAN.md — Camera scan route: capture, crop, batch, PDF assembly and upload
    **UI hint**: yes
 
 ### Phase 4: Ingestion Pipeline
