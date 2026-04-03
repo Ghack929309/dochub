@@ -54,9 +54,9 @@
 6. New user receives a verification email and clicking the link marks the account verified
    **Plans**: 3 plans
    Plans:
-   - [ ] 02-01-PLAN.md — Frontend Supabase client singleton, AuthProvider context, auth guard
-   - [ ] 02-02-PLAN.md — Backend JWT auth middleware (get_current_user), /auth/me endpoint, tests
-   - [ ] 02-03-PLAN.md — Wire login/signup, OAuth, callback, reset-password, route protection
+   - [x] 02-01-PLAN.md — Frontend Supabase client singleton, AuthProvider context, auth guard
+   - [x] 02-02-PLAN.md — Backend JWT auth middleware (get_current_user), /auth/me endpoint, tests
+   - [x] 02-03-PLAN.md — Wire login/signup, OAuth, callback, reset-password, route protection
 
 ### Phase 3: Upload & Storage
 
@@ -72,9 +72,9 @@
 5. Uploaded documents appear in the library with a "processing" status indicator and are traceable via a job ID
    **Plans**: 3 plans
    Plans:
-   - [ ] 02-01-PLAN.md — Frontend Supabase client singleton, AuthProvider context, auth guard
-   - [ ] 02-02-PLAN.md — Backend JWT auth middleware (get_current_user), /auth/me endpoint, tests
-   - [ ] 02-03-PLAN.md — Wire login/signup, OAuth, callback, reset-password, route protection
+   - [x] 02-01-PLAN.md — Frontend Supabase client singleton, AuthProvider context, auth guard
+   - [x] 02-02-PLAN.md — Backend JWT auth middleware (get_current_user), /auth/me endpoint, tests
+   - [x] 02-03-PLAN.md — Wire login/signup, OAuth, callback, reset-password, route protection
    **UI hint**: yes
 
 ### Phase 4: Ingestion Pipeline
@@ -91,9 +91,9 @@
 5. Every document has searchable auto-tags applied; no manual tagging is required at any point
    **Plans**: 3 plans
    Plans:
-   - [ ] 02-01-PLAN.md — Frontend Supabase client singleton, AuthProvider context, auth guard
-   - [ ] 02-02-PLAN.md — Backend JWT auth middleware (get_current_user), /auth/me endpoint, tests
-   - [ ] 02-03-PLAN.md — Wire login/signup, OAuth, callback, reset-password, route protection
+   - [x] 02-01-PLAN.md — Frontend Supabase client singleton, AuthProvider context, auth guard
+   - [x] 02-02-PLAN.md — Backend JWT auth middleware (get_current_user), /auth/me endpoint, tests
+   - [x] 02-03-PLAN.md — Wire login/signup, OAuth, callback, reset-password, route protection
 
 ### Phase 5: Document Library & Search
 
@@ -143,8 +143,8 @@
 
 | Phase                        | Plans Complete | Status      | Completed |
 | ---------------------------- | -------------- | ----------- | --------- |
-| 1. Foundation & App Shell    | 0/3            | Not started | —         |
-| 2. Auth                      | 0/4            | Not started | —         |
+| 1. Foundation & App Shell    | 2/2            | Complete    | 2026-04-03 |
+| 2. Auth                      | 3/3            | Complete    | 2026-04-03 |
 | 3. Upload & Storage          | 0/4            | Not started | —         |
 | 4. Ingestion Pipeline        | 0/4            | Not started | —         |
 | 5. Document Library & Search | 0/5            | Not started | —         |
