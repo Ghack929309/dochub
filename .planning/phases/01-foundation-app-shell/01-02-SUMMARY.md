@@ -40,14 +40,14 @@ make -n dev-backend → parses correctly
 
 ## Files Created/Modified
 
-| File | Action |
-|------|--------|
-| `backend/app.py` | Updated — CORS + routers mounted |
-| `backend/routers/__init__.py` | Updated — exports all three routers |
-| `backend/conftest.py` | Created — sys.path for pytest |
-| `backend/tests/__init__.py` | Created — package marker |
-| `backend/tests/test_health.py` | Created — 4 passing tests |
-| `Makefile` | Created — dev-backend, test-backend targets |
+| File                           | Action                                      |
+| ------------------------------ | ------------------------------------------- |
+| `backend/app.py`               | Updated — CORS + routers mounted            |
+| `backend/routers/__init__.py`  | Updated — exports all three routers         |
+| `backend/conftest.py`          | Created — sys.path for pytest               |
+| `backend/tests/__init__.py`    | Created — package marker                    |
+| `backend/tests/test_health.py` | Created — 4 passing tests                   |
+| `Makefile`                     | Created — dev-backend, test-backend targets |
 
 ## Commits
 

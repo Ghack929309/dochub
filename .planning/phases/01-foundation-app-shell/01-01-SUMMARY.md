@@ -38,21 +38,21 @@ from backend.routers.health import router; router.prefix → /health
 
 ## Files Created/Modified
 
-| File | Action |
-|------|--------|
-| `backend/pyproject.toml` | Modified — added all deps + `[tool.uv] package=false` |
-| `backend/uv.lock` | Created — 70 packages resolved |
-| `backend/__init__.py` | Created — package marker |
-| `backend/app.py` | Created — FastAPI factory stub |
-| `backend/models.py` | Created — empty shared models |
-| `backend/routers/__init__.py` | Created — router registry stub |
-| `backend/routers/health.py` | Created — GET /health skeleton |
-| `backend/routers/documents.py` | Created — 501 stub |
-| `backend/routers/jobs.py` | Created — 501 stub |
-| `backend/config.py` | Created — Pydantic BaseSettings |
-| `backend/.env.example` | Created — all Phase 1–7 keys |
-| `.gitignore` | Created — excludes pycache, .env, node_modules |
-| `backend/hello.py` | Deleted |
+| File                           | Action                                                |
+| ------------------------------ | ----------------------------------------------------- |
+| `backend/pyproject.toml`       | Modified — added all deps + `[tool.uv] package=false` |
+| `backend/uv.lock`              | Created — 70 packages resolved                        |
+| `backend/__init__.py`          | Created — package marker                              |
+| `backend/app.py`               | Created — FastAPI factory stub                        |
+| `backend/models.py`            | Created — empty shared models                         |
+| `backend/routers/__init__.py`  | Created — router registry stub                        |
+| `backend/routers/health.py`    | Created — GET /health skeleton                        |
+| `backend/routers/documents.py` | Created — 501 stub                                    |
+| `backend/routers/jobs.py`      | Created — 501 stub                                    |
+| `backend/config.py`            | Created — Pydantic BaseSettings                       |
+| `backend/.env.example`         | Created — all Phase 1–7 keys                          |
+| `.gitignore`                   | Created — excludes pycache, .env, node_modules        |
+| `backend/hello.py`             | Deleted                                               |
 
 ## Commits
 
