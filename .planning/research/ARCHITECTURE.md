@@ -163,6 +163,7 @@ Stage 7: COMPLETE
 ```
 
 **Total pipeline latency estimate (1-page document):**
+
 - Fetch: ~200ms
 - Extract: ~100ms (PyMuPDF) or ~2s (GPT-4o vision)
 - AI processing (parallel): ~1.5–3s
@@ -184,7 +185,7 @@ Stage 7: COMPLETE
 2. Backend:
    a. Embed query: text-embedding-3-small(query) → 1536-dim vector
    b. pgvector ANN search:
-        SELECT d.*, dc.content as snippet, 
+        SELECT d.*, dc.content as snippet,
                (dc.embedding <=> $query_vec) as distance
         FROM document_chunks dc
         JOIN documents d ON d.id = dc.document_id
@@ -240,25 +241,34 @@ export async function action({ request }: ActionFunctionArgs) {
   const intent = formData.get("intent");
 
   if (intent === "presign") {
-    const res = await backendClient.post("/uploads/presign", {
-      filename: formData.get("filename"),
-      mime_type: formData.get("mime_type"),
-      size: Number(formData.get("size")),
-      workspace_id: session.workspaceId,
-    }, { headers: authHeader(session) });
-    return data({ presign: res.data });          // presigned_put_url, document_id, job_id
+    const res = await backendClient.post(
+      "/uploads/presign",
+      {
+        filename: formData.get("filename"),
+        mime_type: formData.get("mime_type"),
+        size: Number(formData.get("size")),
+        workspace_id: session.workspaceId,
+      },
+      { headers: authHeader(session) },
+    );
+    return data({ presign: res.data }); // presigned_put_url, document_id, job_id
   }
 
   if (intent === "confirm") {
-    const res = await backendClient.post("/uploads/confirm", {
-      document_id: formData.get("document_id"),
-    }, { headers: authHeader(session) });
+    const res = await backendClient.post(
+      "/uploads/confirm",
+      {
+        document_id: formData.get("document_id"),
+      },
+      { headers: authHeader(session) },
+    );
     return data({ job: res.data });
   }
 }
 ```
 
 **Key patterns:**
+
 - `requireSession(request)` — validates session cookie, redirects to `/login` if missing. Lives in `app/lib/auth.server.ts`.
 - `backendClient` — pre-configured Axios/fetch instance with base URL from `process.env.BACKEND_URL`. Lives in `app/lib/backend.server.ts`. Only imported in `.server.ts` files.
 - `intent` field — single action handler that dispatches by intent value (standard React Router multi-intent pattern).
@@ -275,12 +285,16 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const q = url.searchParams.get("q") ?? "";
   if (!q.trim()) return data({ results: [] });
 
-  const res = await backendClient.post("/search", {
-    query: q,
-    workspace_id: session.workspaceId,
-    filters: extractFilters(url.searchParams),
-    limit: 20,
-  }, { headers: authHeader(session) });
+  const res = await backendClient.post(
+    "/search",
+    {
+      query: q,
+      workspace_id: session.workspaceId,
+      filters: extractFilters(url.searchParams),
+      limit: 20,
+    },
+    { headers: authHeader(session) },
+  );
 
   return data({ results: res.data.results, query: q });
 }
@@ -294,16 +308,16 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
 All endpoints scoped to authenticated user. Backend validates JWT from `Authorization: Bearer <token>` header on every request. Token is the Supabase Auth JWT; backend validates against Supabase JWT secret.
 
-| Method | Path | Request | Response | Notes |
-|--------|------|---------|----------|-------|
-| POST | `/uploads/presign` | `{filename, mime_type, size, workspace_id}` | `{presigned_put_url, storage_key, document_id}` | URL expires in 15min |
-| POST | `/uploads/confirm` | `{document_id}` | `{job_id, status: "queued"}` | Triggers async job |
-| GET | `/documents` | params: `workspace_id, page, limit, status, type` | `{documents: [], total, page}` | Paginated |
-| GET | `/documents/{id}` | — | `{document, extracted_fields, tags, chunks_count}` | |
-| DELETE | `/documents/{id}` | — | `{deleted: true}` | Deletes Tigris object + Supabase rows |
-| POST | `/search` | `{query, workspace_id, filters, limit}` | `{results: [{document, snippet, score}]}` | |
-| GET | `/jobs/{id}` | — | `{job_id, status, stage, error, progress_pct}` | For upload polling |
-| GET | `/health` | — | `{status: "ok", version}` | |
+| Method | Path               | Request                                           | Response                                           | Notes                                 |
+| ------ | ------------------ | ------------------------------------------------- | -------------------------------------------------- | ------------------------------------- |
+| POST   | `/uploads/presign` | `{filename, mime_type, size, workspace_id}`       | `{presigned_put_url, storage_key, document_id}`    | URL expires in 15min                  |
+| POST   | `/uploads/confirm` | `{document_id}`                                   | `{job_id, status: "queued"}`                       | Triggers async job                    |
+| GET    | `/documents`       | params: `workspace_id, page, limit, status, type` | `{documents: [], total, page}`                     | Paginated                             |
+| GET    | `/documents/{id}`  | —                                                 | `{document, extracted_fields, tags, chunks_count}` |                                       |
+| DELETE | `/documents/{id}`  | —                                                 | `{deleted: true}`                                  | Deletes Tigris object + Supabase rows |
+| POST   | `/search`          | `{query, workspace_id, filters, limit}`           | `{results: [{document, snippet, score}]}`          |                                       |
+| GET    | `/jobs/{id}`       | —                                                 | `{job_id, status, stage, error, progress_pct}`     | For upload polling                    |
+| GET    | `/health`          | —                                                 | `{status: "ok", version}`                          |                                       |
 
 **Auth flow:** Supabase Auth handles user identity on the frontend (login/signup). After auth, frontend stores JWT in session cookie (httpOnly). Every backend call from React Router server includes the JWT in `Authorization` header. Backend verifies JWT signature without calling Supabase on each request (stateless verification using Supabase JWT secret).
 
@@ -311,21 +325,21 @@ All endpoints scoped to authenticated user. Backend validates JWT from `Authoriz
 
 ## Ingestion Pipeline Failure Modes
 
-| Stage | Failure Mode | Severity | Behavior |
-|-------|-------------|----------|----------|
-| Fetch from Tigris | Object not found | Hard | `failed` — storage key mismatch, reject |
-| Fetch from Tigris | Network timeout | Transient | Retry 3x, 2s/4s/8s backoff |
-| Text extraction (PyMuPDF) | Corrupt PDF | Soft | Fallback to GPT-4o vision |
-| Text extraction (GPT-4o) | API error | Transient | Retry 5x with jitter |
-| Text extraction | Empty result | Hard | `failed_extraction` — no content to embed |
-| AI classify/extract/summarize | Rate limit 429 | Transient | Retry 5x, exponential + jitter |
-| AI calls | Context length exceeded | Soft | Truncate input to 8k tokens, retry |
-| AI calls | Model unavailable | Transient | Retry 3x, fail after |
-| Embedding | API error | Transient | Retry 3x |
-| Embedding | Dimension mismatch | Hard | Schema validation catches before upsert |
-| Supabase upsert | Connection lost | Transient | Retry 3x |
-| Supabase upsert | RLS violation | Hard | Bug — user_id missing in query |
-| Worker crash mid-job | Any | Recovery | Job status stays "in_progress"; supervision re-queues stale jobs (> 10min in "in_progress") |
+| Stage                         | Failure Mode            | Severity  | Behavior                                                                                    |
+| ----------------------------- | ----------------------- | --------- | ------------------------------------------------------------------------------------------- |
+| Fetch from Tigris             | Object not found        | Hard      | `failed` — storage key mismatch, reject                                                     |
+| Fetch from Tigris             | Network timeout         | Transient | Retry 3x, 2s/4s/8s backoff                                                                  |
+| Text extraction (PyMuPDF)     | Corrupt PDF             | Soft      | Fallback to GPT-4o vision                                                                   |
+| Text extraction (GPT-4o)      | API error               | Transient | Retry 5x with jitter                                                                        |
+| Text extraction               | Empty result            | Hard      | `failed_extraction` — no content to embed                                                   |
+| AI classify/extract/summarize | Rate limit 429          | Transient | Retry 5x, exponential + jitter                                                              |
+| AI calls                      | Context length exceeded | Soft      | Truncate input to 8k tokens, retry                                                          |
+| AI calls                      | Model unavailable       | Transient | Retry 3x, fail after                                                                        |
+| Embedding                     | API error               | Transient | Retry 3x                                                                                    |
+| Embedding                     | Dimension mismatch      | Hard      | Schema validation catches before upsert                                                     |
+| Supabase upsert               | Connection lost         | Transient | Retry 3x                                                                                    |
+| Supabase upsert               | RLS violation           | Hard      | Bug — user_id missing in query                                                              |
+| Worker crash mid-job          | Any                     | Recovery  | Job status stays "in_progress"; supervision re-queues stale jobs (> 10min in "in_progress") |
 
 **Dead letter handling:** After max retries, job status = `failed`, error message stored. UI shows failed status with retry affordance. Manual retry resets attempt counter.
 
@@ -455,22 +469,27 @@ Levels 5 and 7 are off the critical path — the library UI can show placeholder
 ## Anti-Patterns to Avoid
 
 ### Streaming document bytes through the backend API server
+
 **What goes wrong:** Client → React Router action → Python FastAPI → Tigris is a 2-hop transfer for every uploaded file. At 10MB PDFs this saturates the backend on concurrent uploads.
 **Instead:** Presigned PUT from client directly to Tigris. Backend only handles metadata.
 
 ### Synchronous AI processing in the request handler
+
 **What goes wrong:** POST /uploads/confirm triggers AI pipeline synchronously and holds the HTTP connection open for 5–10s. One stalled OpenAI call starves the thread pool.
 **Instead:** Confirm endpoint returns immediately with job_id; all AI work happens in the ARQ worker process. Frontend polls /jobs/{id}.
 
 ### One embedding per document
+
 **What goes wrong:** A 40-page contract stored as a single 6000-token embedding loses intra-document resolution. Query "what is the penalty clause?" returns the whole document at mediocre relevance.
 **Instead:** Chunk documents into 512-token segments with overlap, embed each chunk, return the most relevant chunk's surrounding text as the result snippet.
 
 ### Calling OpenAI from the React Router SSR server
+
 **What goes wrong:** API key exposed in Node process env accessible via SSR debug endpoints. Rate limits hit by web request concurrency rather than controlled by a queue.
 **Instead:** All OpenAI calls routed through Python backend only. Frontend never holds the OpenAI API key.
 
 ### RLS bypassed by backend using service_role key for all queries
+
 **What goes wrong:** Service role bypasses RLS. A bug in user_id scoping exposes all users' documents.
 **Instead:** Backend uses the **anon key + user JWT** for document reads/writes (RLS enforces tenant isolation). Service role only for administrative operations (migrations, background cleanup).
 

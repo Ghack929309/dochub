@@ -17,36 +17,43 @@ Ask for any document in plain natural language and get it back in seconds, regar
 ### Active
 
 **Ingest**
+
 - [ ] User can upload documents via drag-and-drop or file picker
 - [ ] User can scan a document using device camera (web/PWA)
 - [ ] User can connect Gmail or Outlook to ingest email attachments automatically
 - [ ] User can connect Google Drive, Dropbox, or OneDrive to sync existing documents
 
 **Understand**
+
 - [ ] AI automatically classifies every ingested document (invoice, contract, medical, receipt, etc.)
 - [ ] AI extracts structured data from documents (dates, amounts, parties, expiry dates)
 - [ ] AI generates a plain-language summary for each document
 - [ ] AI auto-tags documents with searchable labels — no manual tagging required
 
 **Retrieve**
+
 - [ ] User can search across all documents using plain natural language
 - [ ] Search returns ranked results with a snippet and confidence score
 - [ ] User can filter results by document type, date range, or source
 
 **Organize**
+
 - [ ] Document library auto-organizes by AI-inferred category, no manual folder creation
 - [ ] User can view document details: summary, extracted fields, tags, and source metadata
 
 **Auth**
+
 - [ ] User can sign up and log in with email + password
 - [ ] User can sign up and log in with Google or Apple OAuth
 - [ ] User session persists across browser refresh and devices
 
 **Teams**
+
 - [ ] User can create a workspace and invite team members
 - [ ] Team workspace has shared document library with per-member access controls
 
 **Platform**
+
 - [ ] Web app is installable as a PWA with offline document viewing
 
 ### Out of Scope
@@ -73,23 +80,23 @@ Ask for any document in plain natural language and get it back in seconds, regar
 ## Constraints
 
 - **Tech Stack**: React Router 7 + Vite + Tailwind + TypeScript (frontend); Python + uv (backend) — established by scaffold
-- **AI Provider**: OpenAI (GPT-4o + text-embedding-3-*) — key design assumption
+- **AI Provider**: OpenAI (GPT-4o + text-embedding-3-\*) — key design assumption
 - **Storage**: Tigris for document objects, Supabase/pgvector for embeddings + metadata
 - **Milestone scope**: `/frontend` web app (PWA) is the delivery surface for this milestone
 - **Beta**: No billing/payments until post-beta
 
 ## Key Decisions
 
-| Decision | Rationale | Outcome |
-|----------|-----------|---------|
-| React Router 7 SSR for frontend | Enables server actions, loaders, and SSR without a separate API server for most operations | — Pending |
-| Python backend for heavy jobs | Decouples AI processing/queuing from the web layer; Python has richer ML/AI ecosystem | — Pending |
-| Tigris for document storage | S3-compatible, simple presigned URL flow, cost-effective for large binary objects | — Pending |
-| Supabase + pgvector for embeddings | Managed Postgres with native vector search; avoids a separate vector DB service | — Pending |
-| OpenAI as sole AI provider | Simplifies integration for v1; GPT-4o vision handles PDFs and scanned images natively | — Pending |
-| Free beta model | Validates core value before monetization; avoids billing complexity in v1 roadmap | — Pending |
-| No manual organization | Core differentiator — any manual tagging/naming erodes the AI-native promise | ✓ Good |
-| Docling for document extraction | IBM's open-source layout-aware document parser; handles complex multi-column PDFs, tables, and figures better than PyMuPDF; no AGPL licensing concern | — Pending |
+| Decision                           | Rationale                                                                                                                                             | Outcome   |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| React Router 7 SSR for frontend    | Enables server actions, loaders, and SSR without a separate API server for most operations                                                            | — Pending |
+| Python backend for heavy jobs      | Decouples AI processing/queuing from the web layer; Python has richer ML/AI ecosystem                                                                 | — Pending |
+| Tigris for document storage        | S3-compatible, simple presigned URL flow, cost-effective for large binary objects                                                                     | — Pending |
+| Supabase + pgvector for embeddings | Managed Postgres with native vector search; avoids a separate vector DB service                                                                       | — Pending |
+| OpenAI as sole AI provider         | Simplifies integration for v1; GPT-4o vision handles PDFs and scanned images natively                                                                 | — Pending |
+| Free beta model                    | Validates core value before monetization; avoids billing complexity in v1 roadmap                                                                     | — Pending |
+| No manual organization             | Core differentiator — any manual tagging/naming erodes the AI-native promise                                                                          | ✓ Good    |
+| Docling for document extraction    | IBM's open-source layout-aware document parser; handles complex multi-column PDFs, tables, and figures better than PyMuPDF; no AGPL licensing concern | — Pending |
 
 ---
 
@@ -98,6 +105,7 @@ Ask for any document in plain natural language and get it back in seconds, regar
 This document evolves at phase transitions and milestone boundaries.
 
 **After each phase transition** (via `/gsd-transition`):
+
 1. Requirements invalidated? → Move to Out of Scope with reason
 2. Requirements validated? → Move to Validated with phase reference
 3. New requirements emerged? → Add to Active
@@ -105,10 +113,12 @@ This document evolves at phase transitions and milestone boundaries.
 5. "What This Is" still accurate? → Update if drifted
 
 **After each milestone** (via `/gsd-complete-milestone`):
+
 1. Full review of all sections
 2. Core Value check — still the right priority?
 3. Audit Out of Scope — reasons still valid?
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-03 after initialization*
+
+_Last updated: 2026-04-03 after initialization_

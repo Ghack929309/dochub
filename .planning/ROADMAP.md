@@ -34,8 +34,10 @@
 3. The home page renders a real product shell (not scaffold template copy) at all breakpoints — desktop, tablet, and mobile
 4. UI is fully responsive and usable on mobile and tablet screen sizes (Tailwind responsive classes applied to the app shell)
 5. `uvicorn` starts the Python backend and `GET /health` returns a 200 response
-   **Plans**: TBD (est. 3)
-   **UI hint**: yes
+   **Plans**: 2 plans
+   Plans:
+   - [ ] 01-01-PLAN.md — Install v1 dependencies and create backend package skeleton (routers, config, .env.example)
+   - [ ] 01-02-PLAN.md — Wire FastAPI app factory (CORS, routers), health endpoint, pytest tests, Makefile dev entrypoint
 
 ### Phase 2: Auth
 

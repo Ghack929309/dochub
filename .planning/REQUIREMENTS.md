@@ -91,59 +91,61 @@
 
 ## Out of Scope
 
-| Feature | Reason |
-|---------|--------|
-| Chat / Q&A over documents (RAG) | Significant LLM context cost per query; deferred to v2 |
-| Reminders and deadline alerts | Requires notification infrastructure not built in v1 |
-| Payments / subscriptions | Free beta first; Stripe integration post-beta |
-| iOS/Android share-target (PWA) | Complex manifest plus OS-level permissions; deferred to v2 |
-| React Native mobile app | Separate `/mobile` milestone |
-| Electron desktop app | Separate `/desktop` milestone |
-| Real-time collaboration (co-editing) | Not a document organizer primitive |
-| Manual folders and manual tagging | Anti-feature — undermines the AI-native promise |
-| Per-document permissions (beyond team roles) | v2; team role model is sufficient for v1 |
-| Audit log / compliance exports | Enterprise feature, deferred beyond v1 |
+| Feature                                      | Reason                                                     |
+| -------------------------------------------- | ---------------------------------------------------------- |
+| Chat / Q&A over documents (RAG)              | Significant LLM context cost per query; deferred to v2     |
+| Reminders and deadline alerts                | Requires notification infrastructure not built in v1       |
+| Payments / subscriptions                     | Free beta first; Stripe integration post-beta              |
+| iOS/Android share-target (PWA)               | Complex manifest plus OS-level permissions; deferred to v2 |
+| React Native mobile app                      | Separate `/mobile` milestone                               |
+| Electron desktop app                         | Separate `/desktop` milestone                              |
+| Real-time collaboration (co-editing)         | Not a document organizer primitive                         |
+| Manual folders and manual tagging            | Anti-feature — undermines the AI-native promise            |
+| Per-document permissions (beyond team roles) | v2; team role model is sufficient for v1                   |
+| Audit log / compliance exports               | Enterprise feature, deferred beyond v1                     |
 
 ---
 
 ## Traceability
 
-| Requirement | Phase | Status |
-|-------------|-------|--------|
-| ING-01 | Phase 3 | Pending |
-| ING-02 | Phase 3 | Pending |
-| ING-03 | Phase 6 | Pending |
-| ING-04 | Phase 6 | Pending |
-| ING-05 | Phase 3 | Pending |
-| UND-01 | Phase 4 | Pending |
-| UND-02 | Phase 4 | Pending |
-| UND-03 | Phase 4 | Pending |
-| UND-04 | Phase 4 | Pending |
-| UND-05 | Phase 4 | Pending |
-| RET-01 | Phase 5 | Pending |
-| RET-02 | Phase 5 | Pending |
-| RET-03 | Phase 5 | Pending |
-| ORG-01 | Phase 5 | Pending |
-| ORG-02 | Phase 5 | Pending |
-| ORG-03 | Phase 5 | Pending |
-| AUTH-01 | Phase 2 | Pending |
-| AUTH-02 | Phase 2 | Pending |
-| AUTH-03 | Phase 2 | Pending |
-| AUTH-04 | Phase 2 | Pending |
-| AUTH-05 | Phase 2 | Pending |
-| TEAM-01 | Phase 7 | Pending |
-| TEAM-02 | Phase 7 | Pending |
-| TEAM-03 | Phase 7 | Pending |
-| TEAM-04 | Phase 7 | Pending |
-| PLAT-01 | Phase 3 | Pending |
-| PLAT-02 | Phase 5 | Pending |
-| PLAT-03 | Phase 1 | Pending |
+| Requirement | Phase   | Status  |
+| ----------- | ------- | ------- |
+| ING-01      | Phase 3 | Pending |
+| ING-02      | Phase 3 | Pending |
+| ING-03      | Phase 6 | Pending |
+| ING-04      | Phase 6 | Pending |
+| ING-05      | Phase 3 | Pending |
+| UND-01      | Phase 4 | Pending |
+| UND-02      | Phase 4 | Pending |
+| UND-03      | Phase 4 | Pending |
+| UND-04      | Phase 4 | Pending |
+| UND-05      | Phase 4 | Pending |
+| RET-01      | Phase 5 | Pending |
+| RET-02      | Phase 5 | Pending |
+| RET-03      | Phase 5 | Pending |
+| ORG-01      | Phase 5 | Pending |
+| ORG-02      | Phase 5 | Pending |
+| ORG-03      | Phase 5 | Pending |
+| AUTH-01     | Phase 2 | Pending |
+| AUTH-02     | Phase 2 | Pending |
+| AUTH-03     | Phase 2 | Pending |
+| AUTH-04     | Phase 2 | Pending |
+| AUTH-05     | Phase 2 | Pending |
+| TEAM-01     | Phase 7 | Pending |
+| TEAM-02     | Phase 7 | Pending |
+| TEAM-03     | Phase 7 | Pending |
+| TEAM-04     | Phase 7 | Pending |
+| PLAT-01     | Phase 3 | Pending |
+| PLAT-02     | Phase 5 | Pending |
+| PLAT-03     | Phase 1 | Pending |
 
 **Coverage:**
+
 - v1 requirements: 28 total
 - Mapped to phases: 28 ✓
 - Unmapped: 0 ✓
 
 ---
-*Requirements defined: 2026-04-03*
-*Traceability populated: 2026-04-03*
+
+_Requirements defined: 2026-04-03_
+_Traceability populated: 2026-04-03_

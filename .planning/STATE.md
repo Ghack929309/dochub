@@ -35,15 +35,15 @@ Phase 7 [Teams & Multi-tenancy]   ░ not started
 
 ## Phase Summary
 
-| # | Phase | Requirements | Status |
-|---|-------|-------------|--------|
-| 1 | Foundation & App Shell | PLAT-03 | Not started |
-| 2 | Auth | AUTH-01–05 | Not started |
-| 3 | Upload & Storage | ING-01, ING-02, ING-05, PLAT-01 | Not started |
-| 4 | Ingestion Pipeline | UND-01–05 | Not started |
-| 5 | Document Library & Search | ORG-01–03, RET-01–03, PLAT-02 | Not started |
-| 6 | Cloud Connectors | ING-03, ING-04 | Not started |
-| 7 | Teams & Multi-tenancy | TEAM-01–04 | Not started |
+| #   | Phase                     | Requirements                    | Status      |
+| --- | ------------------------- | ------------------------------- | ----------- |
+| 1   | Foundation & App Shell    | PLAT-03                         | Not started |
+| 2   | Auth                      | AUTH-01–05                      | Not started |
+| 3   | Upload & Storage          | ING-01, ING-02, ING-05, PLAT-01 | Not started |
+| 4   | Ingestion Pipeline        | UND-01–05                       | Not started |
+| 5   | Document Library & Search | ORG-01–03, RET-01–03, PLAT-02   | Not started |
+| 6   | Cloud Connectors          | ING-03, ING-04                  | Not started |
+| 7   | Teams & Multi-tenancy     | TEAM-01–04                      | Not started |
 
 **Critical path:** 1 → 2 → 3 → 4 → 5
 
@@ -51,25 +51,27 @@ Phase 7 [Teams & Multi-tenancy]   ░ not started
 
 ## Key Planning Files
 
-| File | Purpose |
-|------|---------|
-| [PROJECT.md](.planning/PROJECT.md) | Core value, constraints, key decisions |
-| [REQUIREMENTS.md](.planning/REQUIREMENTS.md) | 28 v1 requirements with traceability |
-| [ROADMAP.md](.planning/ROADMAP.md) | Phase plan with goals, criteria, requirement mapping |
-| [research/SUMMARY.md](.planning/research/SUMMARY.md) | Stack decisions, build order, critical pitfalls |
-| [research/ARCHITECTURE.md](.planning/research/ARCHITECTURE.md) | System component diagram, data flow patterns |
-| [research/FEATURES.md](.planning/research/FEATURES.md) | Feature landscape, table stakes vs. differentiators |
-| [codebase/CONCERNS.md](.planning/codebase/CONCERNS.md) | Known bugs, tech debt, security concerns |
+| File                                                           | Purpose                                              |
+| -------------------------------------------------------------- | ---------------------------------------------------- |
+| [PROJECT.md](.planning/PROJECT.md)                             | Core value, constraints, key decisions               |
+| [REQUIREMENTS.md](.planning/REQUIREMENTS.md)                   | 28 v1 requirements with traceability                 |
+| [ROADMAP.md](.planning/ROADMAP.md)                             | Phase plan with goals, criteria, requirement mapping |
+| [research/SUMMARY.md](.planning/research/SUMMARY.md)           | Stack decisions, build order, critical pitfalls      |
+| [research/ARCHITECTURE.md](.planning/research/ARCHITECTURE.md) | System component diagram, data flow patterns         |
+| [research/FEATURES.md](.planning/research/FEATURES.md)         | Feature landscape, table stakes vs. differentiators  |
+| [codebase/CONCERNS.md](.planning/codebase/CONCERNS.md)         | Known bugs, tech debt, security concerns             |
 
 ---
 
 ## Codebase State
 
 **Frontend** (`/frontend`): React Router 7 SSR + Vite + Tailwind + TypeScript — scaffold-grade, typecheck broken
+
 - Broken: duplicate generated types (`types/+routes.ts` vs `.react-router/types/`) + missing `../welcome/welcome` import
 - Must fix in Phase 1 before any feature work
 
 **Backend** (`/backend`): Python + uv — placeholder script only (`hello.py`), no HTTP server, no persistence
+
 - Must establish FastAPI + ARQ skeleton in Phase 1
 
 **Desktop / Mobile**: Empty placeholder directories — out of scope for this milestone
@@ -106,13 +108,13 @@ Phase 7 [Teams & Multi-tenancy]   ░ not started
 
 ## Performance Metrics
 
-| Metric | Value |
-|--------|-------|
-| Phases total | 7 |
-| Phases complete | 0 |
-| Requirements total | 28 |
-| Requirements shipped | 0 |
-| Plans complete | 0 |
+| Metric               | Value |
+| -------------------- | ----- |
+| Phases total         | 7     |
+| Phases complete      | 0     |
+| Requirements total   | 28    |
+| Requirements shipped | 0     |
+| Plans complete       | 0     |
 
 ---
 
@@ -121,10 +123,12 @@ Phase 7 [Teams & Multi-tenancy]   ░ not started
 **Resume from:** Start Phase 1 planning — run `/gsd:plan-phase 1`
 
 **Context needed:**
+
 - Frontend is broken (typecheck fails): fix duplicate types + missing Welcome import
 - Backend is a placeholder: needs FastAPI + ARQ + Supabase + Tigris skeleton
 - Schema must include: `documents`, `document_chunks`, `ingestion_jobs` tables with RLS + HNSW index
 - PLAT-03 (responsive UI) delivered in Phase 1 via the real app shell
 
 ---
-*State initialized: 2026-04-03*
+
+_State initialized: 2026-04-03_

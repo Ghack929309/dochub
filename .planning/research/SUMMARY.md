@@ -11,30 +11,30 @@
 
 The stack is largely fixed. These are the definitive choices — do not re-evaluate during roadmap creation.
 
-| Layer | Choice | Notes |
-|-------|--------|-------|
-| Frontend framework | React Router 7.12 (SSR) | Fixed. Server actions/loaders handle auth + API proxying |
-| Frontend language | TypeScript 5.9 + React 19 | Fixed |
-| Build / styling | Vite 7.1 + Tailwind 4.1 | Fixed |
-| Backend language | Python 3.11, uv | Fixed |
-| HTTP server | FastAPI 0.115 + uvicorn | Pydantic-native, asyncio, auto-OpenAPI docs |
-| Async job queue | ARQ 0.27 + Redis | Asyncio-native, pessimistic exec, job uniqueness via `_job_id` |
-| Auth | Supabase Auth + `@supabase/ssr` | Cookie-based JWT for SSR; RLS enforced at DB layer |
-| Database | Supabase Postgres + pgvector | metadata + embeddings, 1536-dim HNSW index |
-| Object storage | Tigris (S3-compatible) | Presigned PUT — client uploads directly, backend never streams file bytes |
-| AI (LLM) | OpenAI GPT-4o | Classification, extraction, summarization, vision OCR |
-| AI (embeddings) | OpenAI text-embedding-3-small | 1536-dim, batch API, 5× cheaper than large; upgrade path available |
-| PDF parsing | PyMuPDF 1.27 + pymupdf4llm | `to_markdown()` for layout-aware LLM-ready extraction. **AGPL — needs Artifex commercial license for SaaS** |
-| Office docs | python-docx 1.1, openpyxl 3.1, python-pptx 1.0 | One library per format |
-| Fallback parsing | unstructured[local-inference] 0.17 | OSS library mode only — managed API pay-per-page is cost-prohibitive |
-| OCR (primary) | GPT-4o vision | Handles scans, handwriting, camera photos — no extra lib |
-| OCR (fallback) | pytesseract + Tesseract 5 | Free, in-process, required by PyMuPDF anyway |
-| Email ingestion | google-api-python-client 2, msgraph-sdk 1 | Gmail readonly + Outlook/Graph; OAuth 2.0 flows |
-| Cloud storage | boto3 (Drive/S3), dropbox 12, msgraph-sdk | Drive reuses Gmail SDK; OneDrive reuses Outlook SDK |
-| Upload UI | @uppy/core + @uppy/aws-s3-multipart | Drag-and-drop, progress, resumable multipart, camera plugin |
-| Client state | TanStack Query 5 | Document lists, search results, background refetch |
-| PWA | vite-pwa 0.21 + Workbox | `CacheFirst` for assets, `NetworkFirst` for API, `StaleWhileRevalidate` for shell |
-| Data validation | Pydantic 2.12 | Fixed |
+| Layer              | Choice                                         | Notes                                                                                                       |
+| ------------------ | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Frontend framework | React Router 7.12 (SSR)                        | Fixed. Server actions/loaders handle auth + API proxying                                                    |
+| Frontend language  | TypeScript 5.9 + React 19                      | Fixed                                                                                                       |
+| Build / styling    | Vite 7.1 + Tailwind 4.1                        | Fixed                                                                                                       |
+| Backend language   | Python 3.11, uv                                | Fixed                                                                                                       |
+| HTTP server        | FastAPI 0.115 + uvicorn                        | Pydantic-native, asyncio, auto-OpenAPI docs                                                                 |
+| Async job queue    | ARQ 0.27 + Redis                               | Asyncio-native, pessimistic exec, job uniqueness via `_job_id`                                              |
+| Auth               | Supabase Auth + `@supabase/ssr`                | Cookie-based JWT for SSR; RLS enforced at DB layer                                                          |
+| Database           | Supabase Postgres + pgvector                   | metadata + embeddings, 1536-dim HNSW index                                                                  |
+| Object storage     | Tigris (S3-compatible)                         | Presigned PUT — client uploads directly, backend never streams file bytes                                   |
+| AI (LLM)           | OpenAI GPT-4o                                  | Classification, extraction, summarization, vision OCR                                                       |
+| AI (embeddings)    | OpenAI text-embedding-3-small                  | 1536-dim, batch API, 5× cheaper than large; upgrade path available                                          |
+| PDF parsing        | PyMuPDF 1.27 + pymupdf4llm                     | `to_markdown()` for layout-aware LLM-ready extraction. **AGPL — needs Artifex commercial license for SaaS** |
+| Office docs        | python-docx 1.1, openpyxl 3.1, python-pptx 1.0 | One library per format                                                                                      |
+| Fallback parsing   | unstructured[local-inference] 0.17             | OSS library mode only — managed API pay-per-page is cost-prohibitive                                        |
+| OCR (primary)      | GPT-4o vision                                  | Handles scans, handwriting, camera photos — no extra lib                                                    |
+| OCR (fallback)     | pytesseract + Tesseract 5                      | Free, in-process, required by PyMuPDF anyway                                                                |
+| Email ingestion    | google-api-python-client 2, msgraph-sdk 1      | Gmail readonly + Outlook/Graph; OAuth 2.0 flows                                                             |
+| Cloud storage      | boto3 (Drive/S3), dropbox 12, msgraph-sdk      | Drive reuses Gmail SDK; OneDrive reuses Outlook SDK                                                         |
+| Upload UI          | @uppy/core + @uppy/aws-s3-multipart            | Drag-and-drop, progress, resumable multipart, camera plugin                                                 |
+| Client state       | TanStack Query 5                               | Document lists, search results, background refetch                                                          |
+| PWA                | vite-pwa 0.21 + Workbox                        | `CacheFirst` for assets, `NetworkFirst` for API, `StaleWhileRevalidate` for shell                           |
+| Data validation    | Pydantic 2.12                                  | Fixed                                                                                                       |
 
 **One open infrastructure choice:** Redis hosting (required by ARQ). Use Upstash or Railway managed Redis — no self-hosted Redis in roadmap scope.
 
@@ -45,12 +45,14 @@ The stack is largely fixed. These are the definitive choices — do not re-evalu
 These must ship in v1. Their absence disqualifies the product.
 
 **Ingest**
+
 - Multi-format file upload (drag-and-drop + file picker) — users trained by Dropbox/Drive
 - Batch upload with visible progress tracking — silent hang on 200-doc imports kills beta
 - Camera scan within PWA (MediaDevices API) — expected on every modern doc product
 - Duplicate detection on ingest (content-hash SHA-256) — cloud sync + upload create silent duplicates without it
 
 **Understand**
+
 - Auto-OCR pipeline (GPT-4o vision primary, Tesseract fallback) — without OCR, scans are unsearchable; this is infrastructure
 - Auto-classification by document type — invoice, contract, receipt, medical, etc.; baseline for any "AI" product in 2026
 - Structured data extraction (dates, amounts, parties, expiry dates) — users expect fields surfaced, not just a label
@@ -59,18 +61,21 @@ These must ship in v1. Their absence disqualifies the product.
 - Manual override of AI classification / tags — without correction, wrong classifications are permanent
 
 **Retrieve**
+
 - Natural language search with BM25 hybrid fallback — vector-only fails on invoice numbers, exact names, codes
 - Ranked results with snippet + confidence score — flat filename list is 2010 behavior
 - Faceted filtering (type, date range, source, tags) — standard complement to free-text search
 - Recent document activity feed — users need to see what arrived and what processed
 
 **Organize**
+
 - Auto-organized library by AI-inferred category — no folder creation; this IS the product
 - Document detail view (summary, extracted fields, tags, source, metadata)
 - Bulk operations (delete, re-tag, re-classify) — users importing 500 receipts can't click 500 times
 - Trash / soft delete with 30-day restore — permanent delete destroys trust
 
 **Auth & Platform**
+
 - Email + password authentication
 - Google + Apple OAuth
 - Persistent session across devices
@@ -85,18 +90,18 @@ These must ship in v1. Their absence disqualifies the product.
 
 Worth building in v1 because they define the product's identity and drive retention. Competitors mostly don't have these.
 
-| Feature | Why It Differentiates | When to Build |
-|---------|----------------------|---------------|
-| Email attachment ingestion (Gmail + Outlook) | Surfaces documents users didn't know needed managing — invoices, tickets, confirmations. Most competitors don't connect to email. | After core upload + pipeline |
-| Cloud storage sync (Drive, Dropbox, OneDrive) | Users have existing document homes; product must go fetch. Shared OAuth + queue infrastructure reuses email ingestion work. | Parallel workstream after pipeline |
-| Webhook / API ingest endpoint | Unlocks Zapier/n8n power users with minimal UI work. Low complexity, high reach. | After upload flow stabilizes |
-| Confidence / uncertainty flagging on AI fields | When AI is low-confidence, surface it (`uncertain: might be receipt or order confirmation`). Prevents silent misclassification. Rare in consumer products. | Built into extraction pipeline from day one |
-| Expiry / deadline extraction (display only, no alerts) | Insurance, contracts, IDs all have expiry dates. Proactively surfacing "expires 2026-08-15" is valuable and rare. Alerts are v2. | In extraction schema; displayed in detail view |
-| Saved searches / smart folders | Persistent "all invoices from Q4 2025" views. Feels like dynamic folders without being folders. | After search is stable |
-| OCR text view (raw extracted text) | Power users (accountants, legal) want to see and copy the extracted text. Differentiates from consumer-grade. | Low effort; add to document detail view |
-| Team workspace + per-member RBAC | For SMB buyers this becomes table stakes; for personal-first it's a retention driver. Simple 3-role model (viewer/editor/admin). | Late phase — needs multi-tenancy schema |
-| Email digest (weekly summary of ingested documents) | Weekly "3 invoices, 1 contract, 5 receipts" drives retention. Rare on consumer document products. | Post-core features |
-| 2FA (TOTP + backup codes) | Rapidly becoming expected for products holding sensitive documents. | Auth phase or shortly after |
+| Feature                                                | Why It Differentiates                                                                                                                                      | When to Build                                  |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Email attachment ingestion (Gmail + Outlook)           | Surfaces documents users didn't know needed managing — invoices, tickets, confirmations. Most competitors don't connect to email.                          | After core upload + pipeline                   |
+| Cloud storage sync (Drive, Dropbox, OneDrive)          | Users have existing document homes; product must go fetch. Shared OAuth + queue infrastructure reuses email ingestion work.                                | Parallel workstream after pipeline             |
+| Webhook / API ingest endpoint                          | Unlocks Zapier/n8n power users with minimal UI work. Low complexity, high reach.                                                                           | After upload flow stabilizes                   |
+| Confidence / uncertainty flagging on AI fields         | When AI is low-confidence, surface it (`uncertain: might be receipt or order confirmation`). Prevents silent misclassification. Rare in consumer products. | Built into extraction pipeline from day one    |
+| Expiry / deadline extraction (display only, no alerts) | Insurance, contracts, IDs all have expiry dates. Proactively surfacing "expires 2026-08-15" is valuable and rare. Alerts are v2.                           | In extraction schema; displayed in detail view |
+| Saved searches / smart folders                         | Persistent "all invoices from Q4 2025" views. Feels like dynamic folders without being folders.                                                            | After search is stable                         |
+| OCR text view (raw extracted text)                     | Power users (accountants, legal) want to see and copy the extracted text. Differentiates from consumer-grade.                                              | Low effort; add to document detail view        |
+| Team workspace + per-member RBAC                       | For SMB buyers this becomes table stakes; for personal-first it's a retention driver. Simple 3-role model (viewer/editor/admin).                           | Late phase — needs multi-tenancy schema        |
+| Email digest (weekly summary of ingested documents)    | Weekly "3 invoices, 1 contract, 5 receipts" drives retention. Rare on consumer document products.                                                          | Post-core features                             |
+| 2FA (TOTP + backup codes)                              | Rapidly becoming expected for products holding sensitive documents.                                                                                        | Auth phase or shortly after                    |
 
 ---
 
@@ -178,22 +183,23 @@ Phases 5, 7, 8, 9 are off the critical path and can run as parallel workstreams 
 
 Top 5 by combined severity and likelihood. Must be addressed in the phases that introduce the risk.
 
-**1. RLS not applied to embeddings / chunks tables → data breach** *(Phase 1, 4)*
+**1. RLS not applied to embeddings / chunks tables → data breach** _(Phase 1, 4)_
 Every table created during Phase 1 schema setup must have RLS enabled at creation time with a policy. The `document_chunks` table containing chunk text must be scoped with: `USING (document_id IN (SELECT id FROM documents WHERE user_id = (select auth.uid())))`. The `(select auth.uid())` wrapper (not bare `auth.uid()`) is required to cache the result per statement — bare `auth.uid()` is called once per row and kills performance at scale (Pitfall H-7). Never use service_role key for user document reads/writes. Test adversarially: authenticate as user A, attempt to query user B's chunks via anon key.
 
-**2. Prompt injection via document content → potential data exfiltration** *(Phase 4)*
+**2. Prompt injection via document content → potential data exfiltration** _(Phase 4)_
 Never concatenate document text directly into prompts. Always pass document content as a clearly-bounded `<document>\n{content}\n</document>` block in the user turn, with system prompt explicitly instructing the model to treat it as untrusted input. Validate that AI output matches the expected JSON schema — free-form text in a structured field is a signal of injection. Log all prompts and outputs for audit.
 
-**3. pgvector filtered queries silently returning fewer results than expected** *(Phase 6)*
+**3. pgvector filtered queries silently returning fewer results than expected** _(Phase 6)_
 HNSW ANN index + RLS WHERE clause causes the index to return top-K candidates before filtering, leaving too few results after RLS policy applies. Use HNSW (not IVFFlat), set `hnsw.ef_search = 200` for filtered queries, and enable `SET hnsw.iterative_scan = on`. Test recall with RLS enabled and realistic row counts (10K+), not toy data. Never test search on empty or single-user tables.
 
-**4. AI hallucination stored as ground truth → user data corruption** *(Phase 4)*
+**4. AI hallucination stored as ground truth → user data corruption** _(Phase 4)_
 Use OpenAI structured output (JSON mode + Pydantic validation) for all extractions. Every extracted field must carry a `confidence` enum (`high`/`medium`/`low`/`not_found`). Do not store `low`-confidence extractions as facts — store them as `unverified` with a UI flag. Instruct the model explicitly to return `null` rather than guess when a field is absent. Reject extractions from documents where OCR confidence < 60% (Tesseract confidence score).
 
-**5. Embedding model inconsistency between index time and query time → silent search degradation** *(Phase 4, 6)*
+**5. Embedding model inconsistency between index time and query time → silent search degradation** _(Phase 4, 6)_
 Store `embedding_model` (e.g., `"text-embedding-3-small"`) as a column on every `document_chunks` row from day one. Block queries if query embedding model ≠ stored model (hard error, not silent bad results). Never switch embedding models in code without a corresponding migration + backfill job. If upgrading to `text-embedding-3-large`, version the table (`document_chunks_v2`) and backfill before cutting over queries.
 
 **Honorable mentions (High severity, address in respective phases):**
+
 - **H-6 OpenAI cost spiral** (Phase 4): Hard 32K-token input cap per document; track `tokens_used` per document from day one even before billing exists
 - **H-8 Stale JWT breaks team access revocation** (Phase 9): Use `workspace_members` DB table for RLS (not `app_metadata` JWT claims); force-invalidate sessions via Supabase Admin API on removal
 - **H-3 OAuth token expiry silently breaking email sync** (Phase 8): `401/invalid_grant` → immediately mark connection `requires_reauth`, stop ingestion for that source, surface UI banner; track `last_successful_sync_at`
