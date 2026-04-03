@@ -2,101 +2,95 @@
 
 ## What This Is
 
-DocOrganizer is an AI-powered personal document management SaaS for overwhelmed professionals. Users upload documents from any source; AI automatically reads, categorizes, and indexes them. Users retrieve any document by asking for it in plain natural language — no manual filing, renaming, or tagging required.
+DocOrganizer is an AI-powered personal document management SaaS for individuals and small teams. It ingests documents from multiple sources — direct uploads, camera scans, email attachments, and cloud storage — and automatically reads, understands, and organizes them using AI. Users never rename a file, create a folder, or tag a document manually; instead they get a searchable, structured, intelligent archive of every document in their life, accessible from any device.
 
 ## Core Value
 
-Ask for any document in plain language and get it back in seconds — regardless of how or when it was added.
+Ask for any document in plain natural language and get it back in seconds, regardless of how or when it was added.
 
 ## Requirements
 
 ### Validated
 
-- ✓ React Router v7 + Vite + Tailwind CSS chosen as frontend stack — existing scaffold
-- ✓ Python 3.11 + Pydantic chosen as backend stack — existing scaffold
-- ✓ Multi-surface repo layout (frontend / backend / mobile / desktop) — established
+(None yet — ship to validate)
 
 ### Active
 
-**Authentication**
-- [ ] User can sign up with email and password
-- [ ] User can log in and stay logged in across sessions
-- [ ] User can log out from any device
-- [ ] User can reset password via email link
+**Ingest**
+- [ ] User can upload documents via drag-and-drop or file picker
+- [ ] User can scan a document using device camera (web/PWA)
+- [ ] User can connect Gmail or Outlook to ingest email attachments automatically
+- [ ] User can connect Google Drive, Dropbox, or OneDrive to sync existing documents
 
-**Document Ingest**
-- [ ] User can upload documents via file picker (PDF, images, Word, plain text)
-- [ ] Upload progress is shown in real-time
-- [ ] Uploaded document is processed automatically by the AI pipeline after ingestion
-- [ ] User sees a processing status indicator while AI is analyzing the document
+**Understand**
+- [ ] AI automatically classifies every ingested document (invoice, contract, medical, receipt, etc.)
+- [ ] AI extracts structured data from documents (dates, amounts, parties, expiry dates)
+- [ ] AI generates a plain-language summary for each document
+- [ ] AI auto-tags documents with searchable labels — no manual tagging required
 
-**AI Understanding**
-- [ ] AI extracts key metadata from every document: type, date, parties, amounts, summary
-- [ ] AI assigns a document category (Legal, Finance, Medical, Government, etc.)
-- [ ] Extracted metadata is stored and searchable
+**Retrieve**
+- [ ] User can search across all documents using plain natural language
+- [ ] Search returns ranked results with a snippet and confidence score
+- [ ] User can filter results by document type, date range, or source
 
-**Organization**
-- [ ] Documents are displayed in auto-generated category folders
-- [ ] User can browse documents within a category
-- [ ] Each document card shows title, category, date, and AI-generated summary
-- [ ] User can click a document to preview its contents and full extracted metadata
+**Organize**
+- [ ] Document library auto-organizes by AI-inferred category, no manual folder creation
+- [ ] User can view document details: summary, extracted fields, tags, and source metadata
 
-**Retrieval**
-- [ ] User can type a natural language query and receive ranked document results
-- [ ] Search results show why each document matched (relevant excerpt or metadata)
-- [ ] Search works across all document content and extracted metadata
+**Auth**
+- [ ] User can sign up and log in with email + password
+- [ ] User can sign up and log in with Google or Apple OAuth
+- [ ] User session persists across browser refresh and devices
 
-**SaaS / Billing**
-- [ ] Free tier enforces a document count limit (e.g., 25 documents)
-- [ ] User can see their current usage and tier status
-- [ ] User can upgrade to paid plan for unlimited documents and storage
+**Teams**
+- [ ] User can create a workspace and invite team members
+- [ ] Team workspace has shared document library with per-member access controls
+
+**Platform**
+- [ ] Web app is installable as a PWA with offline document viewing
 
 ### Out of Scope
 
-- Camera scan — deferred to mobile surface (/mobile)
-- Email attachment ingestion — v2, requires OAuth email scope and background polling
-- Cloud storage sync (Google Drive, Dropbox) — v2, higher complexity
-- Social/OAuth login — v2, email/password sufficient for v1
-- Desktop app (/desktop) — Electron surface, separate workstream
-- Mobile app (/mobile) — React Native surface, separate workstream
-- Real-time collaboration — not a personal-use product
-- Document editing — read/organize/retrieve only, not a doc editor
-- Manual tagging or folder creation — anti-feature by design
+- Chat / Q&A over documents — deferred to v2 (significant LLM context cost)
+- Reminders and deadline alerts — deferred to v2 (notification infrastructure)
+- `/mobile` React Native app — separate milestone, surface scaffolded but not built
+- `/desktop` Electron app — separate milestone, surface scaffolded but not built
+- Payments and subscriptions — free beta first; Stripe integration deferred to post-beta
+- Real-time collaboration (live co-editing) — not a document organizer primitive
 
 ## Context
 
-**Product:** DocOrganizer is built on the belief that professionals should never touch a file-system to find a document again. The entire UX premise is zero-effort organization — the AI does the work, the user asks questions.
+**Codebase state:** Multi-surface monorepo. `/frontend` is a React Router 7 SSR app (Vite + Tailwind + TypeScript) currently at scaffold-grade — one route, no product features. `/backend` is a Python package skeleton (Pydantic, uv lockfile, no HTTP server). `/desktop` and `/mobile` are empty placeholder directories.
 
-**Repo structure:** Monorepo with four surfaces. Current focus is `/frontend` (React Router v7 fullstack SSR, targets web + PWA). `/backend` (Python) handles heavy jobs: AI processing pipeline, embedding queue, OCR, document parsing. Mobile (/mobile) and Desktop (/desktop) are future workstreams.
+**Architecture decision:** The React Router frontend is the fullstack web/PWA layer — it handles UI, auth flows, API routes, and lightweight server actions. The Python `/backend` handles heavy async jobs: document ingestion queues, AI processing pipelines, embedding generation and upsert, and cloud storage sync.
 
-**Frontend is fullstack:** React Router v7 with SSR handles auth, UI, storage API proxying, and search queries against the backend. The server layer in the frontend provides the API boundary to the Python backend.
+**Storage:** Documents (PDFs, images, originals) stored in Tigris (S3-compatible object storage). Embeddings and metadata stored in Supabase (Postgres + pgvector).
 
-**AI pipeline (backend):** Documents flow from upload → OCR/parsing → LLM extraction → embedding → vector index. Search queries are embedded and matched against the vector index. Frontend is a consumer of these capabilities via API.
+**AI:** OpenAI GPT-4o for classification, extraction, summarization. OpenAI text-embedding-3-small/large for vector search. All AI calls go through the Python backend to isolate API key handling and enable batching/queuing.
 
-**Storage:** Platform-hosted on S3/R2. Users don't manage their own cloud storage in v1.
-
-**Deployment:** Frontend containerized via `frontend/Dockerfile`. Backend separately deployed.
+**Current issues to address:** Frontend typecheck fails due to duplicate generated React Router type artifacts and a missing `../welcome/welcome` import in the home route. These must be cleaned up before first product feature.
 
 ## Constraints
 
-- **Tech Stack**: React Router v7 + Vite + Tailwind for frontend — already scaffolded, locked in
-- **Tech Stack**: Python 3.11 + Pydantic for backend — locked in
-- **AI Pipeline**: Heavy AI jobs (embedding, OCR, LLM extraction) go in `/backend`, not frontend server
-- **v1 Surface**: Only `/frontend` (web/PWA) is in scope for current milestone
-- **Storage**: Platform-hosted S3/R2, no bring-your-own-storage in v1
-- **Auth**: Email/password + JWT, no social login in v1
-- **Ingest**: Direct upload only in v1
+- **Tech Stack**: React Router 7 + Vite + Tailwind + TypeScript (frontend); Python + uv (backend) — established by scaffold
+- **AI Provider**: OpenAI (GPT-4o + text-embedding-3-*) — key design assumption
+- **Storage**: Tigris for document objects, Supabase/pgvector for embeddings + metadata
+- **Milestone scope**: `/frontend` web app (PWA) is the delivery surface for this milestone
+- **Beta**: No billing/payments until post-beta
 
 ## Key Decisions
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| React Router v7 + SSR for frontend | Full-stack routing in one repo, enables server-side auth and API proxying | — Pending |
-| Python backend for AI pipeline | Mature AI/ML ecosystem (LangChain, OpenAI, Unstructured, etc.) | — Pending |
-| AI auto-categorization, no manual folders | Core product premise — zero-effort organization | — Pending |
-| Natural language search as primary retrieval | Enables "ask for anything" promise without structured query learning | — Pending |
-| Platform-hosted S3/R2 storage | Simpler v1, full control over document processing pipeline | — Pending |
-| Freemium model | Low friction acquisition, converts on storage/volume pressure | — Pending |
+| React Router 7 SSR for frontend | Enables server actions, loaders, and SSR without a separate API server for most operations | — Pending |
+| Python backend for heavy jobs | Decouples AI processing/queuing from the web layer; Python has richer ML/AI ecosystem | — Pending |
+| Tigris for document storage | S3-compatible, simple presigned URL flow, cost-effective for large binary objects | — Pending |
+| Supabase + pgvector for embeddings | Managed Postgres with native vector search; avoids a separate vector DB service | — Pending |
+| OpenAI as sole AI provider | Simplifies integration for v1; GPT-4o vision handles PDFs and scanned images natively | — Pending |
+| Free beta model | Validates core value before monetization; avoids billing complexity in v1 roadmap | — Pending |
+| No manual organization | Core differentiator — any manual tagging/naming erodes the AI-native promise | ✓ Good |
+
+---
 
 ## Evolution
 
