@@ -36,12 +36,12 @@ pytest tests/ -v
 
 ## Files Created/Modified
 
-| File | Action |
-|------|--------|
-| `backend/auth.py` | Created — get_current_user dependency + UserInfo model |
-| `backend/routers/auth.py` | Created — GET /auth/me endpoint |
-| `backend/app.py` | Modified — auth router imported and mounted |
-| `backend/tests/test_auth.py` | Created — 4 tests with mocked Supabase |
+| File                         | Action                                                 |
+| ---------------------------- | ------------------------------------------------------ |
+| `backend/auth.py`            | Created — get_current_user dependency + UserInfo model |
+| `backend/routers/auth.py`    | Created — GET /auth/me endpoint                        |
+| `backend/app.py`             | Modified — auth router imported and mounted            |
+| `backend/tests/test_auth.py` | Created — 4 tests with mocked Supabase                 |
 
 ## Commits
 

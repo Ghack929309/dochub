@@ -29,14 +29,14 @@ npx tsc --noEmit → 0 errors
 
 ## Files Created/Modified
 
-| File | Action |
-|------|--------|
-| `frontend/package.json` | Modified — added @supabase/supabase-js |
-| `frontend/package-lock.json` | Modified — dependency lock |
-| `frontend/app/services/supabase.ts` | Created — client singleton |
-| `frontend/app/services/auth.tsx` | Created — AuthProvider + useAuth + AuthGuard |
-| `frontend/app/root.tsx` | Modified — wraps Outlet with AuthProvider |
-| `frontend/.env.example` | Created — Supabase env var template |
+| File                                | Action                                       |
+| ----------------------------------- | -------------------------------------------- |
+| `frontend/package.json`             | Modified — added @supabase/supabase-js       |
+| `frontend/package-lock.json`        | Modified — dependency lock                   |
+| `frontend/app/services/supabase.ts` | Created — client singleton                   |
+| `frontend/app/services/auth.tsx`    | Created — AuthProvider + useAuth + AuthGuard |
+| `frontend/app/root.tsx`             | Modified — wraps Outlet with AuthProvider    |
+| `frontend/.env.example`             | Created — Supabase env var template          |
 
 ## Commits
 
