@@ -52,7 +52,11 @@
 4. User session survives browser refresh and remains valid on a second device (cookie-based JWT)
 5. User can trigger a password reset — an email arrives with a working reset link
 6. New user receives a verification email and clicking the link marks the account verified
-   **Plans**: TBD (est. 4)
+   **Plans**: 3 plans
+   Plans:
+   - [ ] 02-01-PLAN.md — Frontend Supabase client singleton, AuthProvider context, auth guard
+   - [ ] 02-02-PLAN.md — Backend JWT auth middleware (get_current_user), /auth/me endpoint, tests
+   - [ ] 02-03-PLAN.md — Wire login/signup, OAuth, callback, reset-password, route protection
 
 ### Phase 3: Upload & Storage
 
@@ -66,7 +70,11 @@
 3. When a duplicate document is detected on ingest, the user is presented with a merge-or-dismiss prompt before it is stored
 4. The web app passes PWA installability checks and can be added to the home screen from a mobile or desktop browser
 5. Uploaded documents appear in the library with a "processing" status indicator and are traceable via a job ID
-   **Plans**: TBD (est. 4)
+   **Plans**: 3 plans
+   Plans:
+   - [ ] 02-01-PLAN.md — Frontend Supabase client singleton, AuthProvider context, auth guard
+   - [ ] 02-02-PLAN.md — Backend JWT auth middleware (get_current_user), /auth/me endpoint, tests
+   - [ ] 02-03-PLAN.md — Wire login/signup, OAuth, callback, reset-password, route protection
    **UI hint**: yes
 
 ### Phase 4: Ingestion Pipeline
@@ -81,7 +89,11 @@
 3. Key structured fields are surfaced for every document where present: dates, monetary amounts, counterparty names, expiry dates, and reference numbers — each with a confidence indicator
 4. Every document has a 2–3 sentence plain-language summary generated automatically
 5. Every document has searchable auto-tags applied; no manual tagging is required at any point
-   **Plans**: TBD (est. 4)
+   **Plans**: 3 plans
+   Plans:
+   - [ ] 02-01-PLAN.md — Frontend Supabase client singleton, AuthProvider context, auth guard
+   - [ ] 02-02-PLAN.md — Backend JWT auth middleware (get_current_user), /auth/me endpoint, tests
+   - [ ] 02-03-PLAN.md — Wire login/signup, OAuth, callback, reset-password, route protection
 
 ### Phase 5: Document Library & Search
 
