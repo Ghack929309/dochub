@@ -89,6 +89,7 @@ Ask for any document in plain natural language and get it back in seconds, regar
 | OpenAI as sole AI provider | Simplifies integration for v1; GPT-4o vision handles PDFs and scanned images natively | — Pending |
 | Free beta model | Validates core value before monetization; avoids billing complexity in v1 roadmap | — Pending |
 | No manual organization | Core differentiator — any manual tagging/naming erodes the AI-native promise | ✓ Good |
+| Docling for document extraction | IBM's open-source layout-aware document parser; handles complex multi-column PDFs, tables, and figures better than PyMuPDF; no AGPL licensing concern | — Pending |
 
 ---
 
