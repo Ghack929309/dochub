@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router";
-import Cropper from "cropperjs";
 import { Icon } from "~/components/Icon";
 import {
   startCamera,
@@ -31,7 +30,8 @@ export default function Scan() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const cropperRef = useRef<Cropper | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const cropperRef = useRef<any>(null);
   const imageRef = useRef<HTMLImageElement>(null);
 
   // Start camera on mount / when returning to camera phase
@@ -56,18 +56,23 @@ export default function Scan() {
     };
   }, [phase]);
 
-  // Initialize cropper when entering crop phase
+  // Initialize cropper when entering crop phase (dynamic import to avoid SSR)
   useEffect(() => {
     if (phase !== "crop" || !imageRef.current || !capturedImage) return;
+    let destroyed = false;
 
-    const cropper = new Cropper(imageRef.current, {
-      // @ts-expect-error cropperjs v2 web component options
-      autoCropArea: 0.9,
+    import("cropperjs").then(({ default: Cropper }) => {
+      if (destroyed || !imageRef.current) return;
+      const cropper = new Cropper(imageRef.current, {
+        // @ts-expect-error cropperjs v2 web component options
+        autoCropArea: 0.9,
+      });
+      cropperRef.current = cropper;
     });
-    cropperRef.current = cropper;
 
     return () => {
-      cropper.destroy();
+      destroyed = true;
+      cropperRef.current?.destroy();
       cropperRef.current = null;
     };
   }, [phase, capturedImage]);
