@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.config import get_settings
-from backend.routers import auth, documents, health, jobs
+from backend.routers import auth, documents, health, jobs, upload
 
 
 def create_app() -> FastAPI:
@@ -30,6 +30,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(documents.router)
     app.include_router(jobs.router)
+    app.include_router(upload.router)
 
     @app.get("/")
     async def root():

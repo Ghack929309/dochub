@@ -1,2 +1,81 @@
-# Shared Pydantic models for DocOrganizer API.
-# Phase 2+ will add User, Document, Job models here.
+"""
+Shared Pydantic models for DocOrganizer API.
+
+Supabase `documents` table schema (create via Supabase SQL editor):
+
+CREATE TABLE documents (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id TEXT NOT NULL,
+    filename TEXT NOT NULL,
+    content_type TEXT NOT NULL,
+    file_size BIGINT NOT NULL,
+    sha256_hash TEXT NOT NULL,
+    object_key TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'uploaded',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_documents_user_hash ON documents (user_id, sha256_hash);
+CREATE INDEX idx_documents_user_id ON documents (user_id);
+"""
+
+from pydantic import BaseModel, Field
+
+
+ACCEPTED_CONTENT_TYPES = {
+    "application/pdf",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "image/png",
+    "image/jpeg",
+    "image/heic",
+    "text/plain",
+    "text/csv",
+}
+
+MAX_FILE_SIZE = 100 * 1024 * 1024  # 100 MB
+
+
+class PresignRequest(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=255)
+    content_type: str
+    file_size: int = Field(..., gt=0, le=MAX_FILE_SIZE)
+    sha256_hash: str = Field(..., pattern=r"^[a-f0-9]{64}$")
+
+
+class PresignResponse(BaseModel):
+    upload_url: str
+    object_key: str
+
+
+class DuplicateCheckRequest(BaseModel):
+    sha256_hashes: list[str] = Field(..., min_length=1, max_length=20)
+
+
+class DuplicateMatch(BaseModel):
+    sha256_hash: str
+    document_id: str
+    filename: str
+
+
+class DuplicateCheckResponse(BaseModel):
+    duplicates: list[DuplicateMatch]
+
+
+class ConfirmUploadRequest(BaseModel):
+    object_key: str
+    filename: str
+    content_type: str
+    file_size: int
+    sha256_hash: str
+
+
+class DocumentRecord(BaseModel):
+    id: str
+    user_id: str
+    filename: str
+    content_type: str
+    file_size: int
+    sha256_hash: str
+    object_key: str
+    status: str
