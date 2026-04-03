@@ -36,8 +36,8 @@
 5. `uvicorn` starts the Python backend and `GET /health` returns a 200 response
    **Plans**: 2 plans
    Plans:
-   - [ ] 01-01-PLAN.md — Install v1 dependencies and create backend package skeleton (routers, config, .env.example)
-   - [ ] 01-02-PLAN.md — Wire FastAPI app factory (CORS, routers), health endpoint, pytest tests, Makefile dev entrypoint
+   - [x] 01-01-PLAN.md — Install v1 dependencies and create backend package skeleton (routers, config, .env.example)
+   - [x] 01-02-PLAN.md — Wire FastAPI app factory (CORS, routers), health endpoint, pytest tests, Makefile dev entrypoint
 
 ### Phase 2: Auth
 
