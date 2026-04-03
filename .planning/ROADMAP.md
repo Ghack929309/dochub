@@ -70,11 +70,12 @@
 3. When a duplicate document is detected on ingest, the user is presented with a merge-or-dismiss prompt before it is stored
 4. The web app passes PWA installability checks and can be added to the home screen from a mobile or desktop browser
 5. Uploaded documents appear in the library with a "processing" status indicator and are traceable via a job ID
-   **Plans**: 3 plans
+   **Plans**: 4 plans
    Plans:
-   - [x] 02-01-PLAN.md — Frontend Supabase client singleton, AuthProvider context, auth guard
-   - [x] 02-02-PLAN.md — Backend JWT auth middleware (get_current_user), /auth/me endpoint, tests
-   - [x] 02-03-PLAN.md — Wire login/signup, OAuth, callback, reset-password, route protection
+   - [ ] 03-01-PLAN.md — Backend upload router: presigned URLs, duplicate check, document metadata
+   - [ ] 03-02-PLAN.md — PWA manifest, service worker, app shell caching
+   - [ ] 03-03-PLAN.md — Wire multi-file upload UI with progress bars and duplicate detection
+   - [ ] 03-04-PLAN.md — Camera scan route: capture, crop, batch, PDF assembly and upload
    **UI hint**: yes
 
 ### Phase 4: Ingestion Pipeline
@@ -89,11 +90,7 @@
 3. Key structured fields are surfaced for every document where present: dates, monetary amounts, counterparty names, expiry dates, and reference numbers — each with a confidence indicator
 4. Every document has a 2–3 sentence plain-language summary generated automatically
 5. Every document has searchable auto-tags applied; no manual tagging is required at any point
-   **Plans**: 3 plans
-   Plans:
-   - [x] 02-01-PLAN.md — Frontend Supabase client singleton, AuthProvider context, auth guard
-   - [x] 02-02-PLAN.md — Backend JWT auth middleware (get_current_user), /auth/me endpoint, tests
-   - [x] 02-03-PLAN.md — Wire login/signup, OAuth, callback, reset-password, route protection
+   **Plans**: TBD (est. 3)
 
 ### Phase 5: Document Library & Search
 
@@ -145,7 +142,7 @@
 | ---------------------------- | -------------- | ----------- | --------- |
 | 1. Foundation & App Shell    | 2/2            | Complete    | 2026-04-03 |
 | 2. Auth                      | 3/3            | Complete    | 2026-04-03 |
-| 3. Upload & Storage          | 0/4            | Not started | —         |
+| 3. Upload & Storage          | 0/4            | Planned     | —         |
 | 4. Ingestion Pipeline        | 0/4            | Not started | —         |
 | 5. Document Library & Search | 0/5            | Not started | —         |
 | 6. Cloud Connectors          | 0/3            | Not started | —         |
