@@ -108,44 +108,42 @@
 
 ## Traceability
 
-*Populated by roadmapper during roadmap creation.*
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| ING-01 | — | Pending |
-| ING-02 | — | Pending |
-| ING-03 | — | Pending |
-| ING-04 | — | Pending |
-| ING-05 | — | Pending |
-| UND-01 | — | Pending |
-| UND-02 | — | Pending |
-| UND-03 | — | Pending |
-| UND-04 | — | Pending |
-| UND-05 | — | Pending |
-| RET-01 | — | Pending |
-| RET-02 | — | Pending |
-| RET-03 | — | Pending |
-| ORG-01 | — | Pending |
-| ORG-02 | — | Pending |
-| ORG-03 | — | Pending |
-| AUTH-01 | — | Pending |
-| AUTH-02 | — | Pending |
-| AUTH-03 | — | Pending |
-| AUTH-04 | — | Pending |
-| AUTH-05 | — | Pending |
-| TEAM-01 | — | Pending |
-| TEAM-02 | — | Pending |
-| TEAM-03 | — | Pending |
-| TEAM-04 | — | Pending |
-| PLAT-01 | — | Pending |
-| PLAT-02 | — | Pending |
-| PLAT-03 | — | Pending |
+| ING-01 | Phase 3 | Pending |
+| ING-02 | Phase 3 | Pending |
+| ING-03 | Phase 6 | Pending |
+| ING-04 | Phase 6 | Pending |
+| ING-05 | Phase 3 | Pending |
+| UND-01 | Phase 4 | Pending |
+| UND-02 | Phase 4 | Pending |
+| UND-03 | Phase 4 | Pending |
+| UND-04 | Phase 4 | Pending |
+| UND-05 | Phase 4 | Pending |
+| RET-01 | Phase 5 | Pending |
+| RET-02 | Phase 5 | Pending |
+| RET-03 | Phase 5 | Pending |
+| ORG-01 | Phase 5 | Pending |
+| ORG-02 | Phase 5 | Pending |
+| ORG-03 | Phase 5 | Pending |
+| AUTH-01 | Phase 2 | Pending |
+| AUTH-02 | Phase 2 | Pending |
+| AUTH-03 | Phase 2 | Pending |
+| AUTH-04 | Phase 2 | Pending |
+| AUTH-05 | Phase 2 | Pending |
+| TEAM-01 | Phase 7 | Pending |
+| TEAM-02 | Phase 7 | Pending |
+| TEAM-03 | Phase 7 | Pending |
+| TEAM-04 | Phase 7 | Pending |
+| PLAT-01 | Phase 3 | Pending |
+| PLAT-02 | Phase 5 | Pending |
+| PLAT-03 | Phase 1 | Pending |
 
 **Coverage:**
 - v1 requirements: 28 total
-- Mapped to phases: 0 (populated by roadmapper)
-- Unmapped: 28 ⚠️
+- Mapped to phases: 28 ✓
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-04-03*
-*Last updated: 2026-04-03 after initial definition*
+*Traceability populated: 2026-04-03*
