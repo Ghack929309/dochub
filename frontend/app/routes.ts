@@ -22,5 +22,6 @@ export default [
     route("notifications", "routes/platform/notifications.tsx"),
     route("settings", "routes/platform/settings.tsx"),
     route("upload", "routes/platform/upload.tsx"),
+    route("scan", "routes/platform/scan.tsx"),
   ]),
 ] satisfies RouteConfig;
