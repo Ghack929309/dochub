@@ -1,4 +1,9 @@
-import { type RouteConfig, index, route } from "@react-router/dev/routes";
+import {
+  type RouteConfig,
+  index,
+  layout,
+  route,
+} from "@react-router/dev/routes";
 
 export default [
   // Site (public, no auth required)
@@ -6,12 +11,16 @@ export default [
 
   // Auth
   route("auth/login", "routes/auth/login.tsx"),
+  route("auth/callback", "routes/auth/callback.tsx"),
+  route("auth/reset-password", "routes/auth/reset-password.tsx"),
 
   // Platform (requires auth)
-  route("documents", "routes/platform/documents.tsx"),
-  route("documents/:id", "routes/platform/document-detail.tsx"),
-  route("search", "routes/platform/search.tsx"),
-  route("notifications", "routes/platform/notifications.tsx"),
-  route("settings", "routes/platform/settings.tsx"),
-  route("upload", "routes/platform/upload.tsx"),
+  layout("services/auth-guard-layout.tsx", [
+    route("documents", "routes/platform/documents.tsx"),
+    route("documents/:id", "routes/platform/document-detail.tsx"),
+    route("search", "routes/platform/search.tsx"),
+    route("notifications", "routes/platform/notifications.tsx"),
+    route("settings", "routes/platform/settings.tsx"),
+    route("upload", "routes/platform/upload.tsx"),
+  ]),
 ] satisfies RouteConfig;

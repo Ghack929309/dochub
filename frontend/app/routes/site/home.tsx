@@ -1,4 +1,5 @@
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
+import { useAuth } from "~/services/auth";
 import { Icon } from "~/components/Icon";
 import { TabBar } from "~/components/TabBar";
 import { DocumentCard } from "~/components/DocumentCard";
@@ -13,7 +14,20 @@ export function meta() {
 }
 
 export default function Home() {
+  const { user, loading } = useAuth();
   const recentDocs = documents.slice(0, 3);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-bg">
+        <span className="text-sm text-text-secondary">Loading...</span>
+      </div>
+    );
+  }
+
+  if (user) {
+    return <Navigate to="/documents" replace />;
+  }
 
   return (
     <div className="min-h-screen bg-bg">
