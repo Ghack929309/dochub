@@ -1,2 +1,3 @@
-# Router registry — imported by app.py factory.
-# Add new routers here as phases are implemented.
+from backend.routers import documents, health, jobs
+
+__all__ = ["health", "documents", "jobs"]
