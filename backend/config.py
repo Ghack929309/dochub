@@ -20,7 +20,7 @@ class Settings(BaseSettings):
 
     # Supabase (Phase 2+)
     supabase_url: str = ""
-    supabase_anon_key: str = ""
+    supabase_publishable_key: str = ""
     supabase_service_role_key: str = ""
 
     # Redis / arq worker queue (Phase 4+)
