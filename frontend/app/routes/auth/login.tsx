@@ -1,12 +1,95 @@
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import { Icon } from "~/components/Icon";
+import { supabase } from "~/services/supabase";
 
 export function meta() {
   return [{ title: "Sign In - DocOrganizer" }];
 }
 
 export default function Auth() {
+  const navigate = useNavigate();
   const [tab, setTab] = useState<"login" | "signup">("signup");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const switchTab = (newTab: "login" | "signup") => {
+    setTab(newTab);
+    setError(null);
+    setMessage(null);
+  };
+
+  const handleSubmit = async () => {
+    setError(null);
+    setMessage(null);
+    setLoading(true);
+
+    try {
+      if (tab === "signup") {
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: name } },
+        });
+        if (signUpError) {
+          setError(signUpError.message);
+        } else if (data.session === null) {
+          setMessage("Check your email to verify your account");
+        } else {
+          navigate("/documents");
+        }
+      } else {
+        const { error: signInError } =
+          await supabase.auth.signInWithPassword({ email, password });
+        if (signInError) {
+          setError(signInError.message);
+        } else {
+          navigate("/documents");
+        }
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOAuth = async (provider: "google" | "apple") => {
+    setError(null);
+    setMessage(null);
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: window.location.origin + "/auth/callback" },
+    });
+    if (oauthError) {
+      setError(oauthError.message);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setError(null);
+    setMessage(null);
+    if (!email) {
+      setError("Enter your email first");
+      return;
+    }
+    setLoading(true);
+    try {
+      const { error: resetError } =
+        await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + "/auth/reset-password",
+        });
+      if (resetError) {
+        setError(resetError.message);
+      } else {
+        setMessage("Password reset link sent to your email");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-bg flex flex-col">
@@ -25,7 +108,7 @@ export default function Auth() {
         {/* Tab Toggle */}
         <div className="flex w-full">
           <button
-            onClick={() => setTab("login")}
+            onClick={() => switchTab("login")}
             className="flex-1 flex flex-col items-center gap-2.5 pb-2.5"
           >
             <span
@@ -44,7 +127,7 @@ export default function Auth() {
             />
           </button>
           <button
-            onClick={() => setTab("signup")}
+            onClick={() => switchTab("signup")}
             className="flex-1 flex flex-col items-center gap-2.5 pb-2.5"
           >
             <span
@@ -72,6 +155,8 @@ export default function Auth() {
               <input
                 type="text"
                 placeholder="Full Name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
                 className="flex-1 bg-transparent text-[15px] text-text-primary placeholder:text-text-muted outline-none"
               />
             </div>
@@ -81,6 +166,8 @@ export default function Auth() {
             <input
               type="email"
               placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               className="flex-1 bg-transparent text-[15px] text-text-primary placeholder:text-text-muted outline-none"
             />
           </div>
@@ -89,6 +176,8 @@ export default function Auth() {
             <input
               type="password"
               placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               className="flex-1 bg-transparent text-[15px] text-text-primary placeholder:text-text-muted outline-none"
             />
             <Icon name="eye-off" size={20} color="#475569" />
@@ -98,15 +187,38 @@ export default function Auth() {
         {/* Forgot Password */}
         {tab === "login" && (
           <div className="flex justify-end">
-            <span className="text-[13px] font-medium text-accent">
+            <button
+              type="button"
+              onClick={handleForgotPassword}
+              disabled={loading}
+              className="text-[13px] font-medium text-accent disabled:opacity-50"
+            >
               Forgot password?
-            </span>
+            </button>
+          </div>
+        )}
+
+        {/* Error/Message Display */}
+        {error && (
+          <div className="rounded-lg bg-red-500/10 border border-red-500/20 px-4 py-3">
+            <span className="text-sm text-red-400">{error}</span>
+          </div>
+        )}
+        {message && (
+          <div className="rounded-lg bg-accent/10 border border-accent/20 px-4 py-3">
+            <span className="text-sm text-accent-light">{message}</span>
           </div>
         )}
 
         {/* Continue Button */}
-        <button className="flex items-center justify-center h-[52px] rounded-xl bg-accent shadow-lg shadow-accent/20">
-          <span className="text-base font-semibold text-white">Continue</span>
+        <button
+          onClick={handleSubmit}
+          disabled={loading}
+          className="flex items-center justify-center h-[52px] rounded-xl bg-accent shadow-lg shadow-accent/20 disabled:opacity-50"
+        >
+          <span className="text-base font-semibold text-white">
+            {loading ? "Loading..." : "Continue"}
+          </span>
         </button>
 
         {/* Divider */}
@@ -120,16 +232,24 @@ export default function Auth() {
 
         {/* Social Buttons */}
         <div className="flex gap-3">
-          <button className="flex-1 flex items-center justify-center gap-2.5 h-[52px] rounded-xl bg-surface border border-border">
+          <button
+            onClick={() => handleOAuth("google")}
+            disabled={loading}
+            className="flex-1 flex items-center justify-center gap-2.5 h-[52px] rounded-xl bg-surface border border-border disabled:opacity-50"
+          >
             <span className="text-lg font-bold text-text-primary">G</span>
             <span className="text-sm font-medium text-text-primary">
               Google
             </span>
           </button>
-          <button className="flex-1 flex items-center justify-center gap-2.5 h-[52px] rounded-xl bg-surface border border-border">
-            <Icon name="grid-2x2" size={18} color="#F1F5F9" />
+          <button
+            onClick={() => handleOAuth("apple")}
+            disabled={loading}
+            className="flex-1 flex items-center justify-center gap-2.5 h-[52px] rounded-xl bg-surface border border-border disabled:opacity-50"
+          >
+            <Icon name="apple" size={18} color="#F1F5F9" />
             <span className="text-sm font-medium text-text-primary">
-              Microsoft
+              Apple
             </span>
           </button>
         </div>
