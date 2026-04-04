@@ -2,7 +2,7 @@ import { Link, useLocation } from "react-router";
 import { Icon } from "./Icon";
 
 const tabs = [
-  { label: "HOME", icon: "house", path: "/" },
+  { label: "HOME", icon: "house", path: "/dashboard" },
   { label: "DOCS", icon: "file-text", path: "/documents" },
   { label: "SEARCH", icon: "search", path: "/search" },
   { label: "ACTIVITY", icon: "activity", path: "/notifications" },

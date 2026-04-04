@@ -2,11 +2,22 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { Icon } from "~/components/Icon";
 import { TabBar } from "~/components/TabBar";
+import { FAB } from "~/components/FAB";
 import { prisma } from "~/services/db.server";
 import { createSupabaseClient } from "~/services/supabase.server";
 import type { Route } from "./+types/documents";
 
-const filterChips = ["All", "Tax", "Banking", "Legal", "Medical"];
+const filterChips = [
+  "All",
+  "Tax",
+  "Banking",
+  "Legal",
+  "Medical",
+  "Employment",
+  "Government",
+  "Receipts",
+  "Other",
+];
 
 export function meta() {
   return [{ title: "Documents - DocOrganizer" }];
@@ -24,6 +35,21 @@ function formatDate(date: Date): string {
     day: "numeric",
     year: "numeric",
   }).format(date);
+}
+
+const CATEGORY_MAP: Record<string, { icon: string; color: string }> = {
+  Tax: { icon: "receipt", color: "#FBBF24" },
+  Banking: { icon: "landmark", color: "#34D399" },
+  Legal: { icon: "scale", color: "#F87171" },
+  Medical: { icon: "heart-pulse", color: "#60A5FA" },
+  Employment: { icon: "briefcase", color: "#A78BFA" },
+  Government: { icon: "building-2", color: "#FB923C" },
+  Receipts: { icon: "shopping-bag", color: "#94A3B8" },
+  Other: { icon: "file-text", color: "#6366F1" },
+};
+
+function getCategoryStyle(category: string) {
+  return CATEGORY_MAP[category] ?? CATEGORY_MAP.Other;
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -115,7 +141,7 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
       </div>
 
       {/* Document List */}
-      <div className="flex flex-col gap-0.5 px-6 pb-28">
+      <div className="flex flex-col gap-2 px-6 pb-28">
         {filteredDocs.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 gap-4">
             <div className="w-16 h-16 rounded-full bg-surface flex items-center justify-center">
@@ -130,42 +156,49 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
             </p>
           </div>
         ) : (
-          filteredDocs.map((doc) => (
-            <Link
-              key={doc.id}
-              to={`/documents/${doc.id}`}
-              className="flex items-center gap-3 bg-surface rounded-2xl px-3.5 py-3 h-[72px]"
-            >
-              <div className="flex items-center justify-center w-10 h-12 rounded-lg bg-surface-2">
-                <Icon name={doc.icon} size={20} color={doc.categoryColor} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-text-primary truncate">
-                  {doc.title}
-                </p>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-xs text-text-secondary">
-                    {doc.category}
-                  </span>
-                  <span className="text-xs text-text-secondary">·</span>
-                  <span className="text-xs text-text-secondary">
-                    {formatDate(new Date(doc.createdAt))}
-                  </span>
-                  <span className="text-xs text-text-secondary">·</span>
-                  <span className="text-xs text-text-secondary">
-                    {formatFileSize(doc.fileSize)}
-                  </span>
+          filteredDocs.map((doc) => {
+            const style = getCategoryStyle(doc.category);
+            return (
+              <Link
+                key={doc.id}
+                to={`/documents/${doc.id}`}
+                className="flex items-center gap-3 bg-surface rounded-2xl px-3.5 py-3 h-[72px]"
+              >
+                <div className="flex items-center justify-center w-10 h-12 rounded-lg bg-surface-2">
+                  <Icon name={style.icon} size={20} color={style.color} />
                 </div>
-              </div>
-              {doc.status === "PROCESSING" && (
-                <span className="text-xs text-yellow-400">Processing</span>
-              )}
-              <Icon name="chevron-right" size={18} color="#94A3B8" />
-            </Link>
-          ))
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-text-primary truncate">
+                    {doc.title}
+                  </p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="text-xs text-text-secondary">
+                      {doc.category}
+                    </span>
+                    <span className="text-xs text-text-secondary">·</span>
+                    <span className="text-xs text-text-secondary">
+                      {formatDate(new Date(doc.createdAt))}
+                    </span>
+                    <span className="text-xs text-text-secondary">·</span>
+                    <span className="text-xs text-text-secondary">
+                      {formatFileSize(doc.fileSize)}
+                    </span>
+                  </div>
+                </div>
+                {(doc.status === "PROCESSING" ||
+                  doc.status === "PENDING_UPLOAD") && (
+                  <span className="text-xs text-yellow-400 shrink-0">
+                    Processing
+                  </span>
+                )}
+                <Icon name="chevron-right" size={18} color="#94A3B8" />
+              </Link>
+            );
+          })
         )}
       </div>
 
+      <FAB />
       <TabBar />
     </div>
   );

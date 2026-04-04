@@ -1,0 +1,124 @@
+const API_BASE = import.meta.env.VITE_API_URL || "/api";
+
+function authHeaders(token: string): HeadersInit {
+  return {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${token}`,
+  };
+}
+
+export interface ApiDocument {
+  id: string;
+  user_id: string;
+  title: string;
+  filename: string | null;
+  content_type: string | null;
+  file_type: string;
+  file_size: number;
+  sha256_hash: string | null;
+  object_key: string | null;
+  status: string;
+  source: string;
+  category: string;
+  summary: string | null;
+  tags: string[] | null;
+  language: string | null;
+  page_count: number | null;
+  chunk_count: number | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface JobStatus {
+  id: string;
+  document_id: string;
+  status: "QUEUED" | "IN_PROGRESS" | "COMPLETED" | "FAILED";
+  started_at: string;
+  completed_at: string | null;
+  updated_at: string;
+  error_message: string | null;
+}
+
+export interface FetchDocumentsParams {
+  limit?: number;
+  offset?: number;
+  status?: string;
+  category?: string;
+  search?: string;
+}
+
+export async function fetchDocuments(
+  token: string,
+  params: FetchDocumentsParams = {},
+): Promise<ApiDocument[]> {
+  const searchParams = new URLSearchParams();
+  if (params.limit) searchParams.set("limit", String(params.limit));
+  if (params.offset) searchParams.set("offset", String(params.offset));
+  if (params.status) searchParams.set("status", params.status);
+  if (params.category) searchParams.set("category", params.category);
+  if (params.search) searchParams.set("search", params.search);
+
+  const qs = searchParams.toString();
+  const url = `${API_BASE}/documents${qs ? `?${qs}` : ""}`;
+  const res = await fetch(url, { headers: authHeaders(token) });
+  if (!res.ok) throw new Error("Failed to fetch documents");
+  return res.json();
+}
+
+export async function fetchDocument(
+  token: string,
+  id: string,
+): Promise<ApiDocument> {
+  const res = await fetch(`${API_BASE}/documents/${id}`, {
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error("Failed to fetch document");
+  return res.json();
+}
+
+export async function updateDocument(
+  token: string,
+  id: string,
+  updates: { title?: string; category?: string; tags?: string[] },
+): Promise<ApiDocument> {
+  const res = await fetch(`${API_BASE}/documents/${id}`, {
+    method: "PATCH",
+    headers: authHeaders(token),
+    body: JSON.stringify(updates),
+  });
+  if (!res.ok) throw new Error("Failed to update document");
+  return res.json();
+}
+
+export async function deleteDocument(
+  token: string,
+  id: string,
+): Promise<void> {
+  const res = await fetch(`${API_BASE}/documents/${id}`, {
+    method: "DELETE",
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error("Failed to delete document");
+}
+
+export async function fetchJobStatus(
+  token: string,
+  documentId: string,
+): Promise<JobStatus> {
+  const res = await fetch(`${API_BASE}/jobs/${documentId}/status`, {
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error("Failed to fetch job status");
+  return res.json();
+}
+
+export async function fetchJobHistory(
+  token: string,
+  documentId: string,
+): Promise<JobStatus[]> {
+  const res = await fetch(`${API_BASE}/jobs/${documentId}/history`, {
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error("Failed to fetch job history");
+  return res.json();
+}

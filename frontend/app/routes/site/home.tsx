@@ -22,7 +22,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   } = await supabase.auth.getUser();
 
   if (user) {
-    throw redirect("/documents", { headers });
+    throw redirect("/dashboard", { headers });
   }
 
   return Response.json(null, { headers });

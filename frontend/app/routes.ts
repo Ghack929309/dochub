@@ -17,6 +17,7 @@ export default [
 
   // Platform (requires auth)
   layout("routes/layouts/auth-guard.tsx", [
+    route("dashboard", "routes/platform/dashboard.tsx"),
     route("documents", "routes/platform/documents.tsx"),
     route("documents/:id", "routes/platform/document-detail.tsx"),
     route("search", "routes/platform/search.tsx"),
