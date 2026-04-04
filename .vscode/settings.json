@@ -1,5 +1,12 @@
 {
   "chat.tools.terminal.autoApprove": {
-    "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/.venv/bin/python3": true
+    "/^cd /Users/jonathancalixte/Desktop/collab/document-organizer/backend && source \\.venv/bin/activate && cd \\.\\. && python -c \"\nfrom backend\\.tasks\\.ingest import process_document\nfrom backend\\.services\\.job_service import JobService\nfrom backend\\.services\\.upload_service import UploadService\nfrom backend\\.app import create_app\nfrom backend\\.worker import WorkerSettings, get_redis_settings\nprint\\('All imports OK'\\)\nprint\\('Worker functions:', \\[f\\.__name__ for f in WorkerSettings\\.functions\\]\\)\nprint\\('Redis settings:', get_redis_settings\\(\\)\\)\n\"$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^python -c \"\nimport ast, sys\n\nfiles = \\[\n    'backend/tasks/ingest\\.py',\n    'backend/services/job_service\\.py',\n    'backend/services/upload_service\\.py',\n    'backend/app\\.py',\n    'backend/worker\\.py',\n\\]\nfor f in files:\n    try:\n        with open\\(f\\) as fh:\n            ast\\.parse\\(fh\\.read\\(\\), filename=f\\)\n        print\\(f'  \\{f\\}: syntax OK'\\)\n    except SyntaxError as e:\n        print\\(f'  \\{f\\}: SYNTAX ERROR - \\{e\\}'\\)\n        sys\\.exit\\(1\\)\nprint\\('All syntax checks passed'\\)\n\"$/": {
+      "approve": true,
+      "matchCommandLine": true
+    }
   }
 }

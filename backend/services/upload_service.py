@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime
 from pathlib import PurePosixPath
 from uuid import uuid4
@@ -18,6 +19,8 @@ from backend.models import (
 )
 from backend.services.job_service import JobService
 from backend.services.storage_service import StorageService
+
+logger = logging.getLogger(__name__)
 
 
 class UploadService:
@@ -111,22 +114,17 @@ class UploadService:
         if self._redis and job:
             import asyncio
 
+            async def _enqueue():
+                await self._redis.enqueue_job(
+                    "process_document", document_id, job["id"]
+                )
+
             try:
-                loop = asyncio.get_event_loop()
-                if loop.is_running():
-                    loop.create_task(
-                        self._redis.enqueue_job(
-                            "process_document", document_id, job["id"]
-                        )
-                    )
-                else:
-                    loop.run_until_complete(
-                        self._redis.enqueue_job(
-                            "process_document", document_id, job["id"]
-                        )
-                    )
+                loop = asyncio.get_running_loop()
+                loop.create_task(_enqueue())
             except RuntimeError:
-                pass  # No event loop — job will be picked up by polling
+                # No running event loop — job stays QUEUED, worker picks up via polling
+                logger.warning("No event loop to enqueue job %s", job.get("id"))
 
         return DocumentRecord(
             id=doc["id"],

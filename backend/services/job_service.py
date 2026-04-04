@@ -13,27 +13,33 @@ class JobService:
         self._db = supabase
 
     def create_job(self, document_id: str) -> dict:
-        now = datetime.utcnow().isoformat()
         row = {
             "document_id": document_id,
             "status": "QUEUED",
-            "started_at": now,
-            "updated_at": now,
         }
         result = self._db.table("ingestion_jobs").insert(row).execute()
         return result.data[0] if result.data else {}
 
     def update_job(
-        self, job_id: str, status: str, error_message: str | None = None
+        self,
+        job_id: str,
+        status: str,
+        stage: str | None = None,
+        error_message: str | None = None,
     ) -> dict:
+        now = datetime.utcnow().isoformat()
         updates: dict = {
             "status": status,
-            "updated_at": datetime.utcnow().isoformat(),
+            "updated_at": now,
         }
+        if status == "PROCESSING" and not stage:
+            updates["started_at"] = now
         if status in ("COMPLETED", "FAILED"):
-            updates["completed_at"] = datetime.utcnow().isoformat()
+            updates["completed_at"] = now
+        if stage:
+            updates["stage"] = stage
         if error_message:
-            updates["error_message"] = error_message
+            updates["error"] = error_message
 
         result = (
             self._db.table("ingestion_jobs")
@@ -48,7 +54,7 @@ class JobService:
             self._db.table("ingestion_jobs")
             .select("*")
             .eq("document_id", document_id)
-            .order("started_at", desc=True)
+            .order("created_at", desc=True)
             .execute()
         )
         return result.data or []
@@ -58,7 +64,7 @@ class JobService:
             self._db.table("ingestion_jobs")
             .select("*")
             .eq("document_id", document_id)
-            .order("started_at", desc=True)
+            .order("created_at", desc=True)
             .limit(1)
             .execute()
         )
