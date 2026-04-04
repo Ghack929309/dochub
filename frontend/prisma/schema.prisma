@@ -1,0 +1,37 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Document {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  title         String
+  category      String   @default("Other")
+  categoryColor String   @default("#6366F1") @map("category_color")
+  icon          String   @default("file-text")
+  fileType      String   @default("PDF") @map("file_type")
+  fileSize      BigInt   @default(0) @map("file_size")
+  objectKey     String?  @map("object_key")
+  sha256Hash    String?  @map("sha256_hash")
+  source        String   @default("Upload")
+  summary       String?
+  tags          String[] @default([])
+  metadata      Json?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([category])
+  @@index([sha256Hash])
+  @@map("documents")
+}

@@ -131,16 +131,17 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function Auth() {
   const fetcher = useFetcher<{ error?: string; message?: string }>();
+  const actionData = useActionData() as
+    | { error?: string; message?: string }
+    | undefined;
   const navigation = useNavigation();
-  const actionData =
-    fetcher.data ??
-    (useActionData() as { error?: string; message?: string } | undefined);
+  const data = fetcher.data ?? actionData;
   const loading =
     navigation.state === "submitting" || fetcher.state === "submitting";
   const [tab, setTab] = useState<"login" | "signup">("signup");
 
-  const error = actionData?.error ?? null;
-  const message = actionData?.message ?? null;
+  const error = data?.error ?? null;
+  const message = data?.message ?? null;
 
   return (
     <div className="min-h-screen bg-bg flex flex-col">
