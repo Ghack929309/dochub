@@ -141,7 +141,7 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
       </div>
 
       {/* Document List */}
-      <div className="flex flex-col gap-2 px-6 pb-28">
+      <div className="flex flex-col gap-0.5 px-6 pb-28">
         {filteredDocs.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 gap-4">
             <div className="w-16 h-16 rounded-full bg-surface flex items-center justify-center">

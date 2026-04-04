@@ -1,6 +1,7 @@
-import { Link } from "react-router";
+import { Link, useOutletContext } from "react-router";
 import { Icon } from "~/components/Icon";
 import { TabBar } from "~/components/TabBar";
+import type { User } from "@supabase/supabase-js";
 
 export function meta() {
   return [{ title: "Settings - DocOrganizer" }];
@@ -29,9 +30,7 @@ function SettingsRow({
       >
         {label}
       </span>
-      {value && (
-        <span className="text-sm text-text-secondary">{value}</span>
-      )}
+      {value && <span className="text-sm text-text-secondary">{value}</span>}
       <Icon
         name="chevron-right"
         size={18}
@@ -46,6 +45,16 @@ function Divider() {
 }
 
 export default function Settings() {
+  const { user } = useOutletContext<{ user: User; accessToken: string }>();
+  const displayName =
+    user.user_metadata?.full_name ?? user.email?.split("@")[0] ?? "User";
+  const initials = displayName
+    .split(" ")
+    .map((w: string) => w[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
+
   return (
     <div className="min-h-screen bg-bg">
       {/* Header */}
@@ -61,13 +70,13 @@ export default function Settings() {
           {/* Profile Header */}
           <div className="flex flex-col items-center gap-3 bg-gradient-to-b from-surface to-bg rounded-2xl p-5">
             <div className="flex items-center justify-center w-14 h-14 rounded-full bg-accent">
-              <span className="text-xl font-bold text-white">AJ</span>
+              <span className="text-xl font-bold text-white">{initials}</span>
             </div>
             <span className="text-lg font-semibold text-text-primary">
-              Alex Johnson
+              {displayName}
             </span>
             <span className="text-[13px] text-text-secondary">
-              alex.johnson@email.com
+              {user.email ?? ""}
             </span>
           </div>
 
@@ -282,14 +291,12 @@ export default function Settings() {
 
           {/* Version */}
           <p className="text-xs text-text-muted text-center">
-            DocOrganizer v1.0.0
+            DocOrganizer v1.0.0 · Made with ✦ AI
           </p>
 
           {/* Log Out */}
           <button className="flex items-center justify-center h-[52px] rounded-xl border-[1.5px] border-danger">
-            <span className="text-base font-semibold text-danger">
-              Log Out
-            </span>
+            <span className="text-base font-semibold text-danger">Log Out</span>
           </button>
         </div>
       </div>

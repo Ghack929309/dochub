@@ -90,7 +90,7 @@ class UploadService:
             "file_size": body.file_size,
             "sha256_hash": body.sha256_hash,
             "object_key": body.object_key,
-            "status": "PENDING_PROCESSING",
+            "status": "PENDING_UPLOAD",
             "source": body.source,
             "updated_at": now,
         }
@@ -138,7 +138,7 @@ class UploadService:
             file_size=doc.get("file_size", 0),
             sha256_hash=doc.get("sha256_hash"),
             object_key=doc.get("object_key"),
-            status=doc.get("status", "PENDING_PROCESSING"),
+            status=doc.get("status", "PENDING_UPLOAD"),
             source=doc.get("source", "Upload"),
             category=doc.get("category", "Other"),
             created_at=doc.get("created_at"),

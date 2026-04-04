@@ -98,8 +98,11 @@ export default function Notifications({ loaderData }: Route.ComponentProps) {
       {/* Header */}
       <div className="flex items-center justify-between px-5 h-12">
         <span className="text-[22px] font-bold text-text-primary">
-          Activity
+          Notifications
         </span>
+        <button className="text-sm font-medium text-accent">
+          Mark all read
+        </button>
       </div>
 
       {/* Active Processing Card */}
