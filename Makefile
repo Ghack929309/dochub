@@ -6,7 +6,7 @@ dev-backend:
 
 ## Frontend development server
 dev-frontend:
-	cd frontend && npm run dev
+	cd frontend && npm run dev --host
 
 ## Install backend Python dependencies
 install-backend:

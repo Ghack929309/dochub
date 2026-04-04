@@ -25,8 +25,7 @@ const ACCEPTED_TYPES = new Set([
   "text/csv",
 ]);
 
-const ACCEPT_STRING =
-  ".pdf,.docx,.xlsx,.png,.jpg,.jpeg,.heic,.txt,.csv";
+const ACCEPT_STRING = ".pdf,.docx,.xlsx,.png,.jpg,.jpeg,.heic,.txt,.csv";
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -45,14 +44,11 @@ export default function Upload() {
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const updateFile = useCallback(
-    (id: string, partial: Partial<UploadFile>) => {
-      setFiles((prev) =>
-        prev.map((f) => (f.id === id ? { ...f, ...partial } : f)),
-      );
-    },
-    [],
-  );
+  const updateFile = useCallback((id: string, partial: Partial<UploadFile>) => {
+    setFiles((prev) =>
+      prev.map((f) => (f.id === id ? { ...f, ...partial } : f)),
+    );
+  }, []);
 
   const handleFilesSelected = useCallback(
     async (fileList: FileList) => {
@@ -117,9 +113,7 @@ export default function Upload() {
               if (dup) {
                 return { ...f, status: "pending", duplicate: dup };
               }
-              return f.status === "checking"
-                ? { ...f, status: "pending" }
-                : f;
+              return f.status === "checking" ? { ...f, status: "pending" } : f;
             }),
           );
         } catch {
@@ -185,17 +179,26 @@ export default function Upload() {
     setFiles((prev) => prev.filter((f) => f.id !== id));
   }, []);
 
-  const skipFile = useCallback((id: string) => {
-    updateFile(id, { status: "skipped" });
-  }, [updateFile]);
+  const skipFile = useCallback(
+    (id: string) => {
+      updateFile(id, { status: "skipped" });
+    },
+    [updateFile],
+  );
 
-  const keepFile = useCallback((id: string) => {
-    updateFile(id, { duplicate: null });
-  }, [updateFile]);
+  const keepFile = useCallback(
+    (id: string) => {
+      updateFile(id, { duplicate: null });
+    },
+    [updateFile],
+  );
 
-  const retryFile = useCallback((id: string) => {
-    updateFile(id, { status: "pending", error: null, progress: 0 });
-  }, [updateFile]);
+  const retryFile = useCallback(
+    (id: string) => {
+      updateFile(id, { status: "pending", error: null, progress: 0 });
+    },
+    [updateFile],
+  );
 
   const pendingCount = files.filter((f) => f.status === "pending").length;
 
@@ -239,10 +242,8 @@ export default function Upload() {
 
         {/* Drop Zone */}
         <div
-          className={`flex flex-col items-center justify-center gap-2.5 w-full h-[180px] rounded-2xl border-2 border-dashed cursor-pointer transition-colors ${
-            isDragging
-              ? "border-accent bg-accent/5"
-              : "border-border"
+          className={`flex flex-col items-center justify-center gap-2.5 w-full h-45 rounded-2xl border-2 border-dashed cursor-pointer transition-colors ${
+            isDragging ? "border-accent bg-accent/5" : "border-border"
           }`}
           onDragOver={onDragOver}
           onDragLeave={onDragLeave}
@@ -300,8 +301,7 @@ export default function Upload() {
                       {formatFileSize(uf.file.size)}
                       {uf.status === "hashing" && " · Hashing..."}
                       {uf.status === "checking" && " · Checking..."}
-                      {uf.status === "uploading" &&
-                        ` · ${uf.progress}%`}
+                      {uf.status === "uploading" && ` · ${uf.progress}%`}
                       {uf.status === "confirming" && " · Confirming..."}
                       {uf.status === "done" && " · Done"}
                       {uf.status === "error" && ` · ${uf.error}`}
@@ -323,11 +323,7 @@ export default function Upload() {
                     )}
                     {uf.status === "error" && (
                       <>
-                        <Icon
-                          name="alert-triangle"
-                          size={18}
-                          color="#EF4444"
-                        />
+                        <Icon name="alert-triangle" size={18} color="#EF4444" />
                         <button onClick={() => retryFile(uf.id)}>
                           <Icon name="refresh-cw" size={16} color="#6366F1" />
                         </button>
@@ -387,10 +383,7 @@ export default function Upload() {
         </button>
 
         {/* Scan Document Link */}
-        <Link
-          to="/scan"
-          className="flex items-center justify-center gap-1.5"
-        >
+        <Link to="/scan" className="flex items-center justify-center gap-1.5">
           <Icon name="camera" size={16} color="#6366F1" />
           <span className="text-[13px] font-medium text-accent">
             Scan Document

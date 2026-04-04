@@ -1,4 +1,4 @@
-import { Outlet, redirect } from "react-router";
+import { Outlet, redirect, data } from "react-router";
 import { createSupabaseClient } from "~/services/supabase.server";
 import type { Route } from "./+types/auth-guard";
 
@@ -17,14 +17,10 @@ export async function loader({ request }: Route.LoaderArgs) {
     data: { session },
   } = await supabase.auth.getSession();
 
-  return Response.json(
-    { user, accessToken: session?.access_token ?? null },
-    { headers },
-  );
+  return { user, accessToken: session?.access_token ?? null };
 }
 
-export default function AuthGuardLayout({
-  loaderData,
-}: Route.ComponentProps) {
-  return <Outlet context={loaderData} />;
+export default function AuthGuardLayout({ loaderData }: Route.ComponentProps) {
+  const { user, accessToken } = loaderData;
+  return <Outlet context={{ user, accessToken }} />;
 }
