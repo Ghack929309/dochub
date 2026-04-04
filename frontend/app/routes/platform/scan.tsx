@@ -151,6 +151,7 @@ export default function Scan() {
         "application/pdf",
         pdfFile.size,
         hash,
+        "Scan",
       );
       navigate("/documents");
     } catch (err) {

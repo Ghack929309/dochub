@@ -1,14 +1,85 @@
-import { Link, useParams } from "react-router";
+import { Link } from "react-router";
 import { Icon } from "~/components/Icon";
-import { documents } from "~/data/mock";
+import { prisma } from "~/services/db.server";
+import { createSupabaseClient } from "~/services/supabase.server";
+import type { Route } from "./+types/document-detail";
 
 export function meta() {
   return [{ title: "Document Detail - DocOrganizer" }];
 }
 
-export default function DocumentDetail() {
-  const { id } = useParams();
-  const doc = documents.find((d) => d.id === id) ?? documents[0];
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatDate(date: Date): string {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(date);
+}
+
+export async function loader({ request, params }: Route.LoaderArgs) {
+  const headers = new Headers();
+  const supabase = createSupabaseClient(request, headers);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { document: null };
+
+  const doc = await prisma.document.findFirst({
+    where: { id: params.id, userId: user.id },
+    select: {
+      id: true,
+      title: true,
+      filename: true,
+      category: true,
+      categoryColor: true,
+      icon: true,
+      fileType: true,
+      fileSize: true,
+      source: true,
+      status: true,
+      summary: true,
+      tags: true,
+      confidence: true,
+      documentType: true,
+      issuingOrg: true,
+      documentDate: true,
+      createdAt: true,
+    },
+  });
+
+  if (!doc) return { document: null };
+
+  return {
+    document: {
+      ...doc,
+      fileSize: Number(doc.fileSize),
+      createdAt: doc.createdAt.toISOString(),
+      documentDate: doc.documentDate?.toISOString() ?? null,
+    },
+  };
+}
+
+export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
+  const { document: doc } = loaderData;
+
+  if (!doc) {
+    return (
+      <div className="min-h-screen bg-bg flex flex-col items-center justify-center gap-4">
+        <Icon name="file-x" size={48} color="#94A3B8" />
+        <p className="text-text-secondary">Document not found</p>
+        <Link to="/documents" className="text-accent text-sm font-medium">
+          Back to documents
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-bg flex flex-col">
@@ -70,32 +141,38 @@ export default function DocumentDetail() {
                 </div>
                 <div className="flex-1 flex flex-col justify-center bg-surface rounded-xl p-3 h-16">
                   <p className="text-[11px] text-text-secondary">Confidence</p>
-                  <p className="text-sm font-semibold text-accent">94%</p>
+                  <p className="text-sm font-semibold text-accent">
+                    {doc.confidence
+                      ? `${Math.round(doc.confidence * 100)}%`
+                      : "—"}
+                  </p>
                 </div>
               </div>
               <div className="flex gap-2.5">
                 <div className="flex-1 flex flex-col justify-center bg-surface rounded-xl p-3 h-16">
-                  <p className="text-[11px] text-text-secondary">Language</p>
+                  <p className="text-[11px] text-text-secondary">Type</p>
                   <p className="text-sm font-semibold text-text-primary">
-                    English
+                    {doc.documentType ?? doc.fileType}
                   </p>
                 </div>
                 <div className="flex-1 flex flex-col justify-center bg-surface rounded-xl p-3 h-16">
-                  <p className="text-[11px] text-text-secondary">Pages</p>
-                  <p className="text-sm font-semibold text-text-primary">2</p>
+                  <p className="text-[11px] text-text-secondary">Size</p>
+                  <p className="text-sm font-semibold text-text-primary">
+                    {formatFileSize(doc.fileSize)}
+                  </p>
                 </div>
               </div>
               <div className="flex gap-2.5">
                 <div className="flex-1 flex flex-col justify-center bg-surface rounded-xl p-3 h-16">
-                  <p className="text-[11px] text-text-secondary">Year</p>
+                  <p className="text-[11px] text-text-secondary">Source</p>
                   <p className="text-sm font-semibold text-text-primary">
-                    2024
+                    {doc.source}
                   </p>
                 </div>
                 <div className="flex-1 flex flex-col justify-center bg-surface rounded-xl p-3 h-16">
-                  <p className="text-[11px] text-text-secondary">Amount</p>
-                  <p className="text-sm font-semibold text-success">
-                    $85,400
+                  <p className="text-[11px] text-text-secondary">Uploaded</p>
+                  <p className="text-sm font-semibold text-text-primary">
+                    {formatDate(new Date(doc.createdAt))}
                   </p>
                 </div>
               </div>
@@ -122,59 +199,64 @@ export default function DocumentDetail() {
             </div>
           </div>
 
-          {/* Detected Entities */}
-          {doc.entities && (
+          {/* Tags */}
+          {doc.tags && doc.tags.length > 0 && (
             <div className="flex flex-col gap-2.5">
               <span className="text-base font-bold text-text-primary">
-                Detected Entities
+                Tags
               </span>
               <div className="flex flex-wrap gap-2">
-                {doc.entities.map((entity) => (
-                  <div
-                    key={entity.type}
-                    className="flex items-center gap-1.5 bg-surface-2 rounded-full px-3 py-1.5"
+                {doc.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="bg-surface-2 rounded-full px-3 py-1.5 text-xs font-medium text-text-primary"
                   >
-                    <Icon
-                      name={entity.icon}
-                      size={14}
-                      color={entity.color}
-                    />
-                    <span className="text-xs font-medium text-text-primary">
-                      {entity.type}
-                    </span>
-                  </div>
+                    {tag}
+                  </span>
                 ))}
               </div>
             </div>
           )}
 
           {/* Document Info */}
-          {doc.fields && (
-            <div className="flex flex-col gap-2.5">
-              <span className="text-base font-bold text-text-primary">
-                Document Info
-              </span>
-              <div className="bg-surface rounded-xl overflow-hidden">
-                {doc.fields.map((field, i) => (
-                  <div
-                    key={field.label}
-                    className={`flex items-center justify-between px-3.5 py-3.5 ${
-                      i < doc.fields!.length - 1
-                        ? "border-b border-border"
-                        : ""
-                    }`}
-                  >
-                    <span className="text-[13px] font-medium text-text-secondary">
-                      {field.label}
-                    </span>
-                    <span className="text-[13px] font-medium text-text-primary">
-                      {field.value}
-                    </span>
-                  </div>
-                ))}
-              </div>
+          <div className="flex flex-col gap-2.5">
+            <span className="text-base font-bold text-text-primary">
+              Document Info
+            </span>
+            <div className="bg-surface rounded-xl overflow-hidden">
+              {[
+                { label: "Filename", value: doc.filename ?? "—" },
+                { label: "Category", value: doc.category },
+                { label: "File Type", value: doc.fileType },
+                { label: "Status", value: doc.status },
+                ...(doc.issuingOrg
+                  ? [{ label: "Issuing Org", value: doc.issuingOrg }]
+                  : []),
+                ...(doc.documentDate
+                  ? [
+                      {
+                        label: "Document Date",
+                        value: formatDate(new Date(doc.documentDate)),
+                      },
+                    ]
+                  : []),
+              ].map((field, i, arr) => (
+                <div
+                  key={field.label}
+                  className={`flex items-center justify-between px-3.5 py-3.5 ${
+                    i < arr.length - 1 ? "border-b border-border" : ""
+                  }`}
+                >
+                  <span className="text-[13px] font-medium text-text-secondary">
+                    {field.label}
+                  </span>
+                  <span className="text-[13px] font-medium text-text-primary">
+                    {field.value}
+                  </span>
+                </div>
+              ))}
             </div>
-          )}
+          </div>
 
           {/* Action Buttons */}
           <div className="flex flex-col gap-3 pt-4">

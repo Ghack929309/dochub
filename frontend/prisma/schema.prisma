@@ -1,8 +1,6 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
@@ -12,26 +10,273 @@ datasource db {
   provider = "postgresql"
 }
 
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum DocumentStatus {
+  PENDING_UPLOAD
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum ExtractionMethod {
+  DIGITAL
+  OCR
+}
+
+enum JobStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum JobStage {
+  FETCH
+  EXTRACT
+  CLASSIFY
+  EMBED
+}
+
+enum SourceProvider {
+  GMAIL
+  OUTLOOK
+  DROPBOX
+  ONEDRIVE
+  GOOGLE_DRIVE
+}
+
+enum SourceStatus {
+  CONNECTED
+  SYNCING
+  ERROR
+  DISCONNECTED
+}
+
+enum SyncFrequency {
+  REALTIME
+  HOURLY
+  DAILY
+}
+
+enum WorkspaceRole {
+  OWNER
+  MEMBER
+  VIEWER
+}
+
+enum NotificationType {
+  PROCESSING_COMPLETE
+  PROCESSING_FAILED
+  SYNC_COMPLETE
+  SYNC_ERROR
+}
+
+enum AuditAction {
+  DOC_UPLOAD
+  DOC_DELETE
+  SOURCE_CONNECTED
+  SOURCE_DISCONNECTED
+  EXPORT_REQUESTED
+  ACCOUNT_DELETED
+}
+
+// ─── Models ──────────────────────────────────────────────────────────────────
+
 model Document {
-  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId        String   @map("user_id") @db.Uuid
-  title         String
-  category      String   @default("Other")
-  categoryColor String   @default("#6366F1") @map("category_color")
-  icon          String   @default("file-text")
-  fileType      String   @default("PDF") @map("file_type")
-  fileSize      BigInt   @default(0) @map("file_size")
-  objectKey     String?  @map("object_key")
-  sha256Hash    String?  @map("sha256_hash")
-  source        String   @default("Upload")
-  summary       String?
-  tags          String[] @default([])
-  metadata      Json?
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String            @map("user_id") @db.Uuid
+
+  // Core metadata
+  title            String
+  filename         String?
+  contentType      String?           @map("content_type")
+  category         String            @default("Other")
+  categoryColor    String            @default("#6366F1") @map("category_color")
+  icon             String            @default("file-text")
+  fileType         String            @default("PDF") @map("file_type")
+  fileSize         BigInt            @default(0) @map("file_size")
+  objectKey        String?           @map("object_key")
+  sha256Hash       String?           @map("sha256_hash")
+  source           String            @default("Upload")
+  status           DocumentStatus    @default(PENDING_UPLOAD)
+
+  // AI-extracted fields
+  documentType     String?           @map("document_type")
+  issuingOrg       String?           @map("issuing_org")
+  documentDate     DateTime?         @map("document_date")
+  extractedAmounts Float[]           @default([]) @map("extracted_amounts")
+  entities         Json?
+  confidence       Float?
+  extractionMethod ExtractionMethod? @map("extraction_method")
+  summary          String?
+  tags             String[]          @default([])
+  metadata         Json?
+
+  // Embedding tracking
+  embeddingModel   String?           @map("embedding_model")
+  tokensUsed       Int?              @map("tokens_used")
+  indexedAt         DateTime?         @map("indexed_at")
+
+  // Full-text search (populated via trigger)
+  searchVector     Unsupported("tsvector")? @map("search_vector")
+
+  // Multi-tenancy
+  workspaceId      String?           @map("workspace_id") @db.Uuid
+
+  // Timestamps
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+
+  // Relations
+  chunks           DocumentChunk[]
+  ingestionJobs    IngestionJob[]
+  notifications    Notification[]
+  workspace        Workspace?        @relation(fields: [workspaceId], references: [id])
 
   @@index([userId])
   @@index([category])
   @@index([sha256Hash])
+  @@index([status])
+  @@index([workspaceId])
+  @@index([documentDate])
   @@map("documents")
+}
+
+model DocumentChunk {
+  id             String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  documentId     String                      @map("document_id") @db.Uuid
+  chunkIndex     Int                         @map("chunk_index")
+  content        String
+  tokenCount     Int                         @map("token_count")
+  embedding      Unsupported("vector(1536)")? 
+  embeddingModel String                      @map("embedding_model")
+  createdAt      DateTime                    @default(now()) @map("created_at")
+
+  // Relations
+  document       Document                    @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, chunkIndex])
+  @@index([documentId])
+  @@map("document_chunks")
+}
+
+model IngestionJob {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  documentId  String    @map("document_id") @db.Uuid
+  status      JobStatus @default(QUEUED)
+  stage       JobStage?
+  attempt     Int       @default(0)
+  error       String?
+  startedAt   DateTime? @map("started_at")
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  document    Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, status])
+  @@index([status, createdAt])
+  @@map("ingestion_jobs")
+}
+
+model ConnectedSource {
+  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String        @map("user_id") @db.Uuid
+  provider         SourceProvider
+  accessToken      String        @map("access_token")
+  refreshToken     String?       @map("refresh_token")
+  tokenExpiresAt   DateTime?     @map("token_expires_at")
+  status           SourceStatus  @default(CONNECTED)
+  watchedFolder    String?       @map("watched_folder")
+  syncFrequency    SyncFrequency @default(DAILY) @map("sync_frequency")
+  lastSyncAt       DateTime?     @map("last_sync_at")
+  lastSyncDocCount Int           @default(0) @map("last_sync_doc_count")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  // Relations
+  syncHistory      SyncHistory[]
+
+  @@unique([userId, provider])
+  @@index([userId])
+  @@map("connected_sources")
+}
+
+model SyncHistory {
+  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  connectedSourceId String          @map("connected_source_id") @db.Uuid
+  documentsImported Int             @default(0) @map("documents_imported")
+  error             String?
+  syncedAt          DateTime        @default(now()) @map("synced_at")
+
+  // Relations
+  connectedSource   ConnectedSource @relation(fields: [connectedSourceId], references: [id], onDelete: Cascade)
+
+  @@index([connectedSourceId])
+  @@map("sync_history")
+}
+
+model Workspace {
+  id        String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  ownerId   String            @map("owner_id") @db.Uuid
+  createdAt DateTime          @default(now()) @map("created_at")
+  updatedAt DateTime          @updatedAt @map("updated_at")
+
+  // Relations
+  members   WorkspaceMember[]
+  documents Document[]
+
+  @@index([ownerId])
+  @@map("workspaces")
+}
+
+model WorkspaceMember {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String        @map("workspace_id") @db.Uuid
+  userId      String        @map("user_id") @db.Uuid
+  role        WorkspaceRole @default(MEMBER)
+  invitedAt   DateTime      @default(now()) @map("invited_at")
+  joinedAt    DateTime?     @map("joined_at")
+
+  // Relations
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+  @@map("workspace_members")
+}
+
+model Notification {
+  id         String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String           @map("user_id") @db.Uuid
+  type       NotificationType
+  title      String
+  body       String?
+  documentId String?          @map("document_id") @db.Uuid
+  read       Boolean          @default(false)
+  createdAt  DateTime         @default(now()) @map("created_at")
+
+  // Relations
+  document   Document?        @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@index([userId, read, createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String      @map("user_id") @db.Uuid
+  action       AuditAction
+  resourceType String?     @map("resource_type")
+  resourceId   String?     @map("resource_id")
+  metadata     Json?
+  ipAddress    String?     @map("ip_address")
+  createdAt    DateTime    @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([action])
+  @@map("audit_logs")
 }

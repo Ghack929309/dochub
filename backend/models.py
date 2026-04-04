@@ -68,14 +68,21 @@ class ConfirmUploadRequest(BaseModel):
     content_type: str
     file_size: int
     sha256_hash: str
+    title: str | None = None
+    source: str = "Upload"
 
 
 class DocumentRecord(BaseModel):
     id: str
     user_id: str
-    filename: str
-    content_type: str
-    file_size: int
-    sha256_hash: str
-    object_key: str
-    status: str
+    title: str
+    filename: str | None = None
+    content_type: str | None = None
+    file_type: str = "PDF"
+    file_size: int = 0
+    sha256_hash: str | None = None
+    object_key: str | None = None
+    status: str = "READY"
+    source: str = "Upload"
+    category: str = "Other"
+    created_at: str | None = None

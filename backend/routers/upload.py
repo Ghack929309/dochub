@@ -1,4 +1,5 @@
 from uuid import uuid4
+from pathlib import PurePosixPath
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -16,6 +17,17 @@ from backend.models import (
 from backend.storage import generate_presigned_put_url
 
 router = APIRouter(prefix="/upload", tags=["upload"])
+
+
+def _derive_title(filename: str) -> str:
+    """Strip extension to derive a human-readable title."""
+    return PurePosixPath(filename).stem
+
+
+def _derive_file_type(filename: str) -> str:
+    """Derive display file type from extension."""
+    ext = PurePosixPath(filename).suffix.lstrip(".").upper()
+    return ext if ext else "FILE"
 
 
 @router.post("/presign", response_model=PresignResponse)
@@ -62,14 +74,20 @@ async def confirm_upload(
     body: ConfirmUploadRequest, user=Depends(get_current_user)
 ):
     client = get_supabase_client()
+    title = body.title if body.title else _derive_title(body.filename)
+    file_type = _derive_file_type(body.filename)
+
     row = {
         "user_id": user.id,
+        "title": title,
         "filename": body.filename,
         "content_type": body.content_type,
+        "file_type": file_type,
         "file_size": body.file_size,
         "sha256_hash": body.sha256_hash,
         "object_key": body.object_key,
-        "status": "uploaded",
+        "status": "READY",
+        "source": body.source,
     }
     result = client.table("documents").insert(row).execute()
 
@@ -80,10 +98,15 @@ async def confirm_upload(
     return DocumentRecord(
         id=doc["id"],
         user_id=doc["user_id"],
-        filename=doc["filename"],
-        content_type=doc["content_type"],
-        file_size=doc["file_size"],
-        sha256_hash=doc["sha256_hash"],
-        object_key=doc["object_key"],
-        status=doc["status"],
+        title=doc["title"],
+        filename=doc.get("filename"),
+        content_type=doc.get("content_type"),
+        file_type=doc.get("file_type", "PDF"),
+        file_size=doc.get("file_size", 0),
+        sha256_hash=doc.get("sha256_hash"),
+        object_key=doc.get("object_key"),
+        status=doc.get("status", "READY"),
+        source=doc.get("source", "Upload"),
+        category=doc.get("category", "Other"),
+        created_at=doc.get("created_at"),
     )

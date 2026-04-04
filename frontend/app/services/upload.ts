@@ -84,6 +84,7 @@ export async function confirmUpload(
   contentType: string,
   fileSize: number,
   sha256Hash: string,
+  source: string = "Upload",
 ) {
   const headers = authHeaders(token);
   const res = await fetch(`${API_BASE}/upload/confirm`, {
@@ -95,6 +96,7 @@ export async function confirmUpload(
       content_type: contentType,
       file_size: fileSize,
       sha256_hash: sha256Hash,
+      source,
     }),
   });
   if (!res.ok) throw new Error("Confirm failed");

@@ -1,3 +1,3 @@
-from backend.routers import documents, health, jobs
+from backend.routers import auth, documents, health, jobs, upload
 
-__all__ = ["health", "documents", "jobs"]
+__all__ = ["auth", "documents", "health", "jobs", "upload"]
