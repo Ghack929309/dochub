@@ -1,10 +1,11 @@
-import { Link, Navigate } from "react-router";
-import { useAuth } from "~/services/auth";
+import { Link, redirect } from "react-router";
+import { createSupabaseClient } from "~/services/supabase.server";
 import { Icon } from "~/components/Icon";
 import { TabBar } from "~/components/TabBar";
 import { DocumentCard } from "~/components/DocumentCard";
 import { CategoryCard } from "~/components/CategoryCard";
 import { documents, categories, connectedSources, stats } from "~/data/mock";
+import type { Route } from "./+types/home";
 
 export function meta() {
   return [
@@ -13,21 +14,22 @@ export function meta() {
   ];
 }
 
-export default function Home() {
-  const { user, loading } = useAuth();
-  const recentDocs = documents.slice(0, 3);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-bg">
-        <span className="text-sm text-text-secondary">Loading...</span>
-      </div>
-    );
-  }
+export async function loader({ request }: Route.LoaderArgs) {
+  const headers = new Headers();
+  const supabase = createSupabaseClient(request, headers);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (user) {
-    return <Navigate to="/documents" replace />;
+    throw redirect("/documents", { headers });
   }
+
+  return Response.json(null, { headers });
+}
+
+export default function Home() {
+  const recentDocs = documents.slice(0, 3);
 
   return (
     <div className="min-h-screen bg-bg">

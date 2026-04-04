@@ -30,13 +30,13 @@ grep confirms manifest.json, serviceWorker, theme-color in root.tsx
 
 ## Files Created/Modified
 
-| File | Action |
-|------|--------|
-| `frontend/public/manifest.json` | Created — PWA manifest |
-| `frontend/public/icons/icon-192.png` | Created — placeholder icon |
-| `frontend/public/icons/icon-512.png` | Created — placeholder icon |
-| `frontend/public/sw.js` | Created — service worker |
-| `frontend/app/root.tsx` | Modified — manifest link, theme-color, SW registration |
+| File                                 | Action                                                 |
+| ------------------------------------ | ------------------------------------------------------ |
+| `frontend/public/manifest.json`      | Created — PWA manifest                                 |
+| `frontend/public/icons/icon-192.png` | Created — placeholder icon                             |
+| `frontend/public/icons/icon-512.png` | Created — placeholder icon                             |
+| `frontend/public/sw.js`              | Created — service worker                               |
+| `frontend/app/root.tsx`              | Modified — manifest link, theme-color, SW registration |
 
 ## Commits
 

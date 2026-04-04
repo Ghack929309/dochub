@@ -49,10 +49,7 @@ export async function assemblePagesToPdf(pages: string[]): Promise<File> {
   }
 
   const blob = doc.output("blob");
-  const timestamp = new Date()
-    .toISOString()
-    .replace(/[:.]/g, "-")
-    .slice(0, 19);
+  const timestamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
   return new File([blob], `scan-${timestamp}.pdf`, {
     type: "application/pdf",
   });

@@ -43,11 +43,11 @@ npx tsc --noEmit → 0 errors
 
 ## Files Created/Modified
 
-| File | Action |
-|------|--------|
-| `frontend/app/types/upload.ts` | Created — upload type definitions |
-| `frontend/app/services/upload.ts` | Created — upload service module |
-| `frontend/app/routes/platform/upload.tsx` | Rewritten — multi-file upload UI |
+| File                                      | Action                            |
+| ----------------------------------------- | --------------------------------- |
+| `frontend/app/types/upload.ts`            | Created — upload type definitions |
+| `frontend/app/services/upload.ts`         | Created — upload service module   |
+| `frontend/app/routes/platform/upload.tsx` | Rewritten — multi-file upload UI  |
 
 ## Commits
 

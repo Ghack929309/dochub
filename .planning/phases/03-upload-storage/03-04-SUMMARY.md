@@ -34,13 +34,13 @@ grep confirms route("scan") in routes.ts
 
 ## Files Created/Modified
 
-| File | Action |
-|------|--------|
-| `frontend/package.json` | Modified — added cropperjs, jspdf |
-| `frontend/package-lock.json` | Modified — dependency lock |
-| `frontend/app/services/scanner.ts` | Created — camera/PDF helpers |
+| File                                    | Action                                |
+| --------------------------------------- | ------------------------------------- |
+| `frontend/package.json`                 | Modified — added cropperjs, jspdf     |
+| `frontend/package-lock.json`            | Modified — dependency lock            |
+| `frontend/app/services/scanner.ts`      | Created — camera/PDF helpers          |
 | `frontend/app/routes/platform/scan.tsx` | Created — camera → crop → review flow |
-| `frontend/app/routes.ts` | Modified — registered /scan route |
+| `frontend/app/routes.ts`                | Modified — registered /scan route     |
 
 ## Commits
 

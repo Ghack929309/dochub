@@ -1,48 +1,48 @@
-import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Form, redirect, useActionData, useNavigation } from "react-router";
 import { Icon } from "~/components/Icon";
-import { supabase } from "~/services/supabase";
+import { createSupabaseClient } from "~/services/supabase.server";
+import { resetPasswordSchema } from "~/schemas/auth";
+import type { Route } from "./+types/reset-password";
 
 export function meta() {
   return [{ title: "Reset Password - DocOrganizer" }];
 }
 
+export async function action({ request }: Route.ActionArgs) {
+  const headers = new Headers();
+  const supabase = createSupabaseClient(request, headers);
+  const formData = await request.formData();
+  const raw = Object.fromEntries(formData);
+  const parsed = resetPasswordSchema.safeParse(raw);
+
+  if (!parsed.success) {
+    const flat = parsed.error.flatten().fieldErrors;
+    return Response.json(
+      {
+        error:
+          flat.password?.[0] ?? flat.confirmPassword?.[0] ?? "Invalid input",
+      },
+      { headers },
+    );
+  }
+
+  const { error } = await supabase.auth.updateUser({
+    password: parsed.data.password,
+  });
+
+  if (error) {
+    return Response.json({ error: error.message }, { headers });
+  }
+
+  throw redirect("/documents", { headers });
+}
+
 export default function ResetPassword() {
-  const navigate = useNavigate();
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+  const actionData = useActionData() as { error?: string } | undefined;
+  const navigation = useNavigation();
+  const loading = navigation.state === "submitting";
 
-  const handleSubmit = async () => {
-    setError(null);
-
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setError("Passwords do not match");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const { error: updateError } = await supabase.auth.updateUser({
-        password,
-      });
-      if (updateError) {
-        setError(updateError.message);
-      } else {
-        setSuccess(true);
-        setTimeout(() => navigate("/documents", { replace: true }), 2000);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
+  const error = actionData?.error ?? null;
 
   return (
     <div className="min-h-screen bg-bg flex flex-col">
@@ -67,54 +67,47 @@ export default function ResetPassword() {
           </p>
         </div>
 
-        {/* Form Fields */}
-        <div className="flex flex-col gap-3.5">
-          <div className="flex items-center gap-3 h-14 rounded-xl bg-surface border border-border px-4">
-            <Icon name="lock" size={20} color="#475569" />
-            <input
-              type="password"
-              placeholder="New Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="flex-1 bg-transparent text-[15px] text-text-primary placeholder:text-text-muted outline-none"
-            />
+        <Form method="post" className="flex flex-col gap-6">
+          {/* Form Fields */}
+          <div className="flex flex-col gap-3.5">
+            <div className="flex items-center gap-3 h-14 rounded-xl bg-surface border border-border px-4">
+              <Icon name="lock" size={20} color="#475569" />
+              <input
+                type="password"
+                name="password"
+                placeholder="New Password"
+                className="flex-1 bg-transparent text-[15px] text-text-primary placeholder:text-text-muted outline-none"
+              />
+            </div>
+            <div className="flex items-center gap-3 h-14 rounded-xl bg-surface border border-border px-4">
+              <Icon name="lock" size={20} color="#475569" />
+              <input
+                type="password"
+                name="confirmPassword"
+                placeholder="Confirm Password"
+                className="flex-1 bg-transparent text-[15px] text-text-primary placeholder:text-text-muted outline-none"
+              />
+            </div>
           </div>
-          <div className="flex items-center gap-3 h-14 rounded-xl bg-surface border border-border px-4">
-            <Icon name="lock" size={20} color="#475569" />
-            <input
-              type="password"
-              placeholder="Confirm Password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="flex-1 bg-transparent text-[15px] text-text-primary placeholder:text-text-muted outline-none"
-            />
-          </div>
-        </div>
 
-        {/* Error/Success Display */}
-        {error && (
-          <div className="rounded-lg bg-red-500/10 border border-red-500/20 px-4 py-3">
-            <span className="text-sm text-red-400">{error}</span>
-          </div>
-        )}
-        {success && (
-          <div className="rounded-lg bg-accent/10 border border-accent/20 px-4 py-3">
-            <span className="text-sm text-accent-light">
-              Password updated! Redirecting...
+          {/* Error Display */}
+          {error && (
+            <div className="rounded-lg bg-red-500/10 border border-red-500/20 px-4 py-3">
+              <span className="text-sm text-red-400">{error}</span>
+            </div>
+          )}
+
+          {/* Submit Button */}
+          <button
+            type="submit"
+            disabled={loading}
+            className="flex items-center justify-center h-[52px] rounded-xl bg-accent shadow-lg shadow-accent/20 disabled:opacity-50"
+          >
+            <span className="text-base font-semibold text-white">
+              {loading ? "Updating..." : "Update Password"}
             </span>
-          </div>
-        )}
-
-        {/* Submit Button */}
-        <button
-          onClick={handleSubmit}
-          disabled={loading || success}
-          className="flex items-center justify-center h-[52px] rounded-xl bg-accent shadow-lg shadow-accent/20 disabled:opacity-50"
-        >
-          <span className="text-base font-semibold text-white">
-            {loading ? "Updating..." : "Update Password"}
-          </span>
-        </button>
+          </button>
+        </Form>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useOutletContext } from "react-router";
 import { Icon } from "~/components/Icon";
 import {
   startCamera,
@@ -21,6 +21,7 @@ export function meta() {
 type Phase = "camera" | "crop" | "review";
 
 export default function Scan() {
+  const { accessToken } = useOutletContext<{ accessToken: string }>();
   const navigate = useNavigate();
   const [phase, setPhase] = useState<Phase>("camera");
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -136,6 +137,7 @@ export default function Scan() {
       const pdfFile = await assemblePagesToPdf(pages);
       const hash = await computeSHA256(pdfFile);
       const { upload_url, object_key } = await requestPresignedUrl(
+        accessToken,
         pdfFile.name,
         "application/pdf",
         pdfFile.size,
@@ -143,6 +145,7 @@ export default function Scan() {
       );
       await uploadFileToTigris(upload_url, pdfFile, setUploadProgress);
       await confirmUpload(
+        accessToken,
         object_key,
         pdfFile.name,
         "application/pdf",
@@ -151,9 +154,7 @@ export default function Scan() {
       );
       navigate("/documents");
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to create PDF",
-      );
+      setError(err instanceof Error ? err.message : "Failed to create PDF");
     } finally {
       setIsUploading(false);
     }

@@ -13,9 +13,10 @@ export default [
   route("auth/login", "routes/auth/login.tsx"),
   route("auth/callback", "routes/auth/callback.tsx"),
   route("auth/reset-password", "routes/auth/reset-password.tsx"),
+  route("auth/logout", "routes/auth/logout.tsx"),
 
   // Platform (requires auth)
-  layout("services/auth-guard-layout.tsx", [
+  layout("routes/layouts/auth-guard.tsx", [
     route("documents", "routes/platform/documents.tsx"),
     route("documents/:id", "routes/platform/document-detail.tsx"),
     route("search", "routes/platform/search.tsx"),

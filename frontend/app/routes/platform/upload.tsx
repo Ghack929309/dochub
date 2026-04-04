@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from "react";
-import { Link } from "react-router";
+import { Link, useOutletContext } from "react-router";
 import { Icon } from "~/components/Icon";
 import type { UploadFile } from "~/types/upload";
 import {
@@ -39,6 +39,7 @@ function fileIcon(contentType: string): string {
 }
 
 export default function Upload() {
+  const { accessToken } = useOutletContext<{ accessToken: string }>();
   const [files, setFiles] = useState<UploadFile[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -99,6 +100,7 @@ export default function Upload() {
       if (hashed.length > 0) {
         try {
           const duplicates = await checkDuplicates(
+            accessToken,
             hashed.map((h) => h.hash),
           );
           const dupMap = new Map(
@@ -130,7 +132,7 @@ export default function Upload() {
         }
       }
     },
-    [],
+    [accessToken],
   );
 
   const handleUploadAll = useCallback(async () => {
@@ -144,6 +146,7 @@ export default function Upload() {
         updateFile(uf.id, { status: "uploading", progress: 0 });
 
         const { upload_url, object_key } = await requestPresignedUrl(
+          accessToken,
           uf.file.name,
           uf.file.type,
           uf.file.size,
@@ -158,6 +161,7 @@ export default function Upload() {
         updateFile(uf.id, { status: "confirming", progress: 100 });
 
         await confirmUpload(
+          accessToken,
           object_key,
           uf.file.name,
           uf.file.type,
@@ -175,7 +179,7 @@ export default function Upload() {
     }
 
     setIsUploading(false);
-  }, [files, updateFile]);
+  }, [files, updateFile, accessToken]);
 
   const removeFile = useCallback((id: string) => {
     setFiles((prev) => prev.filter((f) => f.id !== id));

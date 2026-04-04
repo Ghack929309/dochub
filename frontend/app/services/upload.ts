@@ -1,11 +1,6 @@
-import { supabase } from "./supabase";
-
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
-async function getAuthHeaders(): Promise<HeadersInit> {
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
-  if (!token) throw new Error("Not authenticated");
+function authHeaders(token: string): HeadersInit {
   return {
     "Content-Type": "application/json",
     Authorization: `Bearer ${token}`,
@@ -21,9 +16,10 @@ export async function computeSHA256(file: File): Promise<string> {
 }
 
 export async function checkDuplicates(
+  token: string,
   hashes: string[],
 ): Promise<{ sha256_hash: string; document_id: string; filename: string }[]> {
-  const headers = await getAuthHeaders();
+  const headers = authHeaders(token);
   const res = await fetch(`${API_BASE}/upload/check-duplicate`, {
     method: "POST",
     headers,
@@ -35,12 +31,13 @@ export async function checkDuplicates(
 }
 
 export async function requestPresignedUrl(
+  token: string,
   filename: string,
   contentType: string,
   fileSize: number,
   sha256Hash: string,
 ): Promise<{ upload_url: string; object_key: string }> {
-  const headers = await getAuthHeaders();
+  const headers = authHeaders(token);
   const res = await fetch(`${API_BASE}/upload/presign`, {
     method: "POST",
     headers,
@@ -81,13 +78,14 @@ export async function uploadFileToTigris(
 }
 
 export async function confirmUpload(
+  token: string,
   objectKey: string,
   filename: string,
   contentType: string,
   fileSize: number,
   sha256Hash: string,
 ) {
-  const headers = await getAuthHeaders();
+  const headers = authHeaders(token);
   const res = await fetch(`${API_BASE}/upload/confirm`, {
     method: "POST",
     headers,
