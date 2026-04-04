@@ -1,12 +1,70 @@
-from fastapi import APIRouter
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel
+
+from backend.auth import get_current_user, get_supabase_client
+from backend.services.document_service import DocumentService
+from backend.services.storage_service import StorageService
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 
+def _get_doc_service() -> DocumentService:
+    return DocumentService(supabase=get_supabase_client())
+
+
+class UpdateDocumentRequest(BaseModel):
+    title: str | None = None
+    category: str | None = None
+    tags: list[str] | None = None
+
+
 @router.get("")
-async def list_documents():
-    return JSONResponse(
-        status_code=501,
-        content={"detail": "Not implemented — available in Phase 5"},
+async def list_documents(
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    status: str | None = None,
+    category: str | None = None,
+    search: str | None = None,
+    user=Depends(get_current_user),
+    svc: DocumentService = Depends(_get_doc_service),
+):
+    return svc.list_documents(
+        user_id=user.id,
+        limit=limit,
+        offset=offset,
+        status=status,
+        category=category,
+        search=search,
     )
+
+
+@router.get("/{document_id}")
+async def get_document(
+    document_id: str,
+    user=Depends(get_current_user),
+    svc: DocumentService = Depends(_get_doc_service),
+):
+    return svc.get_by_id(document_id, user.id)
+
+
+@router.patch("/{document_id}")
+async def update_document(
+    document_id: str,
+    body: UpdateDocumentRequest,
+    user=Depends(get_current_user),
+    svc: DocumentService = Depends(_get_doc_service),
+):
+    updates = body.model_dump(exclude_none=True)
+    return svc.update(document_id, user.id, updates)
+
+
+@router.delete("/{document_id}", status_code=204)
+async def delete_document(
+    document_id: str,
+    user=Depends(get_current_user),
+    svc: DocumentService = Depends(_get_doc_service),
+):
+    doc = svc.get_by_id(document_id, user.id)
+    if doc.get("object_key"):
+        StorageService().delete_object(doc["object_key"])
+    svc.delete(document_id, user.id)

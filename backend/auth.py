@@ -3,7 +3,6 @@ from functools import lru_cache
 from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel
 from supabase import create_client, Client
-from supabase.lib.client_options import ClientOptions
 
 from backend.config import get_settings
 
@@ -19,11 +18,7 @@ def get_supabase_client() -> Client:
     settings = get_settings()
     return create_client(
         settings.supabase_url,
-        settings.supabase_service_role_key,
-        options=ClientOptions(
-            auto_refresh_token=False,
-            persist_session=False,
-        ),
+        settings.supabase_key,
     )
 
 

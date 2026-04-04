@@ -1,8 +1,29 @@
+import logging
+from contextlib import asynccontextmanager
+
+from arq.connections import create_pool
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 
 from backend.config import get_settings
 from backend.routers import auth, documents, health, jobs, upload
+from backend.worker import get_redis_settings
+
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup: create ARQ pool for job enqueuing
+    try:
+        app.state.arq_pool = await create_pool(get_redis_settings())
+        logger.info("ARQ Redis pool connected")
+    except Exception:
+        logger.warning("Redis not available — jobs will not be enqueued")
+        app.state.arq_pool = None
+    yield
+    # Shutdown: close pool
+    if getattr(app.state, "arq_pool", None):
+        await app.state.arq_pool.close()
 
 
 def create_app() -> FastAPI:
@@ -13,16 +34,7 @@ def create_app() -> FastAPI:
         version=settings.app_version,
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
-    )
-
-    # CORS — allow frontend dev server and configured origins
-    origins = [o.strip() for o in settings.cors_origins.split(",")]
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=origins,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        lifespan=lifespan,
     )
 
     # Mount routers

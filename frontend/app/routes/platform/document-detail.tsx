@@ -31,6 +31,10 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
   if (!user) return { document: null };
 
+  const uuidRegex =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!params.id || !uuidRegex.test(params.id)) return { document: null };
+
   const doc = await prisma.document.findFirst({
     where: { id: params.id, userId: user.id },
     select: {

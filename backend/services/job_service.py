@@ -1,0 +1,65 @@
+import logging
+from datetime import datetime
+
+from supabase import Client
+
+logger = logging.getLogger(__name__)
+
+
+class JobService:
+    """Manage ingestion_jobs lifecycle in Supabase."""
+
+    def __init__(self, supabase: Client):
+        self._db = supabase
+
+    def create_job(self, document_id: str) -> dict:
+        now = datetime.utcnow().isoformat()
+        row = {
+            "document_id": document_id,
+            "status": "QUEUED",
+            "started_at": now,
+            "updated_at": now,
+        }
+        result = self._db.table("ingestion_jobs").insert(row).execute()
+        return result.data[0] if result.data else {}
+
+    def update_job(
+        self, job_id: str, status: str, error_message: str | None = None
+    ) -> dict:
+        updates: dict = {
+            "status": status,
+            "updated_at": datetime.utcnow().isoformat(),
+        }
+        if status in ("COMPLETED", "FAILED"):
+            updates["completed_at"] = datetime.utcnow().isoformat()
+        if error_message:
+            updates["error_message"] = error_message
+
+        result = (
+            self._db.table("ingestion_jobs")
+            .update(updates)
+            .eq("id", job_id)
+            .execute()
+        )
+        return result.data[0] if result.data else {}
+
+    def get_by_document(self, document_id: str) -> list[dict]:
+        result = (
+            self._db.table("ingestion_jobs")
+            .select("*")
+            .eq("document_id", document_id)
+            .order("started_at", desc=True)
+            .execute()
+        )
+        return result.data or []
+
+    def get_latest_by_document(self, document_id: str) -> dict | None:
+        result = (
+            self._db.table("ingestion_jobs")
+            .select("*")
+            .eq("document_id", document_id)
+            .order("started_at", desc=True)
+            .limit(1)
+            .execute()
+        )
+        return result.data[0] if result.data else None

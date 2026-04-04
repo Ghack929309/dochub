@@ -1,11 +1,14 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_ENV_FILE = Path(__file__).resolve().parent / ".env"
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=str(_ENV_FILE),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -22,6 +25,12 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_publishable_key: str = ""
     supabase_service_role_key: str = ""
+    supabase_secret_key: str = ""
+
+    @property
+    def supabase_key(self) -> str:
+        """Resolve the Supabase service key from either env var name."""
+        return self.supabase_service_role_key or self.supabase_secret_key
 
     # Redis / arq worker queue (Phase 4+)
     redis_url: str = "redis://localhost:6379"
@@ -29,7 +38,7 @@ class Settings(BaseSettings):
     # Tigris — S3-compatible object storage (Phase 3+)
     tigris_access_key_id: str = ""
     tigris_secret_access_key: str = ""
-    tigris_endpoint_url: str = "https://fly.storage.tigris.dev"
+    tigris_endpoint_url: str 
     tigris_bucket_name: str = "docorganizer-docs"
 
     # OpenAI (Phase 4+)

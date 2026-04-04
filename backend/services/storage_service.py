@@ -1,0 +1,43 @@
+import tempfile
+from pathlib import Path
+
+import boto3
+
+from backend.config import get_settings
+
+
+class StorageService:
+    """S3-compatible object storage operations (Tigris)."""
+
+    def __init__(self):
+        settings = get_settings()
+        self._client = boto3.client(
+            "s3",
+            aws_access_key_id=settings.tigris_access_key_id,
+            aws_secret_access_key=settings.tigris_secret_access_key,
+            endpoint_url=settings.tigris_endpoint_url,
+        )
+        self._bucket = settings.tigris_bucket_name
+
+    def generate_presigned_put_url(
+        self, object_key: str, content_type: str, expires_in: int = 3600
+    ) -> str:
+        return self._client.generate_presigned_url(
+            "put_object",
+            Params={
+                "Bucket": self._bucket,
+                "Key": object_key,
+                "ContentType": content_type,
+            },
+            ExpiresIn=expires_in,
+        )
+
+    def download_to_tempfile(self, object_key: str, suffix: str = "") -> Path:
+        """Download an S3 object to a temporary file and return its path."""
+        tmp = tempfile.NamedTemporaryFile(delete=False, suffix=suffix)
+        self._client.download_fileobj(self._bucket, object_key, tmp)
+        tmp.close()
+        return Path(tmp.name)
+
+    def delete_object(self, object_key: str) -> None:
+        self._client.delete_object(Bucket=self._bucket, Key=object_key)

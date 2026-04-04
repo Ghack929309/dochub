@@ -1,0 +1,57 @@
+import json
+import logging
+
+import openai
+from pydantic import BaseModel
+
+from backend.config import get_settings
+
+logger = logging.getLogger(__name__)
+
+
+class ClassificationResult(BaseModel):
+    category: str
+    subcategory: str | None = None
+    summary: str
+    tags: list[str]
+    language: str = "en"
+
+
+SYSTEM_PROMPT = """You are a document classifier. Given a document's text content, respond with a JSON object containing:
+- "category": one of ["Financial", "Legal", "Medical", "Technical", "Educational", "Personal", "Business", "Government", "Other"]
+- "subcategory": a more specific subcategory (optional, can be null)
+- "summary": a 1-2 sentence summary of the document
+- "tags": a list of 3-7 relevant tags
+- "language": ISO 639-1 language code (e.g. "en", "fr", "es")
+
+Respond with ONLY the JSON object, no other text."""
+
+
+class ClassificationService:
+    """Classify documents using GPT-4o."""
+
+    def __init__(self):
+        settings = get_settings()
+        self._client = openai.OpenAI(api_key=settings.openai_api_key)
+        self._model = settings.openai_chat_model
+
+    def classify(self, text: str, filename: str = "") -> ClassificationResult:
+        """Classify a document from its extracted text. Truncates to ~8k chars."""
+        truncated = text[:8000]
+
+        response = self._client.chat.completions.create(
+            model=self._model,
+            messages=[
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {
+                    "role": "user",
+                    "content": f"Filename: {filename}\n\nDocument text:\n{truncated}",
+                },
+            ],
+            response_format={"type": "json_object"},
+            temperature=0.1,
+        )
+
+        raw = response.choices[0].message.content
+        data = json.loads(raw)
+        return ClassificationResult(**data)
