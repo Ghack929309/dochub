@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Link, useOutletContext } from "react-router";
+import { Link, useOutletContext, useSearchParams } from "react-router";
 import { Icon } from "~/components/Icon";
 import { TabBar } from "~/components/TabBar";
 import { searchDocuments, type SearchResultItem } from "~/services/api";
@@ -137,6 +137,27 @@ function SearchResultCard({
   );
 }
 
+const SEARCH_CACHE_KEY = "searchCache";
+
+function getCachedResults(q: string): SearchResultItem[] | null {
+  try {
+    const raw = sessionStorage.getItem(SEARCH_CACHE_KEY);
+    if (!raw) return null;
+    const cache = JSON.parse(raw);
+    if (cache.query === q) return cache.results;
+  } catch {}
+  return null;
+}
+
+function setCachedResults(q: string, results: SearchResultItem[]) {
+  try {
+    sessionStorage.setItem(
+      SEARCH_CACHE_KEY,
+      JSON.stringify({ query: q, results }),
+    );
+  } catch {}
+}
+
 function getRecentSearches(): string[] {
   try {
     return JSON.parse(localStorage.getItem("recentSearches") || "[]");
@@ -157,7 +178,10 @@ export function meta() {
 
 export default function Search() {
   const { accessToken } = useOutletContext<{ accessToken: string }>();
-  const [query, setQuery] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialQuery = searchParams.get("q") ?? "";
+
+  const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -165,12 +189,25 @@ export default function Search() {
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  // On mount: restore cached results if we have a query in the URL
   useEffect(() => {
     setRecentSearches(getRecentSearches());
+
+    if (initialQuery) {
+      const cached = getCachedResults(initialQuery);
+      if (cached) {
+        setResults(cached);
+        setSearched(true);
+      } else if (accessToken) {
+        // No cache but URL has a query — re-fetch
+        doSearch(initialQuery);
+      }
+    }
+
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const doSearch = useCallback(
     async (q: string) => {
@@ -179,13 +216,19 @@ export default function Search() {
         setSearched(false);
         return;
       }
+      const trimmed = q.trim();
+
+      // Sync query to URL (replace, not push, to avoid cluttering history)
+      setSearchParams({ q: trimmed }, { replace: true });
+
       setLoading(true);
       setSearched(true);
       setError(null);
       try {
-        const res = await searchDocuments(accessToken, q.trim());
+        const res = await searchDocuments(accessToken, trimmed);
         setResults(res.results);
-        saveRecentSearch(q.trim());
+        setCachedResults(trimmed, res.results);
+        saveRecentSearch(trimmed);
         setRecentSearches(getRecentSearches());
       } catch (err) {
         setResults([]);
@@ -198,7 +241,7 @@ export default function Search() {
         setLoading(false);
       }
     },
-    [accessToken],
+    [accessToken, setSearchParams],
   );
 
   const handleInputChange = (value: string) => {
@@ -208,6 +251,7 @@ export default function Search() {
       setResults([]);
       setSearched(false);
       setError(null);
+      setSearchParams({}, { replace: true });
       return;
     }
     timerRef.current = setTimeout(() => doSearch(value), 500);
