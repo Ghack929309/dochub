@@ -13,6 +13,8 @@
     "npx tsc": true,
     "mkdir": true,
     "cp": true,
-    "pip": true
+    "pip": true,
+    ".venv/bin/pip": true,
+    ".venv/bin/python": true
   }
 }

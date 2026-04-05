@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     openai_chat_model: str = "gpt-4o-mini"
     openai_embedding_model: str = "text-embedding-3-small"
 
+    # Direct Postgres connection (for vector search)
+    database_url: str = ""
+
     # OAuth connectors (Phase 6)
     google_client_id: str = ""
     google_client_secret: str = ""
