@@ -2,6 +2,9 @@
 .env
 /node_modules/
 
+# Scanbot WASM (copied from node_modules)
+/public/wasm/
+
 # React Router
 /.react-router/
 /build/

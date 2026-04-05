@@ -7,6 +7,11 @@
     "/^python -c \"\nimport ast, sys\n\nfiles = \\[\n    'backend/tasks/ingest\\.py',\n    'backend/services/job_service\\.py',\n    'backend/services/upload_service\\.py',\n    'backend/app\\.py',\n    'backend/worker\\.py',\n\\]\nfor f in files:\n    try:\n        with open\\(f\\) as fh:\n            ast\\.parse\\(fh\\.read\\(\\), filename=f\\)\n        print\\(f'  \\{f\\}: syntax OK'\\)\n    except SyntaxError as e:\n        print\\(f'  \\{f\\}: SYNTAX ERROR - \\{e\\}'\\)\n        sys\\.exit\\(1\\)\nprint\\('All syntax checks passed'\\)\n\"$/": {
       "approve": true,
       "matchCommandLine": true
-    }
+    },
+    "npm install": true,
+    "npm uninstall": true,
+    "npx tsc": true,
+    "mkdir": true,
+    "cp": true
   }
 }
