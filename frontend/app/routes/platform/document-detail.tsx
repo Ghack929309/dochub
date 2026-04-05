@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router";
 import { Icon } from "~/components/Icon";
 import { prisma } from "~/services/db.server";
@@ -146,12 +146,27 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
   const [newCategory, setNewCategory] = useState("");
   const [fileUrl, setFileUrl] = useState<string | null>(null);
   const [loadingUrl, setLoadingUrl] = useState(false);
+  const [textContent, setTextContent] = useState<string | null>(null);
+  const [docxReady, setDocxReady] = useState(false);
+  const docxContainerRef = useRef<HTMLDivElement>(null);
 
   const isProcessing =
     doc?.status === "PROCESSING" || doc?.status === "PENDING_UPLOAD";
   const isPdf =
     doc?.contentType === "application/pdf" || doc?.fileType === "PDF";
   const isImage = doc?.contentType?.startsWith("image/");
+  const isDocx =
+    doc?.contentType ===
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+    doc?.filename?.toLowerCase().endsWith(".docx");
+  const isText =
+    !isPdf &&
+    !isImage &&
+    !isDocx &&
+    (doc?.contentType?.startsWith("text/") ||
+      /\.(txt|csv|json|xml|md|log|yml|yaml|ini|conf|sh|py|js|ts|html|css)$/i.test(
+        doc?.filename ?? "",
+      ));
 
   // Fetch presigned URL for document preview / download
   useEffect(() => {
@@ -170,6 +185,48 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
       cancelled = true;
     };
   }, [doc?.id, accessToken, isProcessing]);
+
+  // Render DOCX or fetch text content when URL is ready
+  useEffect(() => {
+    if (!fileUrl || !doc) return;
+    let cancelled = false;
+
+    if (isDocx && docxContainerRef.current) {
+      const container = docxContainerRef.current;
+      import("docx-preview")
+        .then(({ renderAsync }) =>
+          fetch(fileUrl)
+            .then((r) => r.arrayBuffer())
+            .then((buf) => {
+              if (cancelled || !container) return;
+              while (container.firstChild) container.firstChild.remove();
+              return renderAsync(buf, container, undefined, {
+                className: "docx-preview",
+                inWrapper: true,
+                ignoreWidth: true,
+                ignoreHeight: true,
+                renderHeaders: false,
+                renderFooters: false,
+              });
+            }),
+        )
+        .then(() => {
+          if (!cancelled) setDocxReady(true);
+        })
+        .catch(() => {});
+    } else if (isText) {
+      fetch(fileUrl)
+        .then((r) => r.text())
+        .then((txt) => {
+          if (!cancelled) setTextContent(txt.slice(0, 50_000));
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fileUrl, isDocx, isText, doc?.id]);
 
   // Poll job status when document is processing
   useEffect(() => {
@@ -299,7 +356,7 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
         ) : fileUrl && isPdf ? (
           <div className="relative h-[300px]">
             <iframe
-              src={`${fileUrl}#toolbar=0&navpanes=0`}
+              src={`${fileUrl}#toolbar=0&navpanes=0&zoom=page-width`}
               className="w-full h-full border-0"
               title="Document preview"
             />
@@ -319,6 +376,41 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
               alt={doc.title}
               className="w-full max-h-[300px] object-contain"
             />
+            <a
+              href={fileUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-bg/80 backdrop-blur-sm flex items-center justify-center"
+            >
+              <Icon name="external-link" size={16} color="#F1F5F9" />
+            </a>
+          </div>
+        ) : fileUrl && isDocx ? (
+          <div className="relative">
+            {!docxReady && (
+              <div className="h-[260px] flex flex-col items-center justify-center gap-2">
+                <div className="w-8 h-8 border-2 border-accent/40 border-t-accent rounded-full animate-spin" />
+                <p className="text-xs text-text-muted">Rendering document…</p>
+              </div>
+            )}
+            <div
+              ref={docxContainerRef}
+              className={`max-h-[350px] overflow-auto bg-white rounded-2xl [&_.docx-wrapper]:!bg-white [&_.docx-wrapper]:!p-4 [&_.docx-wrapper]:!shadow-none [&_.docx-wrapper]:!w-full [&_.docx-wrapper>section]:!w-full [&_.docx-wrapper>section]:!max-w-full [&_.docx-wrapper>section]:!box-border [&_.docx-wrapper>section]:!overflow-hidden${docxReady ? "" : " hidden"}`}
+            />
+            <a
+              href={fileUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-bg/80 backdrop-blur-sm flex items-center justify-center z-10"
+            >
+              <Icon name="external-link" size={16} color="#F1F5F9" />
+            </a>
+          </div>
+        ) : fileUrl && isText && textContent !== null ? (
+          <div className="relative">
+            <pre className="max-h-[350px] overflow-auto p-4 text-xs text-text-primary font-mono whitespace-pre-wrap break-words leading-relaxed">
+              {textContent}
+            </pre>
             <a
               href={fileUrl}
               target="_blank"
