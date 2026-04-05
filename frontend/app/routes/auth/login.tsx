@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  data,
   Form,
   redirect,
   useActionData,
@@ -27,7 +28,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     throw redirect("/documents", { headers });
   }
 
-  return Response.json(null, { headers });
+  return data(null, { headers });
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -46,7 +47,7 @@ export async function action({ request }: Route.ActionArgs) {
     });
 
     if (error) {
-      return Response.json({ error: error.message }, { headers });
+      return { error: error.message };
     }
 
     throw redirect(data.url, { headers });
@@ -55,18 +56,17 @@ export async function action({ request }: Route.ActionArgs) {
   if (intent === "forgot-password") {
     const email = formData.get("email") as string;
     if (!email) {
-      return Response.json({ error: "Enter your email first" }, { headers });
+      return { error: "Enter your email first" };
     }
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${env.APP_URL}/auth/reset-password`,
     });
     if (error) {
-      return Response.json({ error: error.message }, { headers });
+      return { error: error.message };
     }
-    return Response.json(
-      { message: "Password reset link sent to your email" },
-      { headers },
-    );
+    return {
+      message: "Password reset link sent to your email",
+    };
   }
 
   if (intent === "signup") {
@@ -74,16 +74,13 @@ export async function action({ request }: Route.ActionArgs) {
     const parsed = signupSchema.safeParse(raw);
     if (!parsed.success) {
       const flat = parsed.error.flatten().fieldErrors;
-      return Response.json(
-        {
-          error:
-            flat.name?.[0] ??
-            flat.email?.[0] ??
-            flat.password?.[0] ??
-            "Invalid input",
-        },
-        { headers },
-      );
+      return {
+        error:
+          flat.name?.[0] ??
+          flat.email?.[0] ??
+          flat.password?.[0] ??
+          "Invalid input",
+      };
     }
     const { name, email, password } = parsed.data;
     const { data, error } = await supabase.auth.signUp({
@@ -95,13 +92,12 @@ export async function action({ request }: Route.ActionArgs) {
       },
     });
     if (error) {
-      return Response.json({ error: error.message }, { headers });
+      return { error: error.message };
     }
     if (data.session === null) {
-      return Response.json(
-        { message: "Check your email to verify your account" },
-        { headers },
-      );
+      return {
+        message: "Check your email to verify your account",
+      };
     }
     throw redirect("/documents", { headers });
   }
@@ -111,19 +107,16 @@ export async function action({ request }: Route.ActionArgs) {
   const parsed = loginSchema.safeParse(raw);
   if (!parsed.success) {
     const flat = parsed.error.flatten().fieldErrors;
-    return Response.json(
-      {
-        error: flat.email?.[0] ?? flat.password?.[0] ?? "Invalid input",
-      },
-      { headers },
-    );
+    return {
+      error: flat.email?.[0] ?? flat.password?.[0] ?? "Invalid input",
+    };
   }
 
   const { email, password } = parsed.data;
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
-    return Response.json({ error: error.message }, { headers });
+    return { error: error.message };
   }
 
   throw redirect("/documents", { headers });

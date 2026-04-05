@@ -16,7 +16,7 @@ export function FAB() {
       )}
 
       {/* Menu Items */}
-      <div className="fixed bottom-[120px] right-6 z-50 flex flex-col gap-3 items-end">
+      <div className="fixed bottom-50 right-6 z-50 flex flex-col gap-3 items-end">
         <Link
           to="/upload"
           onClick={() => setOpen(false)}
@@ -35,7 +35,7 @@ export function FAB() {
         <Link
           to="/scan"
           onClick={() => setOpen(false)}
-          className={`flex items-center gap-2.5 bg-surface border border-border rounded-full pl-4 pr-3 py-2.5 shadow-lg transition-all duration-200 delay-[50ms] ${
+          className={`flex items-center gap-2.5 bg-surface border border-border rounded-full pl-4 pr-3 py-2.5 shadow-lg transition-all duration-200 delay-50 ${
             open
               ? "opacity-100 translate-y-0"
               : "opacity-0 translate-y-4 pointer-events-none"

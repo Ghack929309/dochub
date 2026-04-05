@@ -1,4 +1,4 @@
-import { Link, useOutletContext } from "react-router";
+import { Link, redirect, useOutletContext } from "react-router";
 import { Icon } from "~/components/Icon";
 import { TabBar } from "~/components/TabBar";
 import { DocumentCard } from "~/components/DocumentCard";
@@ -19,7 +19,9 @@ export async function loader({ request }: Route.LoaderArgs) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) return { recentDocs: [], categoryCounts: [], totalDocs: 0, totalSources: 0, userName: "" };
+  if (!user) {
+    throw redirect("/auth/login", { headers });
+  }
 
   const [docs, allDocs] = await Promise.all([
     prisma.document.findMany({
@@ -73,7 +75,10 @@ export async function loader({ request }: Route.LoaderArgs) {
   };
 }
 
-const CATEGORY_STYLE: Record<string, { icon: string; color: string; bgColor: string }> = {
+const CATEGORY_STYLE: Record<
+  string,
+  { icon: string; color: string; bgColor: string }
+> = {
   Tax: { icon: "receipt", color: "#FBBF24", bgColor: "#FBBF2420" },
   Banking: { icon: "landmark", color: "#34D399", bgColor: "#34D39920" },
   Legal: { icon: "scale", color: "#F87171", bgColor: "#F8717120" },
@@ -89,7 +94,8 @@ function getCatStyle(name: string) {
 }
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
-  const { recentDocs, categoryCounts, totalDocs, totalSources, userName } = loaderData;
+  const { recentDocs, categoryCounts, totalDocs, totalSources, userName } =
+    loaderData;
 
   const greeting = (() => {
     const h = new Date().getHours();
@@ -113,7 +119,12 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
           </span>
         </div>
         <Link to="/notifications" className="relative w-8 h-8">
-          <Icon name="bell" size={24} color="#94A3B8" className="absolute top-1 left-1" />
+          <Icon
+            name="bell"
+            size={24}
+            color="#94A3B8"
+            className="absolute top-1 left-1"
+          />
         </Link>
       </div>
 
@@ -171,7 +182,10 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
               <span className="text-lg font-semibold text-text-primary">
                 Recently Added
               </span>
-              <Link to="/documents" className="text-[13px] font-medium text-accent">
+              <Link
+                to="/documents"
+                className="text-[13px] font-medium text-accent"
+              >
                 See All
               </Link>
             </div>
@@ -197,12 +211,17 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
                 <span className="text-lg font-semibold text-text-primary">
                   Categories
                 </span>
-                <Link to="/documents" className="text-[13px] font-medium text-accent">
+                <Link
+                  to="/documents"
+                  className="text-[13px] font-medium text-accent"
+                >
                   See All
                 </Link>
               </div>
               <div className="flex flex-col gap-3">
-                {Array.from({ length: Math.ceil(categoryCounts.length / 2) }).map((_, i) => {
+                {Array.from({
+                  length: Math.ceil(categoryCounts.length / 2),
+                }).map((_, i) => {
                   const a = categoryCounts[i * 2];
                   const b = categoryCounts[i * 2 + 1];
                   const sa = getCatStyle(a.name);
