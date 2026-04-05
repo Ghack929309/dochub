@@ -38,7 +38,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       document: { userId: user.id },
     },
     orderBy: { createdAt: "desc" },
-    take: 30,
+    take: 50,
     select: {
       id: true,
       status: true,

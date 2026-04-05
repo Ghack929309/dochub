@@ -1,11 +1,14 @@
-import { useState } from "react";
-import { Link } from "react-router";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { Link, useOutletContext } from "react-router";
 import { Icon } from "~/components/Icon";
 import { TabBar } from "~/components/TabBar";
 import { FAB } from "~/components/FAB";
 import { prisma } from "~/services/db.server";
 import { createSupabaseClient } from "~/services/supabase.server";
+import { fetchDocuments } from "~/services/api";
 import type { Route } from "./+types/documents";
+
+const PAGE_SIZE = 20;
 
 const filterChips = [
   "All",
@@ -59,11 +62,12 @@ export async function loader({ request }: Route.LoaderArgs) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) return { documents: [] };
+  if (!user) return { documents: [], hasMore: false };
 
   const docs = await prisma.document.findMany({
     where: { userId: user.id },
     orderBy: { createdAt: "desc" },
+    take: PAGE_SIZE + 1,
     select: {
       id: true,
       title: true,
@@ -78,23 +82,85 @@ export async function loader({ request }: Route.LoaderArgs) {
     },
   });
 
+  const hasMore = docs.length > PAGE_SIZE;
+  const page = hasMore ? docs.slice(0, PAGE_SIZE) : docs;
+
   return {
-    documents: docs.map((d) => ({
+    documents: page.map((d) => ({
       ...d,
       fileSize: Number(d.fileSize),
       createdAt: d.createdAt.toISOString(),
     })),
+    hasMore,
   };
 }
 
 export default function Documents({ loaderData }: Route.ComponentProps) {
-  const { documents } = loaderData;
+  const { documents, hasMore: initialHasMore } = loaderData;
+  const { accessToken } = useOutletContext<{ accessToken: string }>();
   const [activeFilter, setActiveFilter] = useState("All");
+  const [allDocs, setAllDocs] = useState(documents);
+  const [hasMore, setHasMore] = useState(initialHasMore);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+
+  // Reset when loader data changes (e.g. navigation)
+  useEffect(() => {
+    setAllDocs(documents);
+    setHasMore(initialHasMore);
+  }, [documents, initialHasMore]);
+
+  const loadMore = useCallback(async () => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const apiDocs = await fetchDocuments(accessToken, {
+        limit: PAGE_SIZE,
+        offset: allDocs.length,
+      });
+      const normalized = apiDocs.map((d) => ({
+        id: d.id,
+        title: d.title,
+        category: d.category,
+        categoryColor: "#6366F1",
+        icon: "file-text",
+        fileType: d.file_type,
+        fileSize: d.file_size,
+        source: d.source,
+        status: d.status as
+          | "PENDING_UPLOAD"
+          | "PROCESSING"
+          | "READY"
+          | "FAILED",
+        createdAt: d.created_at ?? new Date().toISOString(),
+      }));
+      setAllDocs((prev) => [...prev, ...normalized]);
+      setHasMore(apiDocs.length >= PAGE_SIZE);
+    } catch {
+      setHasMore(false);
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [loadingMore, hasMore, allDocs.length, accessToken]);
+
+  // IntersectionObserver for infinite scroll
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) loadMore();
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [loadMore]);
 
   const filteredDocs =
     activeFilter === "All"
-      ? documents
-      : documents.filter((d) => d.category === activeFilter);
+      ? allDocs
+      : allDocs.filter((d) => d.category === activeFilter);
 
   return (
     <div className="min-h-screen bg-bg">
@@ -195,6 +261,13 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
               </Link>
             );
           })
+        )}
+
+        {/* Infinite scroll sentinel */}
+        {hasMore && (
+          <div ref={sentinelRef} className="flex justify-center py-4">
+            {loadingMore && <Icon name="loader" size={20} color="#6366F1" />}
+          </div>
         )}
       </div>
 
