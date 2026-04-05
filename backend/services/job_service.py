@@ -16,9 +16,16 @@ class JobService:
         row = {
             "document_id": document_id,
             "status": "QUEUED",
+            "attempt": 0,
         }
         result = self._db.table("ingestion_jobs").insert(row).execute()
         return result.data[0] if result.data else {}
+
+    def increment_attempt(self, job_id: str) -> None:
+        """Increment the attempt counter for a job (called on each retry)."""
+        job = self._db.table("ingestion_jobs").select("attempt").eq("id", job_id).execute()
+        current = job.data[0]["attempt"] if job.data else 0
+        self._db.table("ingestion_jobs").update({"attempt": current + 1}).eq("id", job_id).execute()
 
     def update_job(
         self,
@@ -26,6 +33,8 @@ class JobService:
         status: str,
         stage: str | None = None,
         error_message: str | None = None,
+        tokens_used: int | None = None,
+        estimated_cost: float | None = None,
     ) -> dict:
         now = datetime.utcnow().isoformat()
         updates: dict = {
@@ -40,6 +49,10 @@ class JobService:
             updates["stage"] = stage
         if error_message:
             updates["error"] = error_message
+        if tokens_used is not None:
+            updates["tokens_used"] = tokens_used
+        if estimated_cost is not None:
+            updates["estimated_cost"] = estimated_cost
 
         result = (
             self._db.table("ingestion_jobs")

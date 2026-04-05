@@ -20,6 +20,13 @@ from backend.services.storage_service import StorageService
 
 logger = logging.getLogger(__name__)
 
+# ── Cost rates (USD per token) ────────────────────────────────────────────
+# GPT-4o-mini
+_CHAT_INPUT_RATE = 0.15 / 1_000_000   # $0.15 per 1M input tokens
+_CHAT_OUTPUT_RATE = 0.60 / 1_000_000  # $0.60 per 1M output tokens
+# text-embedding-3-small
+_EMBED_RATE = 0.02 / 1_000_000        # $0.02 per 1M tokens
+
 
 async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
     """
@@ -30,6 +37,7 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
     3. Embed each chunk via OpenAI
     4. Persist chunks + embeddings to document_chunks
     5. Update document status to READY
+    6. Track token usage, cost, and user storage
     """
     settings = get_settings()
     supabase = create_client(settings.supabase_url, settings.supabase_key)
@@ -41,8 +49,15 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
     classification = ClassificationService()
     embedding = EmbeddingService()
 
+    # Token / cost accumulators for this job attempt
+    total_tokens = 0
+    estimated_cost = 0.0
+
     try:
-        job_svc.update_job(job_id, "PROCESSING",stage="FETCH")
+        # Increment attempt counter
+        job_svc.increment_attempt(job_id)
+
+        job_svc.update_job(job_id, "PROCESSING", stage="FETCH")
         doc_svc.set_status(document_id, "PROCESSING")
 
         # 1. Fetch document metadata
@@ -54,6 +69,8 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
         doc_row = doc.data[0]
         object_key = doc_row["object_key"]
         filename = doc_row.get("filename", "")
+        user_id = doc_row["user_id"]
+        file_size = int(doc_row.get("file_size", 0))
 
         # 2. Extract text + chunks (CPU + I/O heavy — run in thread)
         logger.info("Extracting document %s", document_id)
@@ -67,6 +84,13 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
             classification.classify, result.markdown, filename
         )
 
+        # Track classification tokens
+        total_tokens += classification_result.total_tokens
+        estimated_cost += (
+            classification_result.prompt_tokens * _CHAT_INPUT_RATE
+            + classification_result.completion_tokens * _CHAT_OUTPUT_RATE
+        )
+
         # 4. Embed chunks (OpenAI API call — run in thread)
         logger.info("Embedding %d chunks for document %s", len(result.chunks), document_id)
         job_svc.update_job(job_id, "PROCESSING", stage="EMBED")
@@ -75,8 +99,10 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
         all_vectors: list[list[float]] = []
         for i in range(0, len(chunk_texts), 100):
             batch = chunk_texts[i : i + 100]
-            vectors = await asyncio.to_thread(embedding.embed_texts, batch)
-            all_vectors.extend(vectors)
+            embed_result = await asyncio.to_thread(embedding.embed_texts, batch)
+            all_vectors.extend(embed_result.vectors)
+            total_tokens += embed_result.total_tokens
+            estimated_cost += embed_result.total_tokens * _EMBED_RATE
 
         # 5. Delete existing chunks (safe for retries)
         await asyncio.to_thread(
@@ -108,11 +134,13 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
                     lambda b=batch: supabase.table("document_chunks").insert(b).execute()
                 )
 
-        # 7. Update document with classification + extracted data + AI title
+        # 7. Update document with classification + extracted data + AI title + usage
         extra = {
             "category": classification_result.category,
             "summary": classification_result.summary,
             "tags": classification_result.tags,
+            "tokens_used": total_tokens,
+            "estimated_cost": round(estimated_cost, 6),
         }
 
         # Rename document based on AI-generated title
@@ -124,7 +152,6 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
             extra["document_date"] = classification_result.document_date
 
         # 8. Reorganize S3: move to userId/category/filename
-        user_id = doc_row["user_id"]
         category = classification_result.category
         file_ext = PurePosixPath(filename).suffix if filename else ""
         new_object_key = f"{user_id}/{category}/{document_id}{file_ext}"
@@ -140,17 +167,68 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
 
         doc_svc.set_status(document_id, "READY", extra=extra)
 
-        # 9. Mark job complete
-        job_svc.update_job(job_id, "COMPLETED")
-        logger.info("Document %s processing complete", document_id)
+        # 9. Mark job complete with usage stats
+        job_svc.update_job(
+            job_id, "COMPLETED",
+            tokens_used=total_tokens,
+            estimated_cost=round(estimated_cost, 6),
+        )
 
-        return {"status": "ok", "chunks": len(result.chunks)}
+        # 10. Update user usage stats
+        await asyncio.to_thread(
+            _upsert_user_usage, supabase, user_id, file_size, total_tokens, estimated_cost
+        )
+
+        logger.info(
+            "Document %s processing complete — %d tokens, $%.6f",
+            document_id, total_tokens, estimated_cost,
+        )
+
+        return {"status": "ok", "chunks": len(result.chunks), "tokens": total_tokens, "cost": estimated_cost}
 
     except Exception as e:
         logger.exception("Failed to process document %s", document_id)
         try:
-            job_svc.update_job(job_id, "FAILED", error_message=str(e))
+            job_svc.update_job(
+                job_id, "FAILED", error_message=str(e),
+                tokens_used=total_tokens if total_tokens else None,
+                estimated_cost=round(estimated_cost, 6) if estimated_cost else None,
+            )
             doc_svc.set_status(document_id, "FAILED")
         except Exception:
             logger.exception("Failed to update error status for %s", document_id)
         raise
+
+
+def _upsert_user_usage(
+    supabase, user_id: str, file_size: int, tokens: int, cost: float
+) -> None:
+    """Insert or update the user_usage row with cumulative stats."""
+    from datetime import datetime
+
+    now = datetime.utcnow().isoformat()
+
+    existing = (
+        supabase.table("user_usage")
+        .select("*")
+        .eq("user_id", user_id)
+        .execute()
+    )
+    if existing.data:
+        row = existing.data[0]
+        supabase.table("user_usage").update({
+            "storage_used": int(row["storage_used"]) + file_size,
+            "document_count": row["document_count"] + 1,
+            "total_tokens_used": row["total_tokens_used"] + tokens,
+            "total_cost": round(row["total_cost"] + cost, 6),
+            "updated_at": now,
+        }).eq("user_id", user_id).execute()
+    else:
+        supabase.table("user_usage").insert({
+            "user_id": user_id,
+            "storage_used": file_size,
+            "document_count": 1,
+            "total_tokens_used": tokens,
+            "total_cost": round(cost, 6),
+            "updated_at": now,
+        }).execute()

@@ -17,6 +17,9 @@ class ClassificationResult(BaseModel):
     summary: str
     tags: list[str]
     language: str = "en"
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    total_tokens: int = 0
 
 
 SYSTEM_PROMPT = """You are a document classifier. Given a document's text content, respond with a JSON object containing:
@@ -59,4 +62,10 @@ class ClassificationService:
 
         raw = response.choices[0].message.content
         data = json.loads(raw)
+
+        usage = response.usage
+        data["prompt_tokens"] = usage.prompt_tokens if usage else 0
+        data["completion_tokens"] = usage.completion_tokens if usage else 0
+        data["total_tokens"] = usage.total_tokens if usage else 0
+
         return ClassificationResult(**data)

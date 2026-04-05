@@ -116,6 +116,7 @@ model Document {
   // Embedding tracking
   embeddingModel   String?           @map("embedding_model")
   tokensUsed       Int?              @map("tokens_used")
+  estimatedCost    Float?            @map("estimated_cost")
   indexedAt         DateTime?         @map("indexed_at")
 
   // Full-text search (populated via trigger)
@@ -162,16 +163,18 @@ model DocumentChunk {
 }
 
 model IngestionJob {
-  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  documentId  String    @map("document_id") @db.Uuid
-  status      JobStatus @default(QUEUED)
-  stage       JobStage?
-  attempt     Int       @default(0)
-  error       String?
-  startedAt   DateTime? @map("started_at")
-  completedAt DateTime? @map("completed_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  documentId    String    @map("document_id") @db.Uuid
+  status        JobStatus @default(QUEUED)
+  stage         JobStage?
+  attempt       Int       @default(0)
+  error         String?
+  tokensUsed    Int?      @map("tokens_used")
+  estimatedCost Float?    @map("estimated_cost")
+  startedAt     DateTime? @map("started_at")
+  completedAt   DateTime? @map("completed_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
 
   // Relations
   document    Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
@@ -264,6 +267,18 @@ model Notification {
 
   @@index([userId, read, createdAt])
   @@map("notifications")
+}
+
+model UserUsage {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String   @unique @map("user_id") @db.Uuid
+  storageUsed      BigInt   @default(0) @map("storage_used")
+  documentCount    Int      @default(0) @map("document_count")
+  totalTokensUsed  Int      @default(0) @map("total_tokens_used")
+  totalCost        Float    @default(0) @map("total_cost")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("user_usage")
 }
 
 model AuditLog {

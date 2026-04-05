@@ -93,5 +93,6 @@ todo:
 -we need a better way to detect duplicate files
 
 - we need to enhance the ux better, when a user click on a search result then click back it does not have the same result , let's improve that.
+
   -we need to track the token use for each document.
   -we need to add the other connected sources(gmail, outlook,etc...), and for each document synced we need to add the source eg(gmail), we also need to add metadata(from wich conversation is this document from, the data you received it , the name of the sender, the conversation subject and the date we sync it)
