@@ -12,6 +12,7 @@
     "npm uninstall": true,
     "npx tsc": true,
     "mkdir": true,
-    "cp": true
+    "cp": true,
+    "pip": true
   }
 }

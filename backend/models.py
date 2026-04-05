@@ -86,3 +86,30 @@ class DocumentRecord(BaseModel):
     source: str = "Upload"
     category: str = "Other"
     created_at: str | None = None
+
+
+# ── Search ────────────────────────────────────────────────
+
+
+class SearchRequest(BaseModel):
+    query: str = Field(..., min_length=1, max_length=500)
+    limit: int = Field(20, ge=1, le=50)
+    category: str | None = None
+
+
+class SearchResultItem(BaseModel):
+    document_id: str
+    title: str
+    filename: str | None = None
+    category: str = "Other"
+    summary: str | None = None
+    tags: list[str] = []
+    created_at: str | None = None
+    snippet: str
+    score: float
+
+
+class SearchResponse(BaseModel):
+    results: list[SearchResultItem]
+    query: str
+    total: int

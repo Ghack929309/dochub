@@ -5,7 +5,7 @@ from arq.connections import create_pool
 from fastapi import FastAPI
 
 from backend.config import get_settings
-from backend.routers import auth, documents, health, jobs, upload
+from backend.routers import auth, documents, health, jobs, search, upload
 from backend.worker import get_redis_settings
 
 logger = logging.getLogger(__name__)
@@ -43,6 +43,7 @@ def create_app() -> FastAPI:
     app.include_router(documents.router)
     app.include_router(jobs.router)
     app.include_router(upload.router)
+    app.include_router(search.router)
 
     @app.get("/")
     async def root():

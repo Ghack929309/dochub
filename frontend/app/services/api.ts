@@ -90,10 +90,7 @@ export async function updateDocument(
   return res.json();
 }
 
-export async function deleteDocument(
-  token: string,
-  id: string,
-): Promise<void> {
+export async function deleteDocument(token: string, id: string): Promise<void> {
   const res = await fetch(`${API_BASE}/documents/${id}`, {
     method: "DELETE",
     headers: authHeaders(token),
@@ -120,5 +117,50 @@ export async function fetchJobHistory(
     headers: authHeaders(token),
   });
   if (!res.ok) throw new Error("Failed to fetch job history");
+  return res.json();
+}
+
+// ── Search ──────────────────────────────────────────────
+
+export interface SearchResultItem {
+  document_id: string;
+  title: string;
+  filename: string | null;
+  category: string;
+  summary: string | null;
+  tags: string[];
+  created_at: string | null;
+  snippet: string;
+  score: number;
+}
+
+export interface SearchResponse {
+  results: SearchResultItem[];
+  query: string;
+  total: number;
+}
+
+export async function searchDocuments(
+  token: string,
+  query: string,
+  limit = 20,
+  category?: string,
+): Promise<SearchResponse> {
+  const body: Record<string, unknown> = { query, limit };
+  if (category) body.category = category;
+
+  const res = await fetch(`${API_BASE}/search`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    let msg = "Failed to search documents";
+    try {
+      const err = await res.json();
+      if (err.detail) msg = err.detail;
+    } catch {}
+    throw new Error(msg);
+  }
   return res.json();
 }

@@ -25,7 +25,7 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
     Full ingestion pipeline for a single document.
 
     1. Extract text + chunks via Docling
-    2. Classify via GPT-4o
+    2. Classify via GPT-4o-mini
     3. Embed each chunk via OpenAI
     4. Persist chunks + embeddings to document_chunks
     5. Update document status to READY
@@ -41,11 +41,10 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
     embedding = EmbeddingService()
 
     try:
-        job_svc.update_job(job_id, "PROCESSING")
+        job_svc.update_job(job_id, "PROCESSING",stage="FETCH")
         doc_svc.set_status(document_id, "PROCESSING")
 
         # 1. Fetch document metadata
-        job_svc.update_job(job_id, "PROCESSING", stage="FETCH")
         doc = await asyncio.to_thread(
             lambda: supabase.table("documents").select("*").eq("id", document_id).execute()
         )

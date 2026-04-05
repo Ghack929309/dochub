@@ -2,8 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useOutletContext } from "react-router";
 import { Icon } from "~/components/Icon";
 import { TabBar } from "~/components/TabBar";
-import { DocumentCard, type DocCardItem } from "~/components/DocumentCard";
-import { fetchDocuments } from "~/services/api";
+import { searchDocuments, type SearchResultItem } from "~/services/api";
 
 const SUGGESTIONS = [
   "Show my tax documents from 2024",
@@ -13,6 +12,130 @@ const SUGGESTIONS = [
   "Receipts over $500",
   "Recent legal documents",
 ];
+
+const CATEGORY_STYLE: Record<
+  string,
+  { icon: string; color: string; bg: string }
+> = {
+  Financial: { icon: "receipt", color: "#FBBF24", bg: "#FBBF2418" },
+  Tax: { icon: "receipt", color: "#FBBF24", bg: "#FBBF2418" },
+  Banking: { icon: "landmark", color: "#34D399", bg: "#34D39918" },
+  Legal: { icon: "scale", color: "#F87171", bg: "#F8717118" },
+  Medical: { icon: "heart-pulse", color: "#60A5FA", bg: "#60A5FA18" },
+  Employment: { icon: "briefcase", color: "#A78BFA", bg: "#A78BFA18" },
+  Technical: { icon: "cpu", color: "#6366F1", bg: "#6366F118" },
+  Educational: { icon: "graduation-cap", color: "#FB923C", bg: "#FB923C18" },
+  Government: { icon: "building-2", color: "#FB923C", bg: "#FB923C18" },
+  Business: { icon: "building", color: "#34D399", bg: "#34D39918" },
+  Personal: { icon: "user", color: "#A78BFA", bg: "#A78BFA18" },
+  Receipts: { icon: "shopping-bag", color: "#94A3B8", bg: "#94A3B818" },
+  Other: { icon: "file-text", color: "#6366F1", bg: "#6366F118" },
+};
+
+function getCat(category: string) {
+  return CATEGORY_STYLE[category] ?? CATEGORY_STYLE.Other;
+}
+
+function formatDate(iso: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(iso));
+}
+
+/** Highlight query words within text by wrapping matches in <mark> */
+function HighlightedSnippet({ text, query }: { text: string; query: string }) {
+  const words = query
+    .split(/\s+/)
+    .filter((w) => w.length > 2)
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!words.length) return <span>{text}</span>;
+
+  const regex = new RegExp(`(${words.join("|")})`, "gi");
+  const parts = text.split(regex);
+
+  return (
+    <span>
+      {parts.map((part, i) =>
+        regex.test(part) ? (
+          <mark
+            key={i}
+            className="bg-indigo-500/30 text-text-primary rounded-sm px-0.5"
+          >
+            {part}
+          </mark>
+        ) : (
+          <span key={i}>{part}</span>
+        ),
+      )}
+    </span>
+  );
+}
+
+function SearchResultCard({
+  item,
+  query,
+}: {
+  item: SearchResultItem;
+  query: string;
+}) {
+  const cat = getCat(item.category);
+  return (
+    <Link
+      to={`/documents/${item.document_id}`}
+      className="flex flex-col gap-2.5 bg-surface rounded-2xl p-4"
+    >
+      {/* Header row */}
+      <div className="flex items-start gap-3">
+        <div
+          className="flex items-center justify-center w-10 h-10 rounded-xl shrink-0"
+          style={{ backgroundColor: cat.bg }}
+        >
+          <Icon name={cat.icon} size={18} color={cat.color} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-text-primary leading-snug line-clamp-2">
+            {item.title}
+          </p>
+          {item.created_at && (
+            <span className="text-xs text-text-muted mt-0.5 block">
+              {formatDate(item.created_at)}
+            </span>
+          )}
+        </div>
+        <span className="text-[10px] font-medium text-indigo-400 bg-indigo-500/10 rounded-full px-2 py-0.5 shrink-0">
+          {Math.round(item.score * 100)}%
+        </span>
+      </div>
+
+      {/* Snippet */}
+      {item.snippet && (
+        <p className="text-[13px] leading-relaxed text-text-secondary line-clamp-3">
+          <HighlightedSnippet text={item.snippet} query={query} />
+        </p>
+      )}
+
+      {/* Chips */}
+      <div className="flex flex-wrap gap-1.5">
+        <span
+          className="text-[11px] font-medium rounded-full px-2.5 py-0.5"
+          style={{ color: cat.color, backgroundColor: cat.bg }}
+        >
+          {item.category}
+        </span>
+        {item.tags.slice(0, 3).map((tag) => (
+          <span
+            key={tag}
+            className="text-[11px] font-medium text-text-muted bg-surface-2 rounded-full px-2.5 py-0.5"
+          >
+            {tag}
+          </span>
+        ))}
+      </div>
+    </Link>
+  );
+}
 
 function getRecentSearches(): string[] {
   try {
@@ -35,9 +158,10 @@ export function meta() {
 export default function Search() {
   const { accessToken } = useOutletContext<{ accessToken: string }>();
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<DocCardItem[]>([]);
+  const [results, setResults] = useState<SearchResultItem[]>([]);
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -54,24 +178,19 @@ export default function Search() {
       }
       setLoading(true);
       setSearched(true);
+      setError(null);
       try {
-        const docs = await fetchDocuments(accessToken, { search: q.trim() });
-        setResults(
-          docs.map((d) => ({
-            id: d.id,
-            title: d.title,
-            category: d.category,
-            fileType: d.file_type,
-            fileSize: d.file_size,
-            source: d.source,
-            status: d.status,
-            createdAt: d.created_at ?? undefined,
-          })),
-        );
+        const res = await searchDocuments(accessToken, q.trim());
+        setResults(res.results);
         saveRecentSearch(q.trim());
         setRecentSearches(getRecentSearches());
-      } catch {
+      } catch (err) {
         setResults([]);
+        setError(
+          err instanceof Error && err.message
+            ? err.message
+            : "Something went wrong. Please try again.",
+        );
       } finally {
         setLoading(false);
       }
@@ -85,6 +204,7 @@ export default function Search() {
     if (!value.trim()) {
       setResults([]);
       setSearched(false);
+      setError(null);
       return;
     }
     timerRef.current = setTimeout(() => doSearch(value), 300);
@@ -106,13 +226,16 @@ export default function Search() {
           <Icon name="search" size={18} color="#475569" />
           <input
             type="text"
-            placeholder="Search documents..."
+            placeholder="Ask anything..."
             value={query}
             onChange={(e) => handleInputChange(e.target.value)}
             className="flex-1 bg-transparent text-[15px] text-text-primary placeholder:text-text-muted outline-none"
             autoFocus
           />
-          <Icon name="sparkles" size={18} color="#6366F1" />
+          <span className="flex items-center gap-1 text-[10px] font-medium text-indigo-400 bg-indigo-500/10 rounded-full px-2 py-0.5">
+            <Icon name="sparkles" size={12} color="#6366F1" />
+            AI
+          </span>
         </div>
       </div>
 
@@ -129,13 +252,42 @@ export default function Search() {
                 ? "SEARCHING..."
                 : `${results.length} RESULT${results.length !== 1 ? "S" : ""}`}
             </span>
-            {results.length === 0 && !loading && (
+            {loading && (
+              <div className="flex items-center gap-2 py-6 justify-center">
+                <div className="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+                <span className="text-sm text-text-secondary">
+                  Understanding your query...
+                </span>
+              </div>
+            )}
+            {error && !loading && (
+              <div className="flex flex-col items-center gap-3 py-6">
+                <div className="flex items-center justify-center w-12 h-12 rounded-full bg-red-500/10">
+                  <Icon name="alert-circle" size={24} color="#F87171" />
+                </div>
+                <p className="text-sm text-text-secondary text-center">
+                  {error}
+                </p>
+                <button
+                  onClick={() => doSearch(query)}
+                  className="flex items-center gap-2 text-sm font-medium text-indigo-400 bg-indigo-500/10 rounded-xl px-4 py-2"
+                >
+                  <Icon name="refresh-cw" size={14} color="#818CF8" />
+                  Try again
+                </button>
+              </div>
+            )}
+            {results.length === 0 && !loading && !error && (
               <p className="text-sm text-text-secondary py-4 text-center">
-                No documents found for "{query}"
+                No documents found for &ldquo;{query}&rdquo;
               </p>
             )}
-            {results.map((doc) => (
-              <DocumentCard key={doc.id} doc={doc} />
+            {results.map((item) => (
+              <SearchResultCard
+                key={item.document_id}
+                item={item}
+                query={query}
+              />
             ))}
           </div>
         )}
