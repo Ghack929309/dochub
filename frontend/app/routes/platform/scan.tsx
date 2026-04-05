@@ -31,7 +31,6 @@ export default function Scan() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const cropperRef = useRef<any>(null);
   const imageRef = useRef<HTMLImageElement>(null);
 

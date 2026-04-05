@@ -36,8 +36,9 @@ class ClassificationService:
         self._model = settings.openai_chat_model
 
     def classify(self, text: str, filename: str = "") -> ClassificationResult:
-        """Classify a document from its extracted text. Truncates to ~8k chars."""
-        truncated = text[:8000]
+        """Classify a document from its extracted text. Truncates to ~500 words."""
+        words = text.split()
+        truncated = " ".join(words[:500])
 
         response = self._client.chat.completions.create(
             model=self._model,

@@ -43,7 +43,7 @@ class Settings(BaseSettings):
 
     # OpenAI (Phase 4+)
     openai_api_key: str = ""
-    openai_chat_model: str = "gpt-4o"
+    openai_chat_model: str = "gpt-4o-mini"
     openai_embedding_model: str = "text-embedding-3-small"
 
     # OAuth connectors (Phase 6)

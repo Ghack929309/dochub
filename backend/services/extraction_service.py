@@ -47,7 +47,7 @@ class ExtractionService:
             # Use HybridChunker for tokenization-aware chunking
             chunker = HybridChunker(
                 tokenizer="sentence-transformers/all-MiniLM-L6-v2",
-                max_tokens=512,
+                max_tokens=256,
                 merge_peers=True,
             )
             chunks = []
