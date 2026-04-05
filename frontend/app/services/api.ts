@@ -98,6 +98,21 @@ export async function deleteDocument(token: string, id: string): Promise<void> {
   if (!res.ok) throw new Error("Failed to delete document");
 }
 
+export async function fetchDocumentUrl(
+  token: string,
+  id: string,
+): Promise<{
+  url: string;
+  content_type: string | null;
+  filename: string | null;
+}> {
+  const res = await fetch(`${API_BASE}/documents/${id}/url`, {
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error("Failed to get document URL");
+  return res.json();
+}
+
 export async function fetchJobStatus(
   token: string,
   documentId: string,

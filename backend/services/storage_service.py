@@ -32,6 +32,18 @@ class StorageService:
             ExpiresIn=expires_in,
         )
 
+    def generate_presigned_get_url(
+        self, object_key: str, expires_in: int = 3600
+    ) -> str:
+        return self._client.generate_presigned_url(
+            "get_object",
+            Params={
+                "Bucket": self._bucket,
+                "Key": object_key,
+            },
+            ExpiresIn=expires_in,
+        )
+
     def download_to_tempfile(self, object_key: str, suffix: str = "") -> Path:
         """Download an S3 object to a temporary file and return its path."""
         tmp = tempfile.NamedTemporaryFile(delete=False, suffix=suffix)

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from backend.auth import get_current_user, get_supabase_client
@@ -68,3 +68,17 @@ async def delete_document(
     if doc.get("object_key"):
         StorageService().delete_object(doc["object_key"])
     svc.delete(document_id, user.id)
+
+
+@router.get("/{document_id}/url")
+async def get_document_url(
+    document_id: str,
+    user=Depends(get_current_user),
+    svc: DocumentService = Depends(_get_doc_service),
+):
+    doc = svc.get_by_id(document_id, user.id)
+    object_key = doc.get("object_key")
+    if not object_key:
+        raise HTTPException(status_code=404, detail="No file associated with this document")
+    url = StorageService().generate_presigned_get_url(object_key)
+    return {"url": url, "content_type": doc.get("content_type"), "filename": doc.get("filename")}
