@@ -12,6 +12,8 @@ logger = logging.getLogger(__name__)
 class ClassificationResult(BaseModel):
     category: str
     subcategory: str | None = None
+    document_title: str | None = None
+    document_date: str | None = None
     summary: str
     tags: list[str]
     language: str = "en"
@@ -20,6 +22,8 @@ class ClassificationResult(BaseModel):
 SYSTEM_PROMPT = """You are a document classifier. Given a document's text content, respond with a JSON object containing:
 - "category": one of ["Financial", "Legal", "Medical", "Technical", "Educational", "Personal", "Business", "Government", "Other"]
 - "subcategory": a more specific subcategory (optional, can be null)
+- "document_title": a concise, descriptive title based on the document content (e.g. "2024 T4 Tax Slip - Employer Inc" or "Visa Statement - March 2024"). Do NOT use the filename — infer a meaningful title from the content.
+- "document_date": the primary date of the document in ISO 8601 format (YYYY-MM-DD), such as the issue date, statement date, or invoice date. null if no date can be determined.
 - "summary": a 1-2 sentence summary of the document
 - "tags": a list of 3-7 relevant tags
 - "language": ISO 639-1 language code (e.g. "en", "fr", "es")

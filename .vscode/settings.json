@@ -15,6 +15,7 @@
     "cp": true,
     "pip": true,
     ".venv/bin/pip": true,
-    ".venv/bin/python": true
+    ".venv/bin/python": true,
+    "uv": true
   }
 }

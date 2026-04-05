@@ -167,6 +167,9 @@ export default function Search() {
 
   useEffect(() => {
     setRecentSearches(getRecentSearches());
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
   }, []);
 
   const doSearch = useCallback(
@@ -200,14 +203,14 @@ export default function Search() {
 
   const handleInputChange = (value: string) => {
     setQuery(value);
-    clearTimeout(timerRef.current);
+    if (timerRef.current) clearTimeout(timerRef.current);
     if (!value.trim()) {
       setResults([]);
       setSearched(false);
       setError(null);
       return;
     }
-    timerRef.current = setTimeout(() => doSearch(value), 300);
+    timerRef.current = setTimeout(() => doSearch(value), 500);
   };
 
   const handleSuggestionClick = (suggestion: string) => {

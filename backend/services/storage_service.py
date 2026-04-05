@@ -53,3 +53,12 @@ class StorageService:
 
     def delete_object(self, object_key: str) -> None:
         self._client.delete_object(Bucket=self._bucket, Key=object_key)
+
+    def move_object(self, old_key: str, new_key: str) -> None:
+        """Copy an object to a new key and delete the original."""
+        self._client.copy_object(
+            Bucket=self._bucket,
+            CopySource={"Bucket": self._bucket, "Key": old_key},
+            Key=new_key,
+        )
+        self._client.delete_object(Bucket=self._bucket, Key=old_key)

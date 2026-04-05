@@ -1,11 +1,12 @@
 """
 Ingestion pipeline task — runs inside the ARQ worker.
 
-Flow: download → extract (Docling) → classify (GPT-4o) → embed (OpenAI) → persist
+Flow: download → extract (Docling) → classify (GPT-4o) → embed (OpenAI) → persist → reorganize S3
 """
 
 import asyncio
 import logging
+from pathlib import PurePosixPath
 
 from supabase import create_client
 
@@ -107,18 +108,39 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
                     lambda b=batch: supabase.table("document_chunks").insert(b).execute()
                 )
 
-        # 7. Update document with classification + extracted data
-        doc_svc.set_status(
-            document_id,
-            "READY",
-            extra={
-                "category": classification_result.category,
-                "summary": classification_result.summary,
-                "tags": classification_result.tags,
-            },
-        )
+        # 7. Update document with classification + extracted data + AI title
+        extra = {
+            "category": classification_result.category,
+            "summary": classification_result.summary,
+            "tags": classification_result.tags,
+        }
 
-        # 8. Mark job complete
+        # Rename document based on AI-generated title
+        if classification_result.document_title:
+            extra["title"] = classification_result.document_title
+
+        # Save document date if the AI extracted one
+        if classification_result.document_date:
+            extra["document_date"] = classification_result.document_date
+
+        # 8. Reorganize S3: move to userId/category/filename
+        user_id = doc_row["user_id"]
+        category = classification_result.category
+        file_ext = PurePosixPath(filename).suffix if filename else ""
+        new_object_key = f"{user_id}/{category}/{document_id}{file_ext}"
+
+        if object_key != new_object_key:
+            logger.info(
+                "Moving S3 object %s → %s", object_key, new_object_key
+            )
+            await asyncio.to_thread(
+                storage.move_object, object_key, new_object_key
+            )
+            extra["object_key"] = new_object_key
+
+        doc_svc.set_status(document_id, "READY", extra=extra)
+
+        # 9. Mark job complete
         job_svc.update_job(job_id, "COMPLETED")
         logger.info("Document %s processing complete", document_id)
 
