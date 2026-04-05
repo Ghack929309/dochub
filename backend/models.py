@@ -49,7 +49,7 @@ class PresignResponse(BaseModel):
 
 
 class DuplicateCheckRequest(BaseModel):
-    sha256_hashes: list[str] = Field(..., min_length=1, max_length=20)
+    sha256_hashes: list[str] = Field(..., min_length=1, max_length=100)
 
 
 class DuplicateMatch(BaseModel):

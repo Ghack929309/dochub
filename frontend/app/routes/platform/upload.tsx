@@ -116,11 +116,15 @@ export default function Upload() {
               return f.status === "checking" ? { ...f, status: "pending" } : f;
             }),
           );
-        } catch {
-          // If dup check fails, still allow upload
+        } catch (err) {
+          // If dup check fails, still allow upload but surface the error
+          const message =
+            err instanceof Error ? err.message : "Duplicate check failed";
           setFiles((prev) =>
             prev.map((f) =>
-              f.status === "checking" ? { ...f, status: "pending" } : f,
+              f.status === "checking"
+                ? { ...f, status: "pending", error: message }
+                : f,
             ),
           );
         }

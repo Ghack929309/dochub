@@ -19,15 +19,32 @@ export async function checkDuplicates(
   token: string,
   hashes: string[],
 ): Promise<{ sha256_hash: string; document_id: string; filename: string }[]> {
+  const BATCH_SIZE = 100;
   const headers = authHeaders(token);
-  const res = await fetch(`${API_BASE}/upload/check-duplicate`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ sha256_hashes: hashes }),
-  });
-  if (!res.ok) throw new Error("Duplicate check failed");
-  const data = await res.json();
-  return data.duplicates;
+  const results: {
+    sha256_hash: string;
+    document_id: string;
+    filename: string;
+  }[] = [];
+
+  for (let i = 0; i < hashes.length; i += BATCH_SIZE) {
+    const batch = hashes.slice(i, i + BATCH_SIZE);
+    const res = await fetch(`${API_BASE}/upload/check-duplicate`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ sha256_hashes: batch }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => null);
+      const msg =
+        err?.detail?.[0]?.msg ?? err?.detail ?? "Duplicate check failed";
+      throw new Error(typeof msg === "string" ? msg : "Duplicate check failed");
+    }
+    const data = await res.json();
+    results.push(...data.duplicates);
+  }
+
+  return results;
 }
 
 export async function requestPresignedUrl(
