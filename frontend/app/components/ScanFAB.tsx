@@ -10,7 +10,7 @@ import { FAB } from "./FAB";
 import { Icon } from "./Icon";
 
 interface ScanFABProps {
-  accessToken: string;
+  accessToken: string | null;
   onUpload?: () => void;
   hidden?: boolean;
 }
@@ -23,6 +23,7 @@ export function ScanFAB({ accessToken, onUpload, hidden }: ScanFABProps) {
   const [error, setError] = useState<string | null>(null);
 
   const handleScan = useCallback(async () => {
+    if (!accessToken) return;
     setIsScanning(true);
     setError(null);
 

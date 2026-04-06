@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime
+from datetime import date, datetime
 
 from fastapi import HTTPException
 from supabase import Client
@@ -38,8 +38,8 @@ class DocumentService:
         sort_by: str = "date",
         sort_order: str = "desc",
         file_types: list[str] | None = None,
-        date_from: str | None = None,
-        date_to: str | None = None,
+        date_from: date | None = None,
+        date_to: date | None = None,
     ) -> list[dict]:
         _sort_column_map = {"date": "created_at", "title": "title", "size": "file_size"}
         sort_col = _sort_column_map.get(sort_by, "created_at")
@@ -61,9 +61,9 @@ class DocumentService:
         if file_types:
             query = query.in_("file_type", file_types)
         if date_from:
-            query = query.gte("created_at", f"{date_from}T00:00:00")
+            query = query.gte("created_at", f"{date_from.isoformat()}T00:00:00")
         if date_to:
-            query = query.lte("created_at", f"{date_to}T23:59:59.999999")
+            query = query.lte("created_at", f"{date_to.isoformat()}T23:59:59.999999")
         result = query.execute()
         return result.data or []
 

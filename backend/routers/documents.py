@@ -1,3 +1,5 @@
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
@@ -28,11 +30,13 @@ async def list_documents(
     sort_by: str = Query("date", pattern="^(date|title|size)$"),
     sort_order: str = Query("desc", pattern="^(asc|desc)$"),
     file_types: list[str] = Query(default=[]),
-    date_from: str | None = None,
-    date_to: str | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
     user=Depends(get_current_user),
     svc: DocumentService = Depends(_get_doc_service),
 ):
+    if date_from is not None and date_to is not None and date_from > date_to:
+        raise HTTPException(status_code=422, detail="date_from must not be later than date_to")
     return svc.list_documents(
         user_id=user.id,
         limit=limit,

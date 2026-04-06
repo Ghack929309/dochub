@@ -152,7 +152,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 export default function Documents({ loaderData }: Route.ComponentProps) {
   const { documents, hasMore: initialHasMore } = loaderData;
   const { accessToken, openUpload, setChildSheetOpen } = useOutletContext<{
-    accessToken: string;
+    accessToken: string | null;
     openUpload: () => void;
     setChildSheetOpen: (open: boolean) => void;
   }>();
@@ -206,6 +206,10 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
       dateTo: string,
     ) => {
       setLoadingMore(true);
+      if (!accessToken) {
+        setLoadingMore(false);
+        return;
+      }
       try {
         const { sort_by, sort_order } = sortKeyToApiParams(sort);
         const docs = await fetchDocuments(accessToken, {
@@ -230,7 +234,7 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
   );
 
   const loadMore = useCallback(async () => {
-    if (loadingMore || !hasMore) return;
+    if (loadingMore || !hasMore || !accessToken) return;
     setLoadingMore(true);
     try {
       const { sort_by, sort_order } = sortKeyToApiParams(appliedSort);

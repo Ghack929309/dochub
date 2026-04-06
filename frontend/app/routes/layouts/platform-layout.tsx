@@ -9,7 +9,7 @@ import type { User } from "@supabase/supabase-js";
 export default function PlatformLayout() {
   const { user, accessToken } = useOutletContext<{
     user: User;
-    accessToken: string;
+    accessToken: string | null;
   }>();
   const [uploadOpen, setUploadOpen] = useState(false);
   const [childSheetOpen, setChildSheetOpen] = useState(false);
