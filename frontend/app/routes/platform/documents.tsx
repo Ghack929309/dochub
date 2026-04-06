@@ -217,7 +217,7 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
             <p className="text-sm text-text-secondary text-center">
               No documents yet.
               <br />
-              <button onClick={openUpload} className="text-accent font-medium">
+              <button onClick={openUpload} className="text-accent font-medium underline-offset-2 hover:underline">
                 Upload your first document
               </button>
             </p>

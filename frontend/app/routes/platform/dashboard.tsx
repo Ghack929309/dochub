@@ -193,7 +193,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
                 <Icon name="file-text" size={28} color="#94A3B8" />
                 <p className="text-sm text-text-secondary">
                   No documents yet.{" "}
-                  <button onClick={openUpload} className="text-accent font-medium">
+                  <button onClick={openUpload} className="text-accent font-medium underline-offset-2 hover:underline">
                     Upload your first
                   </button>
                 </p>
