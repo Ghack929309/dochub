@@ -1,8 +1,10 @@
 import logging
+import threading
 from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
 
 import psycopg2
 import psycopg2.extras
+import psycopg2.pool
 
 from backend.config import get_settings
 from backend.models import SearchResultItem
@@ -21,30 +23,82 @@ def _clean_dsn(dsn: str) -> str:
     return urlunparse(parsed._replace(query=clean_query))
 
 SEARCH_SQL = """
-    SELECT *
-    FROM (
-        SELECT DISTINCT ON (d.id)
-            d.id            AS document_id,
-            d.title,
-            d.filename,
-            d.category,
-            d.summary,
-            d.tags,
-            d.created_at,
-            c.content       AS chunk_content,
-            1 - (c.embedding <=> %(query_embedding)s::vector) AS similarity
+    WITH sem_chunks AS (
+        -- Fast HNSW index scan: retrieve nearest chunks
+        SELECT
+            c.document_id,
+            c.content                                       AS chunk_content,
+            c.embedding <=> %(query_embedding)s::vector     AS distance
         FROM document_chunks c
         JOIN documents d ON d.id = c.document_id
         WHERE d.user_id  = %(user_id)s
           AND d.status    = 'READY'
           AND c.embedding IS NOT NULL
           AND (%(category)s IS NULL OR d.category = %(category)s)
-        ORDER BY d.id,
-                 (1 - (c.embedding <=> %(query_embedding)s::vector)) DESC
-    ) sub
-    ORDER BY sub.similarity DESC
+        ORDER BY c.embedding <=> %(query_embedding)s::vector ASC
+        LIMIT %(scan_limit)s
+    ),
+    semantic AS (
+        -- Best chunk per document
+        SELECT DISTINCT ON (document_id)
+            document_id, chunk_content, distance
+        FROM sem_chunks
+        ORDER BY document_id, distance
+    ),
+    sem_ranked AS (
+        -- Global semantic rank across deduplicated documents
+        SELECT *, ROW_NUMBER() OVER (ORDER BY distance) AS sem_rank
+        FROM semantic
+    ),
+    keyword AS (
+        -- Keyword signal from pre-computed search_vector (stored tsvector + GIN)
+        SELECT
+            d.id AS document_id,
+            ROW_NUMBER() OVER (
+                ORDER BY ts_rank_cd(d.search_vector,
+                    websearch_to_tsquery('english', %(query_text)s)) DESC
+            ) AS kw_rank
+        FROM documents d
+        WHERE d.user_id  = %(user_id)s
+          AND d.status    = 'READY'
+          AND d.search_vector @@ websearch_to_tsquery('english', %(query_text)s)
+          AND (%(category)s IS NULL OR d.category = %(category)s)
+    )
+    SELECT
+        s.document_id,
+        d.title,
+        d.filename,
+        d.category,
+        d.summary,
+        d.tags,
+        d.created_at,
+        s.chunk_content,
+        (1.0 / (50 + s.sem_rank)
+         + COALESCE(0.75 / (50 + k.kw_rank), 0.0))     AS rrf_score,
+        1.0 - s.distance                                 AS similarity
+    FROM sem_ranked s
+    LEFT JOIN keyword k ON s.document_id = k.document_id
+    JOIN documents d    ON d.id = s.document_id
+    ORDER BY rrf_score DESC
     LIMIT %(match_count)s;
 """
+
+# ── Module-level connection pool (created once) ──────────────────────────
+_pool_lock = threading.Lock()
+_pool: psycopg2.pool.ThreadedConnectionPool | None = None
+
+
+def _get_pool() -> psycopg2.pool.ThreadedConnectionPool:
+    global _pool
+    if _pool is None:
+        with _pool_lock:
+            if _pool is None:
+                dsn = _clean_dsn(get_settings().database_url)
+                _pool = psycopg2.pool.ThreadedConnectionPool(
+                    minconn=1, maxconn=5, dsn=dsn
+                )
+                logger.info("psycopg2 ThreadedConnectionPool initialized (1-5)")
+    return _pool
 
 
 class SearchService:
@@ -52,7 +106,6 @@ class SearchService:
 
     def __init__(self, embedding_svc: EmbeddingService):
         self._embed = embedding_svc
-        self._dsn = _clean_dsn(get_settings().database_url)
 
     def search(
         self,
@@ -67,22 +120,34 @@ class SearchService:
         query_vector = self._embed.embed_single(query)
         logger.info("Embedding generated: dim=%d", len(query_vector))
 
+        # Scan more chunks than final limit so dedup still yields enough docs
+        scan_limit = limit * 5
+
         params = {
             "query_embedding": str(query_vector),
+            "query_text": query,
             "user_id": user_id,
+            "scan_limit": scan_limit,
             "match_count": limit,
             "category": category,
         }
 
-        with psycopg2.connect(self._dsn) as conn:
+        pool = _get_pool()
+        conn = pool.getconn()
+        try:
             with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
                 cur.execute(SEARCH_SQL, params)
                 rows = cur.fetchall()
+        finally:
+            pool.putconn(conn)
 
         logger.info("Search returned %d rows", len(rows))
+
         for i, row in enumerate(rows[:3]):
-            logger.info("  row[%d] doc=%s sim=%.4f title=%s",
-                        i, row.get("document_id"), float(row.get("similarity", 0)),
+            logger.info("  row[%d] doc=%s rrf=%.4f sim=%.4f title=%s",
+                        i, row.get("document_id"),
+                        float(row.get("rrf_score", 0)),
+                        float(row.get("similarity", 0)),
                         row.get("title"))
 
         return [
@@ -97,7 +162,7 @@ class SearchService:
                     row["created_at"].isoformat() if row.get("created_at") else None
                 ),
                 snippet=row.get("chunk_content", "")[:300],
-                score=round(float(row.get("similarity", 0)), 4),
+                score=round(float(row.get("rrf_score", 0)), 4),
             )
             for row in rows
         ]

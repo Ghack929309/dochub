@@ -1,9 +1,17 @@
 import logging
 import os
+import threading
 from pathlib import Path, PurePosixPath
 
-from docling.document_converter import DocumentConverter
+from docling.document_converter import DocumentConverter, PdfFormatOption
 from docling.chunking import HybridChunker
+from docling.datamodel.pipeline_options import (
+    AcceleratorOptions,
+    PdfPipelineOptions,
+    TableFormerMode,
+    TableStructureOptions,
+)
+from docling.datamodel.base_models import InputFormat
 
 from backend.services.storage_service import StorageService
 
@@ -21,6 +29,55 @@ class ExtractionResult:
         self.page_count = page_count
 
 
+# ── Module-level singletons (loaded once, reused across all jobs) ─────────
+_converter_lock = threading.Lock()
+_converter_instance: DocumentConverter | None = None
+
+
+def _get_converter() -> DocumentConverter:
+    """Lazy-init a singleton DocumentConverter with optimized pipeline options."""
+    global _converter_instance
+    if _converter_instance is None:
+        with _converter_lock:
+            if _converter_instance is None:
+                pipeline_opts = PdfPipelineOptions(
+                    do_ocr=True,
+                    do_table_structure=True,
+                    table_structure_options=TableStructureOptions(
+                        mode=TableFormerMode.ACCURATE,
+                    ),
+                    accelerator_options=AcceleratorOptions(num_threads=2),
+                )
+                _converter_instance = DocumentConverter(
+                    format_options={
+                        InputFormat.PDF: PdfFormatOption(
+                            pipeline_options=pipeline_opts,
+                        ),
+                    }
+                )
+                logger.info("DocumentConverter singleton initialized")
+    return _converter_instance
+
+
+_chunker_lock = threading.Lock()
+_chunker_instance: HybridChunker | None = None
+
+
+def _get_chunker() -> HybridChunker:
+    """Lazy-init a singleton HybridChunker (tokenizer loaded once)."""
+    global _chunker_instance
+    if _chunker_instance is None:
+        with _chunker_lock:
+            if _chunker_instance is None:
+                _chunker_instance = HybridChunker(
+                    tokenizer="sentence-transformers/all-MiniLM-L6-v2",
+                    max_tokens=256,
+                    merge_peers=True,
+                )
+                logger.info("HybridChunker singleton initialized")
+    return _chunker_instance
+
+
 class ExtractionService:
     """Download a document from S3, convert with Docling, and return text + chunks."""
 
@@ -36,7 +93,6 @@ class ExtractionService:
 
     def __init__(self, storage: StorageService):
         self._storage = storage
-        self._converter = DocumentConverter()
 
     # ------------------------------------------------------------------
     # Plain-text fallback (Docling doesn't support .txt, .log, etc.)
@@ -83,17 +139,13 @@ class ExtractionService:
             if suffix.lower() in self._PLAIN_TEXT_EXTS:
                 return self._extract_plain_text(tmp_path, object_key)
 
-            result = self._converter.convert(str(tmp_path))
+            converter = _get_converter()
+            result = converter.convert(str(tmp_path))
             doc = result.document
 
             markdown = doc.export_to_markdown()
 
-            # Use HybridChunker for tokenization-aware chunking
-            chunker = HybridChunker(
-                tokenizer="sentence-transformers/all-MiniLM-L6-v2",
-                max_tokens=256,
-                merge_peers=True,
-            )
+            chunker = _get_chunker()
             chunks = []
             for i, chunk in enumerate(chunker.chunk(doc)):
                 text = chunker.contextualize(chunk)
