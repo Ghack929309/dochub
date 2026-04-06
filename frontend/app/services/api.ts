@@ -45,6 +45,11 @@ export interface FetchDocumentsParams {
   status?: string;
   category?: string;
   search?: string;
+  sort_by?: "date" | "title" | "size";
+  sort_order?: "asc" | "desc";
+  file_types?: string[];
+  date_from?: string;
+  date_to?: string;
 }
 
 export async function fetchDocuments(
@@ -57,6 +62,13 @@ export async function fetchDocuments(
   if (params.status) searchParams.set("status", params.status);
   if (params.category) searchParams.set("category", params.category);
   if (params.search) searchParams.set("search", params.search);
+  if (params.sort_by) searchParams.set("sort_by", params.sort_by);
+  if (params.sort_order) searchParams.set("sort_order", params.sort_order);
+  if (params.file_types?.length) {
+    params.file_types.forEach((ft) => searchParams.append("file_types", ft));
+  }
+  if (params.date_from) searchParams.set("date_from", params.date_from);
+  if (params.date_to) searchParams.set("date_to", params.date_to);
 
   const qs = searchParams.toString();
   const url = `${API_BASE}/documents${qs ? `?${qs}` : ""}`;
