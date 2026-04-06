@@ -167,7 +167,7 @@ class SearchService:
             with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
                 # HNSW tuning for better recall on filtered queries
                 cur.execute("SET LOCAL hnsw.ef_search = 100;")
-                cur.execute("SET LOCAL hnsw.iterative_scan = on;")
+                cur.execute("SET LOCAL hnsw.iterative_scan = relaxed_order;")
                 cur.execute(SEARCH_SQL, params)
                 rows = cur.fetchall()
             conn.commit()
