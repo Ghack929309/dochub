@@ -147,6 +147,7 @@
 | 5. Document Library & Search | 0/5            | Not started | —         |
 | 6. Cloud Connectors          | 0/3            | Not started | —         |
 | 7. Teams & Multi-tenancy     | 0/3            | Not started | —         |
+| 8. Search Accuracy           | 0/4            | Planned     | —         |
 
 ---
 
@@ -195,6 +196,18 @@
 4. **PDF-to-image rendering for GPT-4o vision** — Confirm `pymupdf.get_pixmap()` or `pdf2image` approach during Phase 4 planning
 5. **HNSW tuning under RLS** — Benchmark search recall with realistic row counts during Phase 5 planning
 6. **Workspace schema timing** — `workspace_members` junction table design affects RLS across all tables; design before Phase 7 planning begins
+
+### Phase 8: Improve search accuracy — hybrid search tuning, reranking, and embedding upgrade
+
+**Goal:** Eliminate false positives and ensure the correct document ranks #1 for natural language queries, with latency under 1 second.
+**Depends on:** Phase 5
+**Plans:** 4 plans
+
+Plans:
+- [ ] 08-01-PLAN.md — Fix hybrid search SQL (FULL OUTER JOIN, equalized RRF, similarity threshold, HNSW tuning)
+- [ ] 08-02-PLAN.md — Upgrade embedding model to text-embedding-3-large and increase chunk size to 512
+- [ ] 08-03-PLAN.md — Add cross-encoder reranking and query expansion services
+- [ ] 08-04-PLAN.md — Create re-ingestion background job for existing documents
 
 ---
 

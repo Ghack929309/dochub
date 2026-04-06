@@ -16,6 +16,54 @@
     "pip": true,
     ".venv/bin/pip": true,
     ".venv/bin/python": true,
-    "uv": true
+    "uv": true,
+    "/^INIT=\\$\\(node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" init phase-op \"0\"\\) && if \\[\\[ \"\\$INIT\" == @file:\\* \\]\\]; then INIT=\\$\\(cat \"\\$\\{INIT#@file:\\}\"\\); fi && echo \"\\$INIT\"$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^RESULT=\\$\\(node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" phase add \"Improve search accuracy — hybrid search tuning, reranking, and embedding upgrade\"\\) && echo \"\\$RESULT\"$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^DISCUSS_MODE=\\$\\(node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" config-get workflow\\.discuss_mode 2>/dev/null \\|\\| echo \"discuss\"\\) && echo \"DISCUSS_MODE=\\$DISCUSS_MODE\"$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^INIT=\\$\\(node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" init phase-op \"8\"\\) && if \\[\\[ \"\\$INIT\" == @file:\\* \\]\\]; then INIT=\\$\\(cat \"\\$\\{INIT#@file:\\}\"\\); fi && echo \"\\$INIT\"$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^node \"\\$HOME/\\.claude/get-shit-done/bin/gsd-tools\\.cjs\" commit \"docs\\(08\\): capture phase 8 context — search accuracy decisions\" --files \"\\.planning/phases/08-improve-search-accuracy-hybrid-search-tuning-reranking-and-embedding-upgrade/08-CONTEXT\\.md\"$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^INIT=\\$\\(node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" init plan-phase \"8\"\\) && if \\[\\[ \"\\$INIT\" == @file:\\* \\]\\]; then INIT=\\$\\(cat \"\\$\\{INIT#@file:\\}\"\\); fi && echo \"\\$INIT\" \\| python3 -m json\\.tool$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" roadmap get-phase 8 2>/dev/null \\| python3 -m json\\.tool$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^PHASE_DIR=\"\\.planning/phases/08-improve-search-accuracy-hybrid-search-tuning-reranking-and-embedding-upgrade\" && for f in \"\\$PHASE_DIR\"/08-0\\*-PLAN\\.md; do echo \"=== \\$\\(basename \\$f\\) ===\" && node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" frontmatter validate \"\\$f\" --schema plan 2>/dev/null && echo \"---\"; done$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^PHASE_DIR=\"\\.planning/phases/08-improve-search-accuracy-hybrid-search-tuning-reranking-and-embedding-upgrade\" && for f in \"\\$PHASE_DIR\"/08-0\\*-PLAN\\.md; do echo \"=== \\$\\(basename \\$f\\) ===\" && node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" verify plan-structure \"\\$f\" 2>/dev/null && echo \"---\"; done$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" commit \"docs\\(08\\): create phase 8 plans and update roadmap\" --files \"\\.planning/phases/08-improve-search-accuracy-hybrid-search-tuning-reranking-and-embedding-upgrade/08-01-PLAN\\.md\" \"\\.planning/phases/08-improve-search-accuracy-hybrid-search-tuning-reranking-and-embedding-upgrade/08-02-PLAN\\.md\" \"\\.planning/phases/08-improve-search-accuracy-hybrid-search-tuning-reranking-and-embedding-upgrade/08-03-PLAN\\.md\" \"\\.planning/phases/08-improve-search-accuracy-hybrid-search-tuning-reranking-and-embedding-upgrade/08-04-PLAN\\.md\" \"\\.planning/ROADMAP\\.md\"$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" config-set workflow\\._auto_chain_active false 2>/dev/null && INIT=\\$\\(node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" init execute-phase \"8\"\\) && if \\[\\[ \"\\$INIT\" == @file:\\* \\]\\]; then INIT=\\$\\(cat \"\\$\\{INIT#@file:\\}\"\\); fi && echo \"\\$INIT\" \\| python3 -m json\\.tool$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" phase-plan-index \"08\" \\| python3 -m json\\.tool$/": {
+      "approve": true,
+      "matchCommandLine": true
+    }
   }
 }

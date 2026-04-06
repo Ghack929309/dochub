@@ -110,6 +110,10 @@ Phase 7 [Teams & Multi-tenancy]     ░ not started
 - PyMuPDF AGPL license: Artifex commercial license required for SaaS — legal blocker, resolve before public beta
 - Gmail OAuth verification: Start Google app verification process no later than Phase 3
 
+### Roadmap Evolution
+
+- Phase 8 added: Improve search accuracy — hybrid search tuning, reranking, and embedding upgrade
+
 ### Architecture Decisions (Locked)
 
 - React Router 7 SSR handles UI + auth flows + lightweight API routes
