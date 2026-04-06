@@ -95,7 +95,7 @@ export function BottomSheet({ open, onClose, children, title }: BottomSheetProps
     <>
       {/* Backdrop */}
       <div
-        className={`fixed inset-0 bg-black/60 z-40 transition-opacity duration-300 ${
+        className={`fixed inset-0 bg-black/60 z-60 transition-opacity duration-300 ${
           open ? "opacity-100" : "opacity-0 pointer-events-none"
         }`}
         onClick={onClose}
@@ -104,7 +104,7 @@ export function BottomSheet({ open, onClose, children, title }: BottomSheetProps
       {/* Sheet */}
       <div
         ref={sheetRef}
-        className={`fixed inset-x-0 bottom-0 z-50 flex flex-col bg-surface rounded-t-3xl transition-transform duration-300 ease-out ${
+        className={`fixed inset-x-0 bottom-0 z-60 flex flex-col bg-surface rounded-t-3xl transition-transform duration-300 ease-out ${
           open ? "translate-y-0" : "translate-y-full"
         }`}
         style={{ maxHeight: "90vh" }}
@@ -129,7 +129,7 @@ export function BottomSheet({ open, onClose, children, title }: BottomSheetProps
         )}
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-6 pb-6 scrollbar-hide">
+        <div className="flex-1 overflow-y-auto px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] scrollbar-hide">
           {children}
         </div>
       </div>

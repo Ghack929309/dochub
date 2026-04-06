@@ -2,6 +2,7 @@ import tempfile
 from pathlib import Path
 
 import boto3
+from botocore.config import Config
 
 from backend.config import get_settings
 
@@ -16,6 +17,8 @@ class StorageService:
             aws_access_key_id=settings.tigris_access_key_id,
             aws_secret_access_key=settings.tigris_secret_access_key,
             endpoint_url=settings.tigris_endpoint_url,
+            region_name="auto",
+            config=Config(s3={"addressing_style": "path"}),
         )
         self._bucket = settings.tigris_bucket_name
 
@@ -45,9 +48,16 @@ class StorageService:
         )
 
     def download_to_tempfile(self, object_key: str, suffix: str = "") -> Path:
-        """Download an S3 object to a temporary file and return its path."""
+        """Download an S3 object to a temporary file and return its path.
+
+        Uses get_object directly instead of download_fileobj to avoid the
+        HeadObject call that the S3 TransferManager makes (Tigris returns 403
+        for HeadObject).
+        """
         tmp = tempfile.NamedTemporaryFile(delete=False, suffix=suffix)
-        self._client.download_fileobj(self._bucket, object_key, tmp)
+        response = self._client.get_object(Bucket=self._bucket, Key=object_key)
+        for chunk in response["Body"].iter_chunks():
+            tmp.write(chunk)
         tmp.close()
         return Path(tmp.name)
 

@@ -147,6 +147,20 @@ async def reindex_all_documents(ctx: dict) -> dict:
                     lambda b=batch: supabase.table("document_chunks")
                     .insert(b).execute()
                 )
+
+            # 5. Update document-level embedding metadata
+            from datetime import datetime
+            await asyncio.to_thread(
+                lambda did=doc_id: supabase.table("documents")
+                .update({
+                    "embedding_model": current_model,
+                    "chunk_count": len(chunk_rows),
+                    "indexed_at": datetime.utcnow().isoformat(),
+                })
+                .eq("id", did)
+                .execute()
+            )
+
             doc_s = time.perf_counter() - t_doc
             processed += 1
             logger.info(

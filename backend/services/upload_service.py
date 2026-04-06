@@ -51,7 +51,7 @@ class UploadService:
                 status_code=400,
                 detail=f"Unsupported file type: {body.content_type}. Accepted: {', '.join(sorted(ACCEPTED_CONTENT_TYPES))}",
             )
-        object_key = f"{user_id}/{uuid4()}/{body.filename}"
+        object_key = f"{user_id}/inbox/{uuid4()}_{body.filename}"
         upload_url = self._storage.generate_presigned_put_url(
             object_key, body.content_type
         )

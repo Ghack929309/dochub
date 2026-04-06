@@ -1,95 +1,24 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useOutletContext } from "react-router";
 import { Icon } from "~/components/Icon";
-import { BottomSheet } from "~/components/BottomSheet";
+import { FilterSheet } from "~/components/FilterSheet";
 import { prisma } from "~/services/db.server";
 import { createSupabaseClient } from "~/services/supabase.server";
 import { fetchDocuments } from "~/services/api";
+import {
+  type SortKey,
+  SORT_OPTIONS,
+  getCategoryStyle,
+  expandFileTypes,
+  matchesFileType,
+  sortKeyToApiParams,
+  sortDocs,
+  formatFileSize,
+  formatDate,
+} from "~/utils/document-filters";
 import type { Route } from "./+types/category-detail";
 
 const PAGE_SIZE = 20;
-
-const CATEGORY_STYLE: Record<
-  string,
-  { icon: string; color: string; bgColor: string }
-> = {
-  Financial: { icon: "wallet", color: "#FBBF24", bgColor: "#FBBF241A" },
-  Legal: { icon: "scale", color: "#F87171", bgColor: "#F871711A" },
-  Medical: { icon: "heart-pulse", color: "#60A5FA", bgColor: "#60A5FA1A" },
-  Technical: { icon: "cpu", color: "#A78BFA", bgColor: "#A78BFA1A" },
-  Educational: { icon: "book-open", color: "#34D399", bgColor: "#34D3991A" },
-  Personal: { icon: "user", color: "#FB923C", bgColor: "#FB923C1A" },
-  Business: { icon: "briefcase", color: "#818CF8", bgColor: "#818CF81A" },
-  Government: { icon: "building-2", color: "#94A3B8", bgColor: "#94A3B81A" },
-  Other: { icon: "file-text", color: "#6366F1", bgColor: "#6366F11A" },
-};
-
-type SortKey =
-  | "date-desc"
-  | "date-asc"
-  | "title-asc"
-  | "title-desc"
-  | "size-desc"
-  | "size-asc";
-
-const SORT_OPTIONS: { key: SortKey; label: string; icon: string }[] = [
-  { key: "date-desc", label: "Newest First", icon: "arrow-down-wide-narrow" },
-  { key: "date-asc", label: "Oldest First", icon: "arrow-up-wide-narrow" },
-  { key: "title-asc", label: "Title A–Z", icon: "arrow-up-a-z" },
-  { key: "title-desc", label: "Title Z–A", icon: "arrow-down-z-a" },
-  { key: "size-desc", label: "Largest First", icon: "hard-drive-download" },
-  { key: "size-asc", label: "Smallest First", icon: "hard-drive-upload" },
-];
-
-const FILE_TYPES = ["PDF", "DOCX", "XLSX", "Image", "TXT", "CSV"];
-
-const IMAGE_EXTENSIONS = ["PNG", "JPG", "JPEG", "HEIC"];
-
-function expandFileTypes(types: string[]): string[] {
-  return types.flatMap((t) => (t === "Image" ? IMAGE_EXTENSIONS : [t]));
-}
-
-function matchesFileType(docType: string, filterTypes: string[]): boolean {
-  return filterTypes.some((ft) =>
-    ft === "Image" ? IMAGE_EXTENSIONS.includes(docType) : ft === docType,
-  );
-}
-
-function sortKeyToApiParams(key: SortKey): {
-  sort_by: "date" | "title" | "size";
-  sort_order: "asc" | "desc";
-} {
-  const map: Record<
-    SortKey,
-    { sort_by: "date" | "title" | "size"; sort_order: "asc" | "desc" }
-  > = {
-    "date-desc": { sort_by: "date", sort_order: "desc" },
-    "date-asc": { sort_by: "date", sort_order: "asc" },
-    "title-asc": { sort_by: "title", sort_order: "asc" },
-    "title-desc": { sort_by: "title", sort_order: "desc" },
-    "size-desc": { sort_by: "size", sort_order: "desc" },
-    "size-asc": { sort_by: "size", sort_order: "asc" },
-  };
-  return map[key];
-}
-
-function getCatStyle(name: string) {
-  return CATEGORY_STYLE[name] ?? CATEGORY_STYLE.Other;
-}
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function formatDate(date: Date): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(date);
-}
 
 export function meta({ params }: Route.MetaArgs) {
   const name = params.name.charAt(0).toUpperCase() + params.name.slice(1);
@@ -180,7 +109,7 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
 
   const displayName =
     categoryName.charAt(0).toUpperCase() + categoryName.slice(1);
-  const style = getCatStyle(displayName);
+  const style = getCategoryStyle(displayName);
 
   useEffect(() => {
     setAllDocs(documents);
@@ -320,34 +249,10 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
   // Derive sorted + filtered docs from allDocs
   const displayedDocs = (() => {
     let docs = [...allDocs];
-    // File type filter
     if (appliedFileTypes.length > 0) {
       docs = docs.filter((d) => matchesFileType(d.fileType, appliedFileTypes));
     }
-    // Sort
-    docs.sort((a, b) => {
-      switch (appliedSort) {
-        case "date-desc":
-          return (
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-          );
-        case "date-asc":
-          return (
-            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-          );
-        case "title-asc":
-          return a.title.localeCompare(b.title);
-        case "title-desc":
-          return b.title.localeCompare(a.title);
-        case "size-desc":
-          return b.fileSize - a.fileSize;
-        case "size-asc":
-          return a.fileSize - b.fileSize;
-        default:
-          return 0;
-      }
-    });
-    return docs;
+    return sortDocs(docs, appliedSort);
   })();
 
   const activeFilterCount =
@@ -562,84 +467,16 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
       </div>
 
       {/* Filter / Sort Bottom Sheet */}
-      <BottomSheet
+      <FilterSheet
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
-        title="Sort & Filter"
-      >
-        {/* Sort Section */}
-        <div className="mb-5">
-          <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-3">
-            Sort by
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            {SORT_OPTIONS.map((opt) => (
-              <button
-                key={opt.key}
-                onClick={() => setPendingSort(opt.key)}
-                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border transition-colors ${
-                  pendingSort === opt.key
-                    ? "border-accent bg-accent/10"
-                    : "border-border bg-surface"
-                }`}
-              >
-                <Icon
-                  name={opt.icon}
-                  size={16}
-                  color={pendingSort === opt.key ? "#6366F1" : "#94A3B8"}
-                />
-                <span
-                  className={`text-[13px] font-medium ${
-                    pendingSort === opt.key
-                      ? "text-accent"
-                      : "text-text-secondary"
-                  }`}
-                >
-                  {opt.label}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* File Type Section */}
-        <div className="mb-6">
-          <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-3">
-            File Type
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {FILE_TYPES.map((ft) => (
-              <button
-                key={ft}
-                onClick={() => togglePendingFileType(ft)}
-                className={`px-4 py-2 rounded-full text-[13px] font-medium border transition-colors ${
-                  pendingFileTypes.includes(ft)
-                    ? "bg-accent text-white border-transparent"
-                    : "bg-surface text-text-secondary border-border"
-                }`}
-              >
-                {ft}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex gap-3">
-          <button
-            onClick={resetFilters}
-            className="flex-1 py-3 rounded-xl border border-border text-[14px] font-semibold text-text-secondary"
-          >
-            Reset
-          </button>
-          <button
-            onClick={applyFilters}
-            className="flex-1 py-3 rounded-xl bg-accent text-[14px] font-semibold text-white"
-          >
-            Apply
-          </button>
-        </div>
-      </BottomSheet>
+        pendingSort={pendingSort}
+        onSortChange={setPendingSort}
+        pendingFileTypes={pendingFileTypes}
+        onFileTypeToggle={togglePendingFileType}
+        onApply={applyFilters}
+        onReset={resetFilters}
+      />
     </div>
   );
 }

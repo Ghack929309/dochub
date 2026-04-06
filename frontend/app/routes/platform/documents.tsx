@@ -2,15 +2,27 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useOutletContext } from "react-router";
 import { Icon } from "~/components/Icon";
 import { BottomSheet } from "~/components/BottomSheet";
+import { FilterSheet } from "~/components/FilterSheet";
 import { prisma } from "~/services/db.server";
 import { createSupabaseClient } from "~/services/supabase.server";
 import { fetchDocuments, deleteDocuments } from "~/services/api";
 import type { ApiDocument } from "~/services/api";
+import {
+  type SortKey,
+  SORT_OPTIONS,
+  getCategoryStyle,
+  expandFileTypes,
+  matchesFileType,
+  sortKeyToApiParams,
+  sortDocs,
+  formatFileSize,
+  formatDate,
+} from "~/utils/document-filters";
 import type { Route } from "./+types/documents";
 
 const PAGE_SIZE = 20;
 
-const CATEGORIES = [
+const CATEGORY_CHIPS = [
   "All",
   "Financial",
   "Legal",
@@ -23,56 +35,7 @@ const CATEGORIES = [
   "Other",
 ];
 
-type SortKey =
-  | "date-desc"
-  | "date-asc"
-  | "title-asc"
-  | "title-desc"
-  | "size-desc"
-  | "size-asc";
-
-const SORT_OPTIONS: { key: SortKey; label: string; icon: string }[] = [
-  { key: "date-desc", label: "Newest First", icon: "arrow-down-wide-narrow" },
-  { key: "date-asc", label: "Oldest First", icon: "arrow-up-wide-narrow" },
-  { key: "title-asc", label: "Title A–Z", icon: "arrow-up-a-z" },
-  { key: "title-desc", label: "Title Z–A", icon: "arrow-down-z-a" },
-  { key: "size-desc", label: "Largest First", icon: "hard-drive-download" },
-  { key: "size-asc", label: "Smallest First", icon: "hard-drive-upload" },
-];
-
-const FILE_TYPES = ["PDF", "DOCX", "XLSX", "Image", "TXT", "CSV"];
-
-const IMAGE_EXTENSIONS = ["PNG", "JPG", "JPEG", "HEIC"];
-
-function expandFileTypes(types: string[]): string[] {
-  return types.flatMap((t) => (t === "Image" ? IMAGE_EXTENSIONS : [t]));
-}
-
-function matchesFileType(docType: string, filterTypes: string[]): boolean {
-  return filterTypes.some((ft) =>
-    ft === "Image" ? IMAGE_EXTENSIONS.includes(docType) : ft === docType,
-  );
-}
-
 const MS_PER_DAY = 86400000;
-
-function sortKeyToApiParams(key: SortKey): {
-  sort_by: "date" | "title" | "size";
-  sort_order: "asc" | "desc";
-} {
-  const map: Record<
-    SortKey,
-    { sort_by: "date" | "title" | "size"; sort_order: "asc" | "desc" }
-  > = {
-    "date-desc": { sort_by: "date", sort_order: "desc" },
-    "date-asc": { sort_by: "date", sort_order: "asc" },
-    "title-asc": { sort_by: "title", sort_order: "asc" },
-    "title-desc": { sort_by: "title", sort_order: "desc" },
-    "size-desc": { sort_by: "size", sort_order: "desc" },
-    "size-asc": { sort_by: "size", sort_order: "asc" },
-  };
-  return map[key];
-}
 
 function normalizeDoc(d: ApiDocument) {
   return {
@@ -91,36 +54,6 @@ function normalizeDoc(d: ApiDocument) {
 
 export function meta() {
   return [{ title: "Documents - DocOrganizer" }];
-}
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function formatDate(date: Date): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(date);
-}
-
-const CATEGORY_MAP: Record<string, { icon: string; color: string }> = {
-  Financial: { icon: "wallet", color: "#FBBF24" },
-  Legal: { icon: "scale", color: "#F87171" },
-  Medical: { icon: "heart-pulse", color: "#60A5FA" },
-  Technical: { icon: "cpu", color: "#A78BFA" },
-  Educational: { icon: "book-open", color: "#34D399" },
-  Personal: { icon: "user", color: "#FB923C" },
-  Business: { icon: "briefcase", color: "#818CF8" },
-  Government: { icon: "building-2", color: "#94A3B8" },
-  Other: { icon: "file-text", color: "#6366F1" },
-};
-
-function getCategoryStyle(category: string) {
-  return CATEGORY_MAP[category] ?? CATEGORY_MAP.Other;
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -413,30 +346,7 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
       docs = docs.filter((d) => new Date(d.createdAt).getTime() <= to);
     }
 
-    // Sort
-    docs.sort((a, b) => {
-      switch (appliedSort) {
-        case "date-desc":
-          return (
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-          );
-        case "date-asc":
-          return (
-            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-          );
-        case "title-asc":
-          return a.title.localeCompare(b.title);
-        case "title-desc":
-          return b.title.localeCompare(a.title);
-        case "size-desc":
-          return b.fileSize - a.fileSize;
-        case "size-asc":
-          return a.fileSize - b.fileSize;
-        default:
-          return 0;
-      }
-    });
-    return docs;
+    return sortDocs(docs, appliedSort);
   })();
 
   const advancedFilterCount =
@@ -556,7 +466,7 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
 
       {/* Category Filter Chips */}
       <div className="flex gap-2 px-6 py-3 overflow-x-auto scrollbar-hide">
-        {CATEGORIES.map((cat) => (
+        {CATEGORY_CHIPS.map((cat) => (
           <button
             key={cat}
             onClick={() => handleCategoryChange(cat)}
@@ -766,115 +676,22 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
       </div>
 
       {/* Advanced Filter Bottom Sheet */}
-      <BottomSheet
+      <FilterSheet
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
-        title="Filter & Sort"
-      >
-        {/* Sort Section */}
-        <div className="mb-5">
-          <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-3">
-            Sort by
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            {SORT_OPTIONS.map((opt) => (
-              <button
-                key={opt.key}
-                onClick={() => setPendingSort(opt.key)}
-                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border transition-colors ${
-                  pendingSort === opt.key
-                    ? "border-accent bg-accent/10"
-                    : "border-border bg-surface"
-                }`}
-              >
-                <Icon
-                  name={opt.icon}
-                  size={16}
-                  color={pendingSort === opt.key ? "#6366F1" : "#94A3B8"}
-                />
-                <span
-                  className={`text-[13px] font-medium ${
-                    pendingSort === opt.key
-                      ? "text-accent"
-                      : "text-text-secondary"
-                  }`}
-                >
-                  {opt.label}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Date Uploaded Range */}
-        <div className="mb-5">
-          <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-3">
-            Date Uploaded
-          </p>
-          <div className="flex gap-3">
-            <div className="flex-1">
-              <label className="text-[11px] text-text-secondary mb-1 block">
-                From
-              </label>
-              <input
-                type="date"
-                value={pendingDateFrom}
-                onChange={(e) => setPendingDateFrom(e.target.value)}
-                className="w-full bg-surface border border-border rounded-xl px-3 py-2.5 text-[13px] text-text-primary focus:outline-none focus:border-accent"
-              />
-            </div>
-            <div className="flex-1">
-              <label className="text-[11px] text-text-secondary mb-1 block">
-                To
-              </label>
-              <input
-                type="date"
-                value={pendingDateTo}
-                onChange={(e) => setPendingDateTo(e.target.value)}
-                className="w-full bg-surface border border-border rounded-xl px-3 py-2.5 text-[13px] text-text-primary focus:outline-none focus:border-accent"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* File Type Section */}
-        <div className="mb-6">
-          <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-3">
-            File Type
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {FILE_TYPES.map((ft) => (
-              <button
-                key={ft}
-                onClick={() => togglePendingFileType(ft)}
-                className={`px-4 py-2 rounded-full text-[13px] font-medium border transition-colors ${
-                  pendingFileTypes.includes(ft)
-                    ? "bg-accent text-white border-transparent"
-                    : "bg-surface text-text-secondary border-border"
-                }`}
-              >
-                {ft}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex gap-3">
-          <button
-            onClick={resetFilters}
-            className="flex-1 py-3 rounded-xl border border-border text-[14px] font-semibold text-text-secondary"
-          >
-            Reset
-          </button>
-          <button
-            onClick={applyFilters}
-            className="flex-1 py-3 rounded-xl bg-accent text-[14px] font-semibold text-white"
-          >
-            Apply
-          </button>
-        </div>
-      </BottomSheet>
+        pendingSort={pendingSort}
+        onSortChange={setPendingSort}
+        pendingFileTypes={pendingFileTypes}
+        onFileTypeToggle={togglePendingFileType}
+        onApply={applyFilters}
+        onReset={resetFilters}
+        dateRange={{
+          from: pendingDateFrom,
+          to: pendingDateTo,
+          onFromChange: setPendingDateFrom,
+          onToChange: setPendingDateTo,
+        }}
+      />
 
       {/* Delete Confirmation Bottom Sheet */}
       <BottomSheet
@@ -882,7 +699,7 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
         onClose={() => setConfirmDelete(false)}
         title="Delete Documents"
       >
-        <div className="flex flex-col items-center gap-4 pt-2 pb-24">
+        <div className="flex flex-col items-center gap-4 pt-2">
           <div className="w-14 h-14 rounded-full bg-red-500/10 flex items-center justify-center">
             <Icon name="trash-2" size={28} color="#EF4444" />
           </div>

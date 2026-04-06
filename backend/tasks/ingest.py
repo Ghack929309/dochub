@@ -188,6 +188,11 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
             "category": classification_result.category,
             "summary": classification_result.summary,
             "tags": classification_result.tags,
+            "language": classification_result.language,
+            "page_count": result.page_count,
+            "chunk_count": len(result.chunks),
+            "embedding_model": embedding.model_name,
+            "indexed_at": __import__("datetime").datetime.utcnow().isoformat(),
             "tokens_used": total_tokens,
             "estimated_cost": round(estimated_cost, 6),
         }
@@ -203,7 +208,9 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
         # 8. Reorganize S3: move to userId/category/filename
         category = classification_result.category
         file_ext = PurePosixPath(filename).suffix if filename else ""
-        new_object_key = f"{user_id}/{category}/{document_id}{file_ext}"
+        safe_name = PurePosixPath(filename).stem if filename else document_id
+        short_id = document_id[:8]  # collision guard
+        new_object_key = f"{user_id}/{category}/{safe_name}_{short_id}{file_ext}"
 
         if object_key != new_object_key:
             logger.info(
