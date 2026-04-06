@@ -200,6 +200,11 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
     setPendingFileTypes([]);
   }
 
+  function clearAllFilters() {
+    setAppliedSort("date-desc");
+    setAppliedFileTypes([]);
+  }
+
   function togglePendingFileType(ft: string) {
     setPendingFileTypes((prev) =>
       prev.includes(ft) ? prev.filter((x) => x !== ft) : [...prev, ft],
@@ -345,7 +350,7 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
             </p>
             {allDocs.length > 0 && (
               <button
-                onClick={() => { setAppliedSort("date-desc"); setAppliedFileTypes([]); }}
+                onClick={clearAllFilters}
                 className="text-[13px] font-medium text-accent"
               >
                 Clear filters

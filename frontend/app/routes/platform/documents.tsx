@@ -40,6 +40,8 @@ const SORT_OPTIONS: { key: SortKey; label: string; icon: string }[] = [
 
 const FILE_TYPES = ["PDF", "DOC", "DOCX", "Image", "XLS", "XLSX", "Other"];
 
+const MS_PER_DAY = 86400000;
+
 export function meta() {
   return [{ title: "Documents - DocOrganizer" }];
 }
@@ -245,7 +247,7 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
       docs = docs.filter((d) => new Date(d.createdAt).getTime() >= from);
     }
     if (appliedDateTo) {
-      const to = new Date(appliedDateTo).getTime() + 86400000; // inclusive end of day
+      const to = new Date(appliedDateTo).getTime() + MS_PER_DAY; // inclusive end of day
       docs = docs.filter((d) => new Date(d.createdAt).getTime() <= to);
     }
 
