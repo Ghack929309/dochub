@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router";
 import { Icon } from "~/components/Icon";
-import { TabBar } from "~/components/TabBar";
 import { searchDocuments, type SearchResultItem } from "~/services/api";
 
 const SUGGESTIONS = [
@@ -385,8 +384,6 @@ export default function Search() {
           </div>
         )}
       </div>
-
-      <TabBar />
     </div>
   );
 }
