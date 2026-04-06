@@ -11,21 +11,21 @@ async function ensureSDK() {
 
   initPromise = ScanbotSDK.initialize({
     licenseKey:
-      "F1phinxa/9u2Mf1Pi1vdcxs7jsOvC6" +
-      "3/QmdBznckAwaazk1SUmzJ2q8YQrh1" +
-      "HilHJi3g9TwuhlgXxSzbeiSVdONoVZ" +
-      "5h858s2fwvw+5LhIcPR5kUItGcZwPP" +
-      "k8SH9OEOa/DkKsxpFnTKFW8M398OC/" +
-      "qSVH2cdBhEWl5TDjpvSCKFXG9g8lyz" +
-      "c2anTubhuZ01ZahmBDN+iRYE+EYXeP" +
-      "2fxCChEDwXFgy13IPzHW/2+cPawZwd" +
-      "FCi56x6rr6MsO+jyjDIGP+RcJQRxCn" +
-      "2kKGl0NBhG15EIXliyNwb+0l5jdy/1" +
-      "+Ggq50oJSOF9Z2wz3mV/AP1GtT3TTX" +
-      "jnn+KbS6zoyw==\nU2NhbmJvdFNESw" +
-      "psb2NhbGhvc3R8am9uYXRoYW4uY2Fs" +
-      "aXh0ZUB0ZWNobm9sb2dlZWsuY2EKMT" +
-      "c3NjAzODM5OQo4Mzg4NjA3Cjg=\n",
+      "D6OjVafsmVbfUM5etzceXhGS79CtJF" +
+      "8ZBhWY73Pc9wuJzcmQDTtlK5f/bbiI" +
+      "DVWJC/dObIK4fbx++iEcUU9AsnEoxE" +
+      "SY2FryeLJxJ5hd7vfp9PqRBTgiKQku" +
+      "H8eUF7CEWIf/aCfbnT/GZxKPupOdDI" +
+      "8hQe6BCA3wTvvyGgah3xIUFTIeNoXj" +
+      "dGXsZRnftXIJf07Z6nHS8QQvxoENXw" +
+      "iYBIHRmufVrqUKnv9FdCfHCNxkf2qo" +
+      "d5sKl7biAGBWZUWJpXrMF4igIIOUWU" +
+      "ZlnSiD97sveXxR0XJ4B2E0aXQOem1U" +
+      "AobMzAfmmQBF28WbiMdAJB6JL440Ew" +
+      "8s5CIVDc3EZA==\nU2NhbmJvdFNESw" +
+      "psb2NhbGhvc3R8amVmZkBuZ3Jvay1m" +
+      "cmVlLmFwcAoxNzc2MTI0Nzk5CjgzOD" +
+      "g2MDcKOA==\n",
     enginePath: "/wasm/",
   }).then((sdk) => {
     sdkInstance = sdk;
