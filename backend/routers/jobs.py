@@ -40,3 +40,15 @@ async def get_job_history(
 ):
     doc_svc.get_by_id(document_id, user.id)
     return job_svc.get_by_document(document_id)
+
+
+@router.post("/reindex")
+async def trigger_reindex(user=Depends(get_current_user)):
+    """Trigger re-indexing of all documents with current embedding model."""
+    from arq import create_pool
+
+    from backend.worker import get_redis_settings
+
+    redis = await create_pool(get_redis_settings())
+    job = await redis.enqueue_job("reindex_all_documents")
+    return {"job_id": job.job_id, "status": "queued"}
