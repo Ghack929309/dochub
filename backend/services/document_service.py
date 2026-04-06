@@ -63,7 +63,7 @@ class DocumentService:
         if date_from:
             query = query.gte("created_at", f"{date_from}T00:00:00")
         if date_to:
-            query = query.lte("created_at", f"{date_to}T23:59:59.999")
+            query = query.lte("created_at", f"{date_to}T23:59:59.999999")
         result = query.execute()
         return result.data or []
 
