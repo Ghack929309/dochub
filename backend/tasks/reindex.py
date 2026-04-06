@@ -38,8 +38,8 @@ def _embedding() -> EmbeddingService:
 
 async def reindex_all_documents(ctx: dict) -> dict:
     """
-    Re-chunk and re-embed every READY document whose chunks use an outdated
-    embedding model. Idempotent — skips documents already using the current model.
+    Re-chunk and re-embed every READY document using the current
+    embedding model and chunking settings.
     """
     settings = get_settings()
     supabase = create_client(settings.supabase_url, settings.supabase_key)
@@ -47,8 +47,7 @@ async def reindex_all_documents(ctx: dict) -> dict:
     extraction = _extraction()
     current_model = embedding.model_name
 
-    # Find documents that need re-indexing:
-    # Any READY document that has chunks NOT using the current model
+    # Find all READY documents for full corpus re-indexing
     result = await asyncio.to_thread(
         lambda: supabase.table("documents")
         .select("id, object_key, filename")
@@ -65,18 +64,6 @@ async def reindex_all_documents(ctx: dict) -> dict:
     for doc in all_docs:
         doc_id = doc["id"]
         try:
-            # Check if this doc already has chunks with current model
-            chunks_check = await asyncio.to_thread(
-                lambda did=doc_id: supabase.table("document_chunks")
-                .select("id", count="exact")
-                .eq("document_id", did)
-                .eq("embedding_model", current_model)
-                .execute()
-            )
-            if chunks_check.count and chunks_check.count > 0:
-                skipped += 1
-                continue
-
             logger.info("Re-indexing document %s", doc_id)
 
             # 1. Re-extract with new chunk size (512 tokens)
