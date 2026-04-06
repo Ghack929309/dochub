@@ -154,7 +154,6 @@ async def reindex_all_documents(ctx: dict) -> dict:
                 lambda did=doc_id: supabase.table("documents")
                 .update({
                     "embedding_model": current_model,
-                    "chunk_count": len(chunk_rows),
                     "indexed_at": datetime.utcnow().isoformat(),
                 })
                 .eq("id", did)

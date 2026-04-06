@@ -176,25 +176,56 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
                 }
             )
 
+        inserted_count = 0
         if chunk_rows:
             for i in range(0, len(chunk_rows), 50):
                 batch = chunk_rows[i : i + 50]
-                await asyncio.to_thread(
+                insert_resp = await asyncio.to_thread(
                     lambda b=batch: supabase.table("document_chunks").insert(b).execute()
                 )
+                batch_inserted = len(insert_resp.data) if insert_resp.data else 0
+                inserted_count += batch_inserted
+                if batch_inserted != len(batch):
+                    logger.error(
+                        "📄 [ingest] CHUNK INSERT MISMATCH doc=%s expected=%d got=%d",
+                        document_id, len(batch), batch_inserted,
+                    )
+
+        if inserted_count != len(chunk_rows):
+            logger.error(
+                "📄 [ingest] ⚠️ CHUNKS: expected %d rows, inserted %d for doc=%s",
+                len(chunk_rows), inserted_count, document_id,
+            )
+
+        # Verify chunks actually exist in DB
+        verify = await asyncio.to_thread(
+            lambda: supabase.table("document_chunks")
+            .select("id", count="exact")
+            .eq("document_id", document_id)
+            .execute()
+        )
+        persisted_count = verify.count if verify.count is not None else len(verify.data or [])
+        if persisted_count != len(chunk_rows):
+            logger.error(
+                "📄 [ingest] ❌ CHUNK VERIFY FAILED doc=%s expected=%d persisted=%d",
+                document_id, len(chunk_rows), persisted_count,
+            )
+        else:
+            logger.info(
+                "📄 [ingest] ✅ CHUNKS VERIFIED doc=%s count=%d",
+                document_id, persisted_count,
+            )
 
         # 7. Update document with classification + extracted data + AI title + usage
         extra = {
             "category": classification_result.category,
             "summary": classification_result.summary,
             "tags": classification_result.tags,
-            "language": classification_result.language,
-            "page_count": result.page_count,
-            "chunk_count": len(result.chunks),
             "embedding_model": embedding.model_name,
             "indexed_at": __import__("datetime").datetime.utcnow().isoformat(),
             "tokens_used": total_tokens,
             "estimated_cost": round(estimated_cost, 6),
+            "chunk_count": persisted_count,
         }
 
         # Rename document based on AI-generated title

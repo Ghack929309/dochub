@@ -37,5 +37,5 @@ class WorkerSettings:
         func(reindex_all_documents, name="reindex_all_documents", timeout=7200),
     ]
     redis_settings = get_redis_settings()
-    max_jobs = 3
+    max_jobs = 1  # serialize jobs — Tigris returns 403 on concurrent S3 ops
     job_timeout = 600  # 10 minutes per document

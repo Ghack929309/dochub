@@ -1,10 +1,15 @@
+import logging
 import tempfile
+import time
 from pathlib import Path
 
 import boto3
 from botocore.config import Config
+from botocore.exceptions import ClientError
 
 from backend.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 
 class StorageService:
@@ -47,15 +52,37 @@ class StorageService:
             ExpiresIn=expires_in,
         )
 
+    def _get_object_with_retry(
+        self, object_key: str, max_retries: int = 3
+    ) -> dict:
+        """Get an S3 object with retry + backoff for transient Tigris 403s."""
+        for attempt in range(max_retries):
+            try:
+                return self._client.get_object(
+                    Bucket=self._bucket, Key=object_key
+                )
+            except ClientError as e:
+                code = e.response["Error"].get("Code", "")
+                if code in ("403", "Forbidden") and attempt < max_retries - 1:
+                    wait = 2 ** attempt
+                    logger.warning(
+                        "Tigris 403 on get_object %s (attempt %d/%d), retrying in %ds",
+                        object_key, attempt + 1, max_retries, wait,
+                    )
+                    time.sleep(wait)
+                    continue
+                raise
+        raise RuntimeError(f"get_object failed after {max_retries} retries")
+
     def download_to_tempfile(self, object_key: str, suffix: str = "") -> Path:
         """Download an S3 object to a temporary file and return its path.
 
         Uses get_object directly instead of download_fileobj to avoid the
         HeadObject call that the S3 TransferManager makes (Tigris returns 403
-        for HeadObject).
+        for HeadObject).  Retries on transient 403 errors.
         """
         tmp = tempfile.NamedTemporaryFile(delete=False, suffix=suffix)
-        response = self._client.get_object(Bucket=self._bucket, Key=object_key)
+        response = self._get_object_with_retry(object_key)
         for chunk in response["Body"].iter_chunks():
             tmp.write(chunk)
         tmp.close()
@@ -65,10 +92,15 @@ class StorageService:
         self._client.delete_object(Bucket=self._bucket, Key=object_key)
 
     def move_object(self, old_key: str, new_key: str) -> None:
-        """Copy an object to a new key and delete the original."""
-        self._client.copy_object(
-            Bucket=self._bucket,
-            CopySource={"Bucket": self._bucket, "Key": old_key},
-            Key=new_key,
+        """Move an object by downloading and re-uploading.
+
+        Avoids copy_object which can trigger HeadObject (403 on Tigris).
+        Retries on transient 403 errors.
+        """
+        response = self._get_object_with_retry(old_key)
+        body = response["Body"].read()
+        content_type = response.get("ContentType", "application/octet-stream")
+        self._client.put_object(
+            Bucket=self._bucket, Key=new_key, Body=body, ContentType=content_type,
         )
         self._client.delete_object(Bucket=self._bucket, Key=old_key)

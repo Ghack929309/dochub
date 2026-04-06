@@ -64,6 +64,10 @@
     "/^node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" phase-plan-index \"08\" \\| python3 -m json\\.tool$/": {
       "approve": true,
       "matchCommandLine": true
+    },
+    "/^python -c \"import ast; ast\\.parse\\(open\\('backend/tasks/ingest\\.py'\\)\\.read\\(\\)\\); ast\\.parse\\(open\\('backend/services/storage_service\\.py'\\)\\.read\\(\\)\\); ast\\.parse\\(open\\('backend/worker\\.py'\\)\\.read\\(\\)\\); print\\('All files parse OK'\\)\"$/": {
+      "approve": true,
+      "matchCommandLine": true
     }
   }
 }
