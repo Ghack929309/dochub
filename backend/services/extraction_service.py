@@ -3,7 +3,7 @@ import os
 import threading
 from pathlib import Path, PurePosixPath
 
-from docling.document_converter import DocumentConverter, PdfFormatOption
+from docling.document_converter import DocumentConverter, PdfFormatOption, ImageFormatOption
 from docling.chunking import HybridChunker
 from docling.datamodel.pipeline_options import (
     AcceleratorOptions,
@@ -51,6 +51,9 @@ def _get_converter() -> DocumentConverter:
                 _converter_instance = DocumentConverter(
                     format_options={
                         InputFormat.PDF: PdfFormatOption(
+                            pipeline_options=pipeline_opts,
+                        ),
+                        InputFormat.IMAGE: ImageFormatOption(
                             pipeline_options=pipeline_opts,
                         ),
                     }
@@ -157,6 +160,17 @@ class ExtractionService:
                             "headings": [h for h in (chunk.meta.headings or [])],
                         },
                     }
+                )
+
+            # Fallback: if chunker returned nothing but markdown has content,
+            # create a single chunk so the document is still searchable.
+            if not chunks and markdown and markdown.strip():
+                chunks.append(
+                    {"chunk_index": 0, "text": markdown.strip(), "meta": {"headings": []}}
+                )
+                logger.warning(
+                    "Chunker returned 0 chunks; using full markdown as single chunk for %s",
+                    object_key,
                 )
 
             page_count = doc.num_pages() if hasattr(doc, "num_pages") else 0
