@@ -35,14 +35,78 @@ export interface Notification {
 }
 
 export const categories: Category[] = [
-  { id: "tax", name: "Tax", icon: "receipt", color: "#FBBF24", bgColor: "#FBBF2420", count: 24 },
-  { id: "banking", name: "Banking", icon: "landmark", color: "#34D399", bgColor: "#34D39920", count: 31 },
-  { id: "legal", name: "Legal", icon: "scale", color: "#F87171", bgColor: "#F8717120", count: 18 },
-  { id: "medical", name: "Medical", icon: "heart-pulse", color: "#60A5FA", bgColor: "#60A5FA20", count: 12 },
-  { id: "employment", name: "Employment", icon: "briefcase", color: "#A78BFA", bgColor: "#A78BFA20", count: 15 },
-  { id: "government", name: "Government", icon: "building-2", color: "#FB923C", bgColor: "#FB923C20", count: 9 },
-  { id: "receipts", name: "Receipts", icon: "shopping-bag", color: "#94A3B8", bgColor: "#94A3B820", count: 33 },
-  { id: "other", name: "Other", icon: "ellipsis", color: "#6366F1", bgColor: "#6366F120", count: 5 },
+  {
+    id: "financial",
+    name: "Financial",
+    icon: "wallet",
+    color: "#FBBF24",
+    bgColor: "#FBBF2420",
+    count: 24,
+  },
+  {
+    id: "legal",
+    name: "Legal",
+    icon: "scale",
+    color: "#F87171",
+    bgColor: "#F8717120",
+    count: 18,
+  },
+  {
+    id: "medical",
+    name: "Medical",
+    icon: "heart-pulse",
+    color: "#60A5FA",
+    bgColor: "#60A5FA20",
+    count: 12,
+  },
+  {
+    id: "technical",
+    name: "Technical",
+    icon: "cpu",
+    color: "#A78BFA",
+    bgColor: "#A78BFA20",
+    count: 15,
+  },
+  {
+    id: "educational",
+    name: "Educational",
+    icon: "book-open",
+    color: "#34D399",
+    bgColor: "#34D39920",
+    count: 31,
+  },
+  {
+    id: "personal",
+    name: "Personal",
+    icon: "user",
+    color: "#FB923C",
+    bgColor: "#FB923C20",
+    count: 9,
+  },
+  {
+    id: "business",
+    name: "Business",
+    icon: "briefcase",
+    color: "#818CF8",
+    bgColor: "#818CF820",
+    count: 33,
+  },
+  {
+    id: "government",
+    name: "Government",
+    icon: "building-2",
+    color: "#94A3B8",
+    bgColor: "#94A3B820",
+    count: 5,
+  },
+  {
+    id: "other",
+    name: "Other",
+    icon: "file-text",
+    color: "#6366F1",
+    bgColor: "#6366F120",
+    count: 5,
+  },
 ];
 
 export const documents: Document[] = [
@@ -56,7 +120,8 @@ export const documents: Document[] = [
     size: "245 KB",
     source: "Upload",
     fileType: "PDF",
-    summary: "W-2 Wage and Tax Statement for tax year 2024. Shows total wages of $85,400 with federal tax withheld of $14,200.",
+    summary:
+      "W-2 Wage and Tax Statement for tax year 2024. Shows total wages of $85,400 with federal tax withheld of $14,200.",
     tags: ["tax", "w2", "2024", "wages"],
     entities: [
       { type: "Organization", icon: "building-2", color: "#A78BFA" },
@@ -81,7 +146,8 @@ export const documents: Document[] = [
     size: "312 KB",
     source: "Gmail Import",
     fileType: "PDF",
-    summary: "Monthly bank statement for January 2024. Shows ending balance of $12,450.32 with 47 transactions.",
+    summary:
+      "Monthly bank statement for January 2024. Shows ending balance of $12,450.32 with 47 transactions.",
     tags: ["bank", "chase", "statement", "january"],
     entities: [
       { type: "Organization", icon: "building-2", color: "#A78BFA" },
@@ -106,7 +172,8 @@ export const documents: Document[] = [
     size: "1.2 MB",
     source: "Upload",
     fileType: "PDF",
-    summary: "Residential lease agreement for 123 Main St. 12-month term starting February 1, 2024 at $2,100/month.",
+    summary:
+      "Residential lease agreement for 123 Main St. 12-month term starting February 1, 2024 at $2,100/month.",
     tags: ["lease", "rental", "apartment", "contract"],
     entities: [
       { type: "Organization", icon: "building-2", color: "#A78BFA" },
@@ -131,7 +198,8 @@ export const documents: Document[] = [
     size: "89 KB",
     source: "Camera Scan",
     fileType: "Image",
-    summary: "Health insurance card from BlueCross BlueShield. Member ID: BCB-284719. Group: EMP-5500.",
+    summary:
+      "Health insurance card from BlueCross BlueShield. Member ID: BCB-284719. Group: EMP-5500.",
     tags: ["insurance", "health", "card", "medical"],
     entities: [
       { type: "Organization", icon: "building-2", color: "#A78BFA" },
@@ -155,7 +223,8 @@ export const documents: Document[] = [
     size: "156 KB",
     source: "Gmail Import",
     fileType: "PDF",
-    summary: "Employment offer letter from Acme Inc. Position: Senior Developer. Annual salary: $125,000 with benefits.",
+    summary:
+      "Employment offer letter from Acme Inc. Position: Senior Developer. Annual salary: $125,000 with benefits.",
     tags: ["employment", "offer", "acme", "job"],
     entities: [
       { type: "Organization", icon: "building-2", color: "#A78BFA" },
@@ -180,7 +249,8 @@ export const documents: Document[] = [
     size: "2.1 MB",
     source: "Camera Scan",
     fileType: "Image",
-    summary: "US Passport scan. Expiration date: June 15, 2029. Passport number: 5XX-XXX-XX3.",
+    summary:
+      "US Passport scan. Expiration date: June 15, 2029. Passport number: 5XX-XXX-XX3.",
     tags: ["passport", "id", "government", "travel"],
     entities: [
       { type: "Date", icon: "calendar", color: "#34D399" },

@@ -110,6 +110,24 @@ export async function deleteDocument(token: string, id: string): Promise<void> {
   if (!res.ok) throw new Error("Failed to delete document");
 }
 
+export interface BulkDeleteResponse {
+  deleted: number;
+  errors: string[];
+}
+
+export async function deleteDocuments(
+  token: string,
+  ids: string[],
+): Promise<BulkDeleteResponse> {
+  const res = await fetch(`${API_BASE}/documents/bulk-delete`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({ ids }),
+  });
+  if (!res.ok) throw new Error("Failed to delete documents");
+  return res.json();
+}
+
 export async function fetchDocumentUrl(
   token: string,
   id: string,

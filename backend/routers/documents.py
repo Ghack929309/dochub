@@ -1,6 +1,7 @@
 from datetime import date
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from backend.auth import get_current_user, get_supabase_client
@@ -82,6 +83,40 @@ async def delete_document(
     if doc.get("object_key"):
         StorageService().delete_object(doc["object_key"])
     svc.delete(document_id, user.id)
+
+
+class BulkDeleteRequest(BaseModel):
+    ids: list[str]
+
+
+@router.post("/bulk-delete")
+async def bulk_delete_documents(
+    body: BulkDeleteRequest,
+    user=Depends(get_current_user),
+    svc: DocumentService = Depends(_get_doc_service),
+):
+    if not body.ids:
+        raise HTTPException(status_code=422, detail="No document IDs provided")
+    if len(body.ids) > 100:
+        raise HTTPException(status_code=422, detail="Maximum 100 documents per request")
+
+    storage = StorageService()
+    deleted = 0
+    errors: list[str] = []
+
+    for doc_id in body.ids:
+        try:
+            doc = svc.get_by_id(doc_id, user.id)
+            if doc.get("object_key"):
+                storage.delete_object(doc["object_key"])
+            svc.delete(doc_id, user.id)
+            deleted += 1
+        except HTTPException:
+            errors.append(doc_id)
+        except Exception:
+            errors.append(doc_id)
+
+    return {"deleted": deleted, "errors": errors}
 
 
 @router.get("/{document_id}/url")

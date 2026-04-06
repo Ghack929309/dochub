@@ -13,17 +13,24 @@ const CATEGORY_STYLE: Record<
   string,
   { icon: string; color: string; bgColor: string }
 > = {
-  Tax: { icon: "receipt", color: "#FBBF24", bgColor: "#FBBF241A" },
-  Banking: { icon: "landmark", color: "#34D399", bgColor: "#34D3991A" },
+  Financial: { icon: "wallet", color: "#FBBF24", bgColor: "#FBBF241A" },
   Legal: { icon: "scale", color: "#F87171", bgColor: "#F871711A" },
   Medical: { icon: "heart-pulse", color: "#60A5FA", bgColor: "#60A5FA1A" },
-  Employment: { icon: "briefcase", color: "#A78BFA", bgColor: "#A78BFA1A" },
-  Government: { icon: "building-2", color: "#FB923C", bgColor: "#FB923C1A" },
-  Receipts: { icon: "shopping-bag", color: "#94A3B8", bgColor: "#94A3B81A" },
+  Technical: { icon: "cpu", color: "#A78BFA", bgColor: "#A78BFA1A" },
+  Educational: { icon: "book-open", color: "#34D399", bgColor: "#34D3991A" },
+  Personal: { icon: "user", color: "#FB923C", bgColor: "#FB923C1A" },
+  Business: { icon: "briefcase", color: "#818CF8", bgColor: "#818CF81A" },
+  Government: { icon: "building-2", color: "#94A3B8", bgColor: "#94A3B81A" },
   Other: { icon: "file-text", color: "#6366F1", bgColor: "#6366F11A" },
 };
 
-type SortKey = "date-desc" | "date-asc" | "title-asc" | "title-desc" | "size-desc" | "size-asc";
+type SortKey =
+  | "date-desc"
+  | "date-asc"
+  | "title-asc"
+  | "title-desc"
+  | "size-desc"
+  | "size-asc";
 
 const SORT_OPTIONS: { key: SortKey; label: string; icon: string }[] = [
   { key: "date-desc", label: "Newest First", icon: "arrow-down-wide-narrow" },
@@ -34,7 +41,37 @@ const SORT_OPTIONS: { key: SortKey; label: string; icon: string }[] = [
   { key: "size-asc", label: "Smallest First", icon: "hard-drive-upload" },
 ];
 
-const FILE_TYPES = ["PDF", "DOC", "DOCX", "Image", "XLS", "XLSX", "Other"];
+const FILE_TYPES = ["PDF", "DOCX", "XLSX", "Image", "TXT", "CSV"];
+
+const IMAGE_EXTENSIONS = ["PNG", "JPG", "JPEG", "HEIC"];
+
+function expandFileTypes(types: string[]): string[] {
+  return types.flatMap((t) => (t === "Image" ? IMAGE_EXTENSIONS : [t]));
+}
+
+function matchesFileType(docType: string, filterTypes: string[]): boolean {
+  return filterTypes.some((ft) =>
+    ft === "Image" ? IMAGE_EXTENSIONS.includes(docType) : ft === docType,
+  );
+}
+
+function sortKeyToApiParams(key: SortKey): {
+  sort_by: "date" | "title" | "size";
+  sort_order: "asc" | "desc";
+} {
+  const map: Record<
+    SortKey,
+    { sort_by: "date" | "title" | "size"; sort_order: "asc" | "desc" }
+  > = {
+    "date-desc": { sort_by: "date", sort_order: "desc" },
+    "date-asc": { sort_by: "date", sort_order: "asc" },
+    "title-asc": { sort_by: "title", sort_order: "asc" },
+    "title-desc": { sort_by: "title", sort_order: "desc" },
+    "size-desc": { sort_by: "size", sort_order: "desc" },
+    "size-asc": { sort_by: "size", sort_order: "asc" },
+  };
+  return map[key];
+}
 
 function getCatStyle(name: string) {
   return CATEGORY_STYLE[name] ?? CATEGORY_STYLE.Other;
@@ -66,10 +103,17 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) return { documents: [], hasMore: false, categoryName: params.name, totalCount: 0 };
+  if (!user)
+    return {
+      documents: [],
+      hasMore: false,
+      categoryName: params.name,
+      totalCount: 0,
+    };
 
   // Capitalize the category name for DB matching
-  const categoryName = params.name.charAt(0).toUpperCase() + params.name.slice(1);
+  const categoryName =
+    params.name.charAt(0).toUpperCase() + params.name.slice(1);
 
   const [docs, countResult] = await Promise.all([
     prisma.document.findMany({
@@ -113,7 +157,12 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
-  const { documents, hasMore: initialHasMore, categoryName, totalCount } = loaderData;
+  const {
+    documents,
+    hasMore: initialHasMore,
+    categoryName,
+    totalCount,
+  } = loaderData;
   const { accessToken } = useOutletContext<{ accessToken: string }>();
   const [allDocs, setAllDocs] = useState(documents);
   const [hasMore, setHasMore] = useState(initialHasMore);
@@ -129,7 +178,8 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
 
   const sentinelRef = useRef<HTMLDivElement>(null);
 
-  const displayName = categoryName.charAt(0).toUpperCase() + categoryName.slice(1);
+  const displayName =
+    categoryName.charAt(0).toUpperCase() + categoryName.slice(1);
   const style = getCatStyle(displayName);
 
   useEffect(() => {
@@ -137,14 +187,60 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
     setHasMore(initialHasMore);
   }, [documents, initialHasMore]);
 
+  const refetchWithFilters = useCallback(
+    async (sort: SortKey, fileTypes: string[]) => {
+      setLoadingMore(true);
+      try {
+        const { sort_by, sort_order } = sortKeyToApiParams(sort);
+        const apiDocs = await fetchDocuments(accessToken, {
+          limit: PAGE_SIZE,
+          offset: 0,
+          category: displayName,
+          sort_by,
+          sort_order,
+          ...(fileTypes.length > 0 && {
+            file_types: expandFileTypes(fileTypes),
+          }),
+        });
+        const normalized = apiDocs.map((d) => ({
+          id: d.id,
+          title: d.title,
+          category: d.category,
+          fileType: d.file_type,
+          fileSize: d.file_size,
+          source: d.source,
+          status: d.status as
+            | "PENDING_UPLOAD"
+            | "PROCESSING"
+            | "READY"
+            | "FAILED",
+          createdAt: d.created_at ?? new Date().toISOString(),
+        }));
+        setAllDocs(normalized);
+        setHasMore(apiDocs.length >= PAGE_SIZE);
+      } catch {
+        setHasMore(false);
+      } finally {
+        setLoadingMore(false);
+      }
+    },
+    [accessToken, displayName],
+  );
+
   const loadMore = useCallback(async () => {
     if (loadingMore || !hasMore) return;
     setLoadingMore(true);
     try {
+      const { sort_by, sort_order } = sortKeyToApiParams(appliedSort);
       const apiDocs = await fetchDocuments(accessToken, {
         limit: PAGE_SIZE,
         offset: allDocs.length,
         category: displayName,
+        sort_by,
+        sort_order,
+        ...(appliedFileTypes.length > 0 && {
+          file_types: expandFileTypes(appliedFileTypes),
+        }),
       });
       const normalized = apiDocs.map((d) => ({
         id: d.id,
@@ -167,7 +263,15 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
     } finally {
       setLoadingMore(false);
     }
-  }, [loadingMore, hasMore, allDocs.length, accessToken, displayName]);
+  }, [
+    loadingMore,
+    hasMore,
+    allDocs.length,
+    accessToken,
+    displayName,
+    appliedSort,
+    appliedFileTypes,
+  ]);
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -193,6 +297,7 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
     setAppliedSort(pendingSort);
     setAppliedFileTypes(pendingFileTypes);
     setFilterOpen(false);
+    refetchWithFilters(pendingSort, pendingFileTypes);
   }
 
   function resetFilters() {
@@ -203,6 +308,7 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
   function clearAllFilters() {
     setAppliedSort("date-desc");
     setAppliedFileTypes([]);
+    refetchWithFilters("date-desc", []);
   }
 
   function togglePendingFileType(ft: string) {
@@ -216,18 +322,29 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
     let docs = [...allDocs];
     // File type filter
     if (appliedFileTypes.length > 0) {
-      docs = docs.filter((d) => appliedFileTypes.includes(d.fileType));
+      docs = docs.filter((d) => matchesFileType(d.fileType, appliedFileTypes));
     }
     // Sort
     docs.sort((a, b) => {
       switch (appliedSort) {
-        case "date-desc": return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-        case "date-asc":  return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-        case "title-asc": return a.title.localeCompare(b.title);
-        case "title-desc": return b.title.localeCompare(a.title);
-        case "size-desc": return b.fileSize - a.fileSize;
-        case "size-asc":  return a.fileSize - b.fileSize;
-        default: return 0;
+        case "date-desc":
+          return (
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+        case "date-asc":
+          return (
+            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+          );
+        case "title-asc":
+          return a.title.localeCompare(b.title);
+        case "title-desc":
+          return b.title.localeCompare(a.title);
+        case "size-desc":
+          return b.fileSize - a.fileSize;
+        case "size-asc":
+          return a.fileSize - b.fileSize;
+        default:
+          return 0;
       }
     });
     return docs;
@@ -236,7 +353,8 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
   const activeFilterCount =
     (appliedSort !== "date-desc" ? 1 : 0) + appliedFileTypes.length;
 
-  const activeSortLabel = SORT_OPTIONS.find((o) => o.key === appliedSort)?.label ?? "Sort";
+  const activeSortLabel =
+    SORT_OPTIONS.find((o) => o.key === appliedSort)?.label ?? "Sort";
 
   return (
     <div className="flex flex-col h-screen bg-bg overflow-hidden">
@@ -292,7 +410,9 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
           <button
             onClick={() => setViewMode("list")}
             className="w-9 h-9 rounded-lg flex items-center justify-center"
-            style={{ backgroundColor: viewMode === "list" ? "#1A1A24" : "transparent" }}
+            style={{
+              backgroundColor: viewMode === "list" ? "#1A1A24" : "transparent",
+            }}
             aria-label="List view"
             aria-pressed={viewMode === "list"}
           >
@@ -305,7 +425,9 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
           <button
             onClick={() => setViewMode("grid")}
             className="w-9 h-9 rounded-lg flex items-center justify-center"
-            style={{ backgroundColor: viewMode === "grid" ? "#1A1A24" : "transparent" }}
+            style={{
+              backgroundColor: viewMode === "grid" ? "#1A1A24" : "transparent",
+            }}
             aria-label="Grid view"
             aria-pressed={viewMode === "grid"}
           >
@@ -440,7 +562,11 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
       </div>
 
       {/* Filter / Sort Bottom Sheet */}
-      <BottomSheet open={filterOpen} onClose={() => setFilterOpen(false)} title="Sort & Filter">
+      <BottomSheet
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        title="Sort & Filter"
+      >
         {/* Sort Section */}
         <div className="mb-5">
           <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-3">
@@ -464,7 +590,9 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
                 />
                 <span
                   className={`text-[13px] font-medium ${
-                    pendingSort === opt.key ? "text-accent" : "text-text-secondary"
+                    pendingSort === opt.key
+                      ? "text-accent"
+                      : "text-text-secondary"
                   }`}
                 >
                   {opt.label}

@@ -77,13 +77,14 @@ const CATEGORY_STYLE: Record<
   string,
   { icon: string; color: string; bgColor: string }
 > = {
-  Tax: { icon: "receipt", color: "#FBBF24", bgColor: "#FBBF2420" },
-  Banking: { icon: "landmark", color: "#34D399", bgColor: "#34D39920" },
+  Financial: { icon: "wallet", color: "#FBBF24", bgColor: "#FBBF2420" },
   Legal: { icon: "scale", color: "#F87171", bgColor: "#F8717120" },
   Medical: { icon: "heart-pulse", color: "#60A5FA", bgColor: "#60A5FA20" },
-  Employment: { icon: "briefcase", color: "#A78BFA", bgColor: "#A78BFA20" },
-  Government: { icon: "building-2", color: "#FB923C", bgColor: "#FB923C20" },
-  Receipts: { icon: "shopping-bag", color: "#94A3B8", bgColor: "#94A3B820" },
+  Technical: { icon: "cpu", color: "#A78BFA", bgColor: "#A78BFA20" },
+  Educational: { icon: "book-open", color: "#34D399", bgColor: "#34D39920" },
+  Personal: { icon: "user", color: "#FB923C", bgColor: "#FB923C20" },
+  Business: { icon: "briefcase", color: "#818CF8", bgColor: "#818CF820" },
+  Government: { icon: "building-2", color: "#94A3B8", bgColor: "#94A3B820" },
   Other: { icon: "file-text", color: "#6366F1", bgColor: "#6366F120" },
 };
 
@@ -193,7 +194,10 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
                 <Icon name="file-text" size={28} color="#94A3B8" />
                 <p className="text-sm text-text-secondary">
                   No documents yet.{" "}
-                  <button onClick={openUpload} className="text-accent font-medium underline-offset-2 hover:underline">
+                  <button
+                    onClick={openUpload}
+                    className="text-accent font-medium underline-offset-2 hover:underline"
+                  >
                     Upload your first
                   </button>
                 </p>

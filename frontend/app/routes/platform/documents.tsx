@@ -4,7 +4,7 @@ import { Icon } from "~/components/Icon";
 import { BottomSheet } from "~/components/BottomSheet";
 import { prisma } from "~/services/db.server";
 import { createSupabaseClient } from "~/services/supabase.server";
-import { fetchDocuments } from "~/services/api";
+import { fetchDocuments, deleteDocuments } from "~/services/api";
 import type { ApiDocument } from "~/services/api";
 import type { Route } from "./+types/documents";
 
@@ -12,13 +12,14 @@ const PAGE_SIZE = 20;
 
 const CATEGORIES = [
   "All",
-  "Tax",
-  "Banking",
+  "Financial",
   "Legal",
   "Medical",
-  "Employment",
+  "Technical",
+  "Educational",
+  "Personal",
+  "Business",
   "Government",
-  "Receipts",
   "Other",
 ];
 
@@ -39,7 +40,19 @@ const SORT_OPTIONS: { key: SortKey; label: string; icon: string }[] = [
   { key: "size-asc", label: "Smallest First", icon: "hard-drive-upload" },
 ];
 
-const FILE_TYPES = ["PDF", "DOC", "DOCX", "Image", "XLS", "XLSX", "Other"];
+const FILE_TYPES = ["PDF", "DOCX", "XLSX", "Image", "TXT", "CSV"];
+
+const IMAGE_EXTENSIONS = ["PNG", "JPG", "JPEG", "HEIC"];
+
+function expandFileTypes(types: string[]): string[] {
+  return types.flatMap((t) => (t === "Image" ? IMAGE_EXTENSIONS : [t]));
+}
+
+function matchesFileType(docType: string, filterTypes: string[]): boolean {
+  return filterTypes.some((ft) =>
+    ft === "Image" ? IMAGE_EXTENSIONS.includes(docType) : ft === docType,
+  );
+}
 
 const MS_PER_DAY = 86400000;
 
@@ -95,13 +108,14 @@ function formatDate(date: Date): string {
 }
 
 const CATEGORY_MAP: Record<string, { icon: string; color: string }> = {
-  Tax: { icon: "receipt", color: "#FBBF24" },
-  Banking: { icon: "landmark", color: "#34D399" },
+  Financial: { icon: "wallet", color: "#FBBF24" },
   Legal: { icon: "scale", color: "#F87171" },
   Medical: { icon: "heart-pulse", color: "#60A5FA" },
-  Employment: { icon: "briefcase", color: "#A78BFA" },
-  Government: { icon: "building-2", color: "#FB923C" },
-  Receipts: { icon: "shopping-bag", color: "#94A3B8" },
+  Technical: { icon: "cpu", color: "#A78BFA" },
+  Educational: { icon: "book-open", color: "#34D399" },
+  Personal: { icon: "user", color: "#FB923C" },
+  Business: { icon: "briefcase", color: "#818CF8" },
+  Government: { icon: "building-2", color: "#94A3B8" },
   Other: { icon: "file-text", color: "#6366F1" },
 };
 
@@ -180,6 +194,12 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
   const [pendingDateFrom, setPendingDateFrom] = useState("");
   const [pendingDateTo, setPendingDateTo] = useState("");
 
+  // Selection mode
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
   // Notify layout when filter sheet opens/closes so FAB can hide
   useEffect(() => {
     setChildSheetOpen(filterOpen);
@@ -218,7 +238,9 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
           ...(cat !== "All" && { category: cat }),
           sort_by,
           sort_order,
-          ...(fileTypes.length > 0 && { file_types: fileTypes }),
+          ...(fileTypes.length > 0 && {
+            file_types: expandFileTypes(fileTypes),
+          }),
           ...(dateFrom && { date_from: dateFrom }),
           ...(dateTo && { date_to: dateTo }),
         });
@@ -244,7 +266,9 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
         ...(activeCategory !== "All" && { category: activeCategory }),
         sort_by,
         sort_order,
-        ...(appliedFileTypes.length > 0 && { file_types: appliedFileTypes }),
+        ...(appliedFileTypes.length > 0 && {
+          file_types: expandFileTypes(appliedFileTypes),
+        }),
         ...(appliedDateFrom && { date_from: appliedDateFrom }),
         ...(appliedDateTo && { date_to: appliedDateTo }),
       });
@@ -313,13 +337,56 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
 
   function handleCategoryChange(cat: string) {
     setActiveCategory(cat);
-    refetchWithFilters(cat, appliedSort, appliedFileTypes, appliedDateFrom, appliedDateTo);
+    refetchWithFilters(
+      cat,
+      appliedSort,
+      appliedFileTypes,
+      appliedDateFrom,
+      appliedDateTo,
+    );
   }
 
   function togglePendingFileType(ft: string) {
     setPendingFileTypes((prev) =>
       prev.includes(ft) ? prev.filter((x) => x !== ft) : [...prev, ft],
     );
+  }
+
+  // ── Selection helpers ─────────────────────────────────────────────────
+  function enterSelectionMode() {
+    setSelectionMode(true);
+    setSelectedIds(new Set());
+  }
+
+  function exitSelectionMode() {
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+    setConfirmDelete(false);
+  }
+
+  function toggleSelection(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function handleBulkDelete() {
+    if (!accessToken || selectedIds.size === 0) return;
+    setIsDeleting(true);
+    try {
+      await deleteDocuments(accessToken, Array.from(selectedIds));
+      // Remove deleted docs from local state
+      setAllDocs((prev) => prev.filter((d) => !selectedIds.has(d.id)));
+      exitSelectionMode();
+    } catch {
+      // keep selection mode so user can retry
+    } finally {
+      setIsDeleting(false);
+      setConfirmDelete(false);
+    }
   }
 
   // Derive displayed docs by applying all filters
@@ -333,7 +400,7 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
 
     // File type filter
     if (appliedFileTypes.length > 0) {
-      docs = docs.filter((d) => appliedFileTypes.includes(d.fileType));
+      docs = docs.filter((d) => matchesFileType(d.fileType, appliedFileTypes));
     }
 
     // Date range filter (upload date)
@@ -349,13 +416,24 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
     // Sort
     docs.sort((a, b) => {
       switch (appliedSort) {
-        case "date-desc": return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-        case "date-asc":  return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-        case "title-asc": return a.title.localeCompare(b.title);
-        case "title-desc": return b.title.localeCompare(a.title);
-        case "size-desc": return b.fileSize - a.fileSize;
-        case "size-asc":  return a.fileSize - b.fileSize;
-        default: return 0;
+        case "date-desc":
+          return (
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+        case "date-asc":
+          return (
+            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+          );
+        case "title-asc":
+          return a.title.localeCompare(b.title);
+        case "title-desc":
+          return b.title.localeCompare(a.title);
+        case "size-desc":
+          return b.fileSize - a.fileSize;
+        case "size-asc":
+          return a.fileSize - b.fileSize;
+        default:
+          return 0;
       }
     });
     return docs;
@@ -377,27 +455,85 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
     <div className="min-h-screen bg-bg">
       {/* Header */}
       <div className="flex items-center justify-between h-[52px] px-6">
-        <span className="text-[22px] font-bold text-text-primary">
-          Documents
-        </span>
-        <div className="flex items-center gap-3">
-          {/* Advanced filter button */}
-          <button
-            onClick={openFilter}
-            className="relative w-9 h-9 flex items-center justify-center rounded-xl bg-surface"
-            aria-label="Filter and sort"
-          >
-            <Icon name="sliders-horizontal" size={20} color={advancedFilterCount > 0 ? "#6366F1" : "#94A3B8"} />
-            {advancedFilterCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-accent flex items-center justify-center text-[10px] font-bold text-white leading-none">
-                {advancedFilterCount}
+        {selectionMode ? (
+          <>
+            <button
+              onClick={exitSelectionMode}
+              className="flex items-center gap-2"
+            >
+              <Icon name="x" size={20} color="#94A3B8" />
+              <span className="text-[16px] font-semibold text-text-primary">
+                {selectedIds.size} selected
               </span>
-            )}
-          </button>
-          <button onClick={openUpload} aria-label="Upload document">
-            <Icon name="plus" size={22} color="#6366F1" />
-          </button>
-        </div>
+            </button>
+            <div className="flex items-center gap-3">
+              {/* Select all / deselect all */}
+              <button
+                onClick={() => {
+                  if (selectedIds.size === displayedDocs.length) {
+                    setSelectedIds(new Set());
+                  } else {
+                    setSelectedIds(new Set(displayedDocs.map((d) => d.id)));
+                  }
+                }}
+                className="px-3 py-1.5 rounded-lg text-[13px] font-medium text-accent"
+              >
+                {selectedIds.size === displayedDocs.length
+                  ? "Deselect All"
+                  : "Select All"}
+              </button>
+              {/* Delete button */}
+              <button
+                onClick={() => setConfirmDelete(true)}
+                disabled={selectedIds.size === 0 || isDeleting}
+                className="w-9 h-9 flex items-center justify-center rounded-xl bg-red-500/10 disabled:opacity-40"
+                aria-label="Delete selected"
+              >
+                <Icon
+                  name="trash-2"
+                  size={18}
+                  color={selectedIds.size > 0 ? "#EF4444" : "#94A3B8"}
+                />
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <span className="text-[22px] font-bold text-text-primary">
+              Documents
+            </span>
+            <div className="flex items-center gap-3">
+              {/* Select mode toggle */}
+              <button
+                onClick={enterSelectionMode}
+                className="w-9 h-9 flex items-center justify-center rounded-xl bg-surface"
+                aria-label="Select documents"
+              >
+                <Icon name="check-square" size={20} color="#94A3B8" />
+              </button>
+              {/* Advanced filter button */}
+              <button
+                onClick={openFilter}
+                className="relative w-9 h-9 flex items-center justify-center rounded-xl bg-surface"
+                aria-label="Filter and sort"
+              >
+                <Icon
+                  name="sliders-horizontal"
+                  size={20}
+                  color={advancedFilterCount > 0 ? "#6366F1" : "#94A3B8"}
+                />
+                {advancedFilterCount > 0 && (
+                  <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-accent flex items-center justify-center text-[10px] font-bold text-white leading-none">
+                    {advancedFilterCount}
+                  </span>
+                )}
+              </button>
+              <button onClick={openUpload} aria-label="Upload document">
+                <Icon name="plus" size={22} color="#6366F1" />
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Sort + count Row */}
@@ -445,9 +581,17 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
             >
               {ft}
               <button
-                onClick={() =>
-                  setAppliedFileTypes((prev) => prev.filter((x) => x !== ft))
-                }
+                onClick={() => {
+                  const next = appliedFileTypes.filter((x) => x !== ft);
+                  setAppliedFileTypes(next);
+                  refetchWithFilters(
+                    activeCategory,
+                    appliedSort,
+                    next,
+                    appliedDateFrom,
+                    appliedDateTo,
+                  );
+                }}
                 aria-label={`Remove ${ft} filter`}
               >
                 <Icon name="x" size={12} color="#6366F1" />
@@ -458,7 +602,16 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
             <span className="flex items-center gap-1.5 px-3 py-1 bg-accent/10 rounded-full text-[12px] font-medium text-accent border border-accent/30">
               From {appliedDateFrom}
               <button
-                onClick={() => setAppliedDateFrom("")}
+                onClick={() => {
+                  setAppliedDateFrom("");
+                  refetchWithFilters(
+                    activeCategory,
+                    appliedSort,
+                    appliedFileTypes,
+                    "",
+                    appliedDateTo,
+                  );
+                }}
                 aria-label="Remove date from filter"
               >
                 <Icon name="x" size={12} color="#6366F1" />
@@ -469,7 +622,16 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
             <span className="flex items-center gap-1.5 px-3 py-1 bg-accent/10 rounded-full text-[12px] font-medium text-accent border border-accent/30">
               To {appliedDateTo}
               <button
-                onClick={() => setAppliedDateTo("")}
+                onClick={() => {
+                  setAppliedDateTo("");
+                  refetchWithFilters(
+                    activeCategory,
+                    appliedSort,
+                    appliedFileTypes,
+                    appliedDateFrom,
+                    "",
+                  );
+                }}
                 aria-label="Remove date to filter"
               >
                 <Icon name="x" size={12} color="#6366F1" />
@@ -521,12 +683,23 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
         ) : (
           displayedDocs.map((doc) => {
             const catStyle = getCategoryStyle(doc.category);
-            return (
-              <Link
-                key={doc.id}
-                to={`/documents/${doc.id}`}
-                className="flex items-center gap-3 bg-surface rounded-2xl px-3.5 py-3 h-[72px]"
-              >
+            const isSelected = selectedIds.has(doc.id);
+
+            const rowContent = (
+              <>
+                {selectionMode && (
+                  <div
+                    className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors ${
+                      isSelected
+                        ? "bg-accent border-accent"
+                        : "border-border bg-transparent"
+                    }`}
+                  >
+                    {isSelected && (
+                      <Icon name="check" size={14} color="#FFFFFF" />
+                    )}
+                  </div>
+                )}
                 <div className="flex items-center justify-center w-10 h-12 rounded-lg bg-surface-2">
                   <Icon name={catStyle.icon} size={20} color={catStyle.color} />
                 </div>
@@ -554,7 +727,31 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
                     Processing
                   </span>
                 )}
-                <Icon name="chevron-right" size={18} color="#94A3B8" />
+                {!selectionMode && (
+                  <Icon name="chevron-right" size={18} color="#94A3B8" />
+                )}
+              </>
+            );
+
+            if (selectionMode) {
+              return (
+                <button
+                  key={doc.id}
+                  onClick={() => toggleSelection(doc.id)}
+                  className="flex items-center gap-3 bg-surface rounded-2xl px-3.5 py-3 h-[72px] w-full text-left"
+                >
+                  {rowContent}
+                </button>
+              );
+            }
+
+            return (
+              <Link
+                key={doc.id}
+                to={`/documents/${doc.id}`}
+                className="flex items-center gap-3 bg-surface rounded-2xl px-3.5 py-3 h-[72px]"
+              >
+                {rowContent}
               </Link>
             );
           })
@@ -569,7 +766,11 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
       </div>
 
       {/* Advanced Filter Bottom Sheet */}
-      <BottomSheet open={filterOpen} onClose={() => setFilterOpen(false)} title="Filter & Sort">
+      <BottomSheet
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        title="Filter & Sort"
+      >
         {/* Sort Section */}
         <div className="mb-5">
           <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-3">
@@ -672,6 +873,42 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
           >
             Apply
           </button>
+        </div>
+      </BottomSheet>
+
+      {/* Delete Confirmation Bottom Sheet */}
+      <BottomSheet
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        title="Delete Documents"
+      >
+        <div className="flex flex-col items-center gap-4 pt-2 pb-24">
+          <div className="w-14 h-14 rounded-full bg-red-500/10 flex items-center justify-center">
+            <Icon name="trash-2" size={28} color="#EF4444" />
+          </div>
+          <p className="text-sm text-text-secondary text-center">
+            Are you sure you want to delete{" "}
+            <span className="font-semibold text-text-primary">
+              {selectedIds.size}
+            </span>{" "}
+            document{selectedIds.size !== 1 ? "s" : ""}? This action cannot be
+            undone.
+          </p>
+          <div className="flex gap-3 w-full mt-2">
+            <button
+              onClick={() => setConfirmDelete(false)}
+              className="flex-1 py-3 rounded-xl border border-border text-[14px] font-semibold text-text-secondary"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleBulkDelete}
+              disabled={isDeleting}
+              className="flex-1 py-3 rounded-xl bg-red-500 text-[14px] font-semibold text-white disabled:opacity-50"
+            >
+              {isDeleting ? "Deleting…" : "Delete"}
+            </button>
+          </div>
         </div>
       </BottomSheet>
     </div>
