@@ -1,6 +1,5 @@
 import { Link, useOutletContext } from "react-router";
 import { Icon } from "~/components/Icon";
-import { TabBar } from "~/components/TabBar";
 import type { User } from "@supabase/supabase-js";
 
 export function meta() {
@@ -300,8 +299,6 @@ export default function Settings() {
           </button>
         </div>
       </div>
-
-      <TabBar />
     </div>
   );
 }

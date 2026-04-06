@@ -1,9 +1,7 @@
 import { Link, redirect, useOutletContext } from "react-router";
 import { Icon } from "~/components/Icon";
-import { TabBar } from "~/components/TabBar";
 import { DocumentCard } from "~/components/DocumentCard";
 import { CategoryCard } from "~/components/CategoryCard";
-import { FAB } from "~/components/FAB";
 import { prisma } from "~/services/db.server";
 import { createSupabaseClient } from "~/services/supabase.server";
 import type { Route } from "./+types/dashboard";
@@ -96,6 +94,7 @@ function getCatStyle(name: string) {
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
   const { recentDocs, categoryCounts, totalDocs, totalSources, userName } =
     loaderData;
+  const { openUpload } = useOutletContext<{ openUpload: () => void }>();
 
   const greeting = (() => {
     const h = new Date().getHours();
@@ -194,9 +193,9 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
                 <Icon name="file-text" size={28} color="#94A3B8" />
                 <p className="text-sm text-text-secondary">
                   No documents yet.{" "}
-                  <Link to="/upload" className="text-accent font-medium">
+                  <button onClick={openUpload} className="text-accent font-medium underline-offset-2 hover:underline">
                     Upload your first
-                  </Link>
+                  </button>
                 </p>
               </div>
             ) : (
@@ -259,9 +258,6 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
           )}
         </div>
       </div>
-
-      <FAB />
-      <TabBar />
     </div>
   );
 }

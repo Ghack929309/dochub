@@ -2,7 +2,11 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { Icon } from "./Icon";
 
-export function FAB() {
+interface FABProps {
+  onUpload?: () => void;
+}
+
+export function FAB({ onUpload }: FABProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -17,9 +21,11 @@ export function FAB() {
 
       {/* Menu Items */}
       <div className="fixed bottom-50 right-6 z-50 flex flex-col gap-3 items-end">
-        <Link
-          to="/upload"
-          onClick={() => setOpen(false)}
+        <button
+          onClick={() => {
+            setOpen(false);
+            onUpload?.();
+          }}
           className={`flex items-center gap-2.5 bg-surface border border-border rounded-full pl-4 pr-3 py-2.5 shadow-lg transition-all duration-200 ${
             open
               ? "opacity-100 translate-y-0"
@@ -30,7 +36,7 @@ export function FAB() {
           <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center">
             <Icon name="upload" size={16} color="#FFFFFF" />
           </div>
-        </Link>
+        </button>
 
         <Link
           to="/scan"
