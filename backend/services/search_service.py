@@ -23,18 +23,12 @@ def _clean_dsn(dsn: str) -> str:
     return urlunparse(parsed._replace(query=clean_query))
 
 SEARCH_SQL = """
-    WITH semantic AS (
+    WITH sem_chunks AS (
+        -- Fast HNSW index scan: retrieve nearest chunks
         SELECT
             c.document_id,
             c.content                                       AS chunk_content,
-            c.embedding <=> %(query_embedding)s::vector     AS distance,
-            ROW_NUMBER() OVER (
-                PARTITION BY c.document_id
-                ORDER BY c.embedding <=> %(query_embedding)s::vector ASC
-            ) AS chunk_rank,
-            ROW_NUMBER() OVER (
-                ORDER BY c.embedding <=> %(query_embedding)s::vector ASC
-            ) AS sem_rank
+            c.embedding <=> %(query_embedding)s::vector     AS distance
         FROM document_chunks c
         JOIN documents d ON d.id = c.document_id
         WHERE d.user_id  = %(user_id)s
@@ -44,80 +38,47 @@ SEARCH_SQL = """
         ORDER BY c.embedding <=> %(query_embedding)s::vector ASC
         LIMIT %(scan_limit)s
     ),
+    semantic AS (
+        -- Best chunk per document
+        SELECT DISTINCT ON (document_id)
+            document_id, chunk_content, distance
+        FROM sem_chunks
+        ORDER BY document_id, distance
+    ),
+    sem_ranked AS (
+        -- Global semantic rank across deduplicated documents
+        SELECT *, ROW_NUMBER() OVER (ORDER BY distance) AS sem_rank
+        FROM semantic
+    ),
     keyword AS (
+        -- Keyword signal from pre-computed search_vector (stored tsvector + GIN)
         SELECT
-            c.document_id,
-            c.content                                       AS chunk_content,
-            ts_rank_cd(
-                to_tsvector('english', c.content),
-                websearch_to_tsquery('english', %(query_text)s)
-            )                                               AS kw_score,
+            d.id AS document_id,
             ROW_NUMBER() OVER (
-                PARTITION BY c.document_id
-                ORDER BY ts_rank_cd(
-                    to_tsvector('english', c.content),
-                    websearch_to_tsquery('english', %(query_text)s)
-                ) DESC
-            ) AS chunk_rank,
-            ROW_NUMBER() OVER (
-                ORDER BY ts_rank_cd(
-                    to_tsvector('english', c.content),
-                    websearch_to_tsquery('english', %(query_text)s)
-                ) DESC
+                ORDER BY ts_rank_cd(d.search_vector,
+                    websearch_to_tsquery('english', %(query_text)s)) DESC
             ) AS kw_rank
-        FROM document_chunks c
-        JOIN documents d ON d.id = c.document_id
+        FROM documents d
         WHERE d.user_id  = %(user_id)s
           AND d.status    = 'READY'
+          AND d.search_vector @@ websearch_to_tsquery('english', %(query_text)s)
           AND (%(category)s IS NULL OR d.category = %(category)s)
-          AND to_tsvector('english', c.content) @@
-              websearch_to_tsquery('english', %(query_text)s)
-        ORDER BY kw_score DESC
-        LIMIT %(scan_limit)s
-    ),
-    sem_best AS (
-        SELECT * FROM semantic WHERE chunk_rank = 1
-    ),
-    kw_best AS (
-        SELECT * FROM keyword WHERE chunk_rank = 1
-    ),
-    combined AS (
-        SELECT
-            COALESCE(s.document_id, k.document_id) AS document_id,
-            COALESCE(s.chunk_content, k.chunk_content) AS chunk_content,
-            s.distance,
-            -- RRF fusion: semantic + keyword + document metadata
-            COALESCE(1.0  / (50 + s.sem_rank), 0.0)   AS rrf_sem,
-            COALESCE(0.75 / (50 + k.kw_rank),  0.0)   AS rrf_kw
-        FROM sem_best s
-        FULL OUTER JOIN kw_best k ON s.document_id = k.document_id
     )
     SELECT
-        c.document_id,
+        s.document_id,
         d.title,
         d.filename,
         d.category,
         d.summary,
         d.tags,
         d.created_at,
-        c.chunk_content,
-        -- Final RRF score with document metadata boost
-        c.rrf_sem + c.rrf_kw
-          + COALESCE(
-              0.5 / (50 + ROW_NUMBER() OVER (
-                  ORDER BY ts_rank_cd(d.search_vector,
-                      websearch_to_tsquery('english', %(query_text)s)) DESC
-              )),
-              0.0
-            ) * CASE
-                WHEN d.search_vector @@ websearch_to_tsquery('english', %(query_text)s)
-                THEN 1 ELSE 0
-              END                                       AS rrf_score,
-        CASE WHEN c.distance IS NOT NULL
-             THEN 1.0 - c.distance
-             ELSE 0.0 END                               AS similarity
-    FROM combined c
-    JOIN documents d ON d.id = c.document_id
+        s.chunk_content,
+        (1.0 / (50 + s.sem_rank)
+         + COALESCE(0.75 / (50 + k.kw_rank), 0.0))     AS rrf_score,
+        1.0 - s.distance                                 AS similarity
+    FROM sem_ranked s
+    LEFT JOIN keyword k ON s.document_id = k.document_id
+    JOIN documents d    ON d.id = s.document_id
     ORDER BY rrf_score DESC
     LIMIT %(match_count)s;
 """
@@ -174,15 +135,10 @@ class SearchService:
         pool = _get_pool()
         conn = pool.getconn()
         try:
-            conn.autocommit = False
             with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
-                # Tune HNSW for better recall (SET LOCAL scoped to this txn)
-                cur.execute("SET LOCAL hnsw.ef_search = 100;")
                 cur.execute(SEARCH_SQL, params)
                 rows = cur.fetchall()
-            conn.commit()
         finally:
-            conn.autocommit = True
             pool.putconn(conn)
 
         logger.info("Search returned %d rows", len(rows))
