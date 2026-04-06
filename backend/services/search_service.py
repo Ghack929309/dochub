@@ -12,6 +12,10 @@ from backend.services.embedding_service import EmbeddingService
 
 logger = logging.getLogger(__name__)
 
+# Minimum cosine similarity threshold — results below this are filtered out
+# unless they have a keyword match (keeps keyword-only hits visible).
+MIN_SIMILARITY = 0.3
+
 
 def _clean_dsn(dsn: str) -> str:
     """Strip Supabase-specific query params (e.g. pgbouncer) that psycopg2
@@ -34,6 +38,7 @@ SEARCH_SQL = """
         WHERE d.user_id  = %(user_id)s
           AND d.status    = 'READY'
           AND c.embedding IS NOT NULL
+          AND c.embedding_model = %(embedding_model)s
           AND (%(category)s IS NULL OR d.category = %(category)s)
         ORDER BY c.embedding <=> %(query_embedding)s::vector ASC
         LIMIT %(scan_limit)s
@@ -65,20 +70,25 @@ SEARCH_SQL = """
           AND (%(category)s IS NULL OR d.category = %(category)s)
     )
     SELECT
-        s.document_id,
+        COALESCE(s.document_id, k.document_id) AS document_id,
         d.title,
         d.filename,
         d.category,
         d.summary,
         d.tags,
         d.created_at,
-        s.chunk_content,
-        (1.0 / (50 + s.sem_rank)
-         + COALESCE(0.75 / (50 + k.kw_rank), 0.0))     AS rrf_score,
-        1.0 - s.distance                                 AS similarity
+        COALESCE(s.chunk_content,
+            (SELECT content FROM document_chunks
+             WHERE document_id = COALESCE(s.document_id, k.document_id)
+             LIMIT 1)) AS chunk_content,
+        (1.0 / (%(rrf_k)s + COALESCE(s.sem_rank, 999))
+         + 1.0 / (%(rrf_k)s + COALESCE(k.kw_rank, 999))) AS rrf_score,
+        COALESCE(1.0 - s.distance, 0.0)                    AS similarity
     FROM sem_ranked s
-    LEFT JOIN keyword k ON s.document_id = k.document_id
-    JOIN documents d    ON d.id = s.document_id
+    FULL OUTER JOIN keyword k ON s.document_id = k.document_id
+    JOIN documents d ON d.id = COALESCE(s.document_id, k.document_id)
+    WHERE COALESCE(1.0 - s.distance, 0.0) >= %(min_similarity)s
+       OR k.document_id IS NOT NULL
     ORDER BY rrf_score DESC
     LIMIT %(match_count)s;
 """
@@ -123,6 +133,7 @@ class SearchService:
         # Scan more chunks than final limit so dedup still yields enough docs
         scan_limit = limit * 5
 
+        settings = get_settings()
         params = {
             "query_embedding": str(query_vector),
             "query_text": query,
@@ -130,14 +141,21 @@ class SearchService:
             "scan_limit": scan_limit,
             "match_count": limit,
             "category": category,
+            "rrf_k": 50,
+            "min_similarity": MIN_SIMILARITY,
+            "embedding_model": settings.openai_embedding_model,
         }
 
         pool = _get_pool()
         conn = pool.getconn()
         try:
             with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+                # HNSW tuning for better recall on filtered queries
+                cur.execute("SET LOCAL hnsw.ef_search = 100;")
+                cur.execute("SET LOCAL hnsw.iterative_scan = on;")
                 cur.execute(SEARCH_SQL, params)
                 rows = cur.fetchall()
+            conn.commit()
         finally:
             pool.putconn(conn)
 
@@ -161,7 +179,7 @@ class SearchService:
                 created_at=(
                     row["created_at"].isoformat() if row.get("created_at") else None
                 ),
-                snippet=row.get("chunk_content", "")[:300],
+                snippet=(row.get("chunk_content") or "")[:300],
                 score=round(float(row.get("rrf_score", 0)), 4),
             )
             for row in rows
