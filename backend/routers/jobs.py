@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from backend.auth import get_current_user, get_supabase_client
+from backend.config import get_settings
 from backend.services.job_service import JobService
 from backend.services.document_service import DocumentService
 
@@ -43,8 +44,24 @@ async def get_job_history(
 
 
 @router.post("/reindex")
-async def trigger_reindex(user=Depends(get_current_user)):
-    """Trigger re-indexing of all documents with current embedding model."""
+async def trigger_reindex(request: Request):
+    """Trigger re-indexing of all documents with current embedding model.
+
+    Accepts either a valid user JWT or the SUPABASE_SECRET_KEY as Bearer token.
+    """
+    auth_header = request.headers.get("authorization", "")
+    if not auth_header.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing authorization header")
+
+    token = auth_header.split(" ", 1)[1]
+    settings = get_settings()
+
+    # Allow service-key auth for admin/CLI callers
+    if token != settings.supabase_secret_key:
+        # Fall back to normal user auth
+        from backend.auth import get_current_user as _auth
+        await _auth(request)
+
     from arq import create_pool
 
     from backend.worker import get_redis_settings
