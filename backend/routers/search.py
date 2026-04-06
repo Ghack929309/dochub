@@ -1,4 +1,5 @@
 import logging
+from functools import lru_cache
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -12,6 +13,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/search", tags=["search"])
 
 
+@lru_cache
 def _get_search_service() -> SearchService:
     return SearchService(embedding_svc=EmbeddingService())
 

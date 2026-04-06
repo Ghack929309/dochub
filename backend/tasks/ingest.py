@@ -6,6 +6,7 @@ Flow: download → extract (Docling) → classify (GPT-4o) → embed (OpenAI) �
 
 import asyncio
 import logging
+from functools import lru_cache
 from pathlib import PurePosixPath
 
 from supabase import create_client
@@ -28,6 +29,27 @@ _CHAT_OUTPUT_RATE = 0.60 / 1_000_000  # $0.60 per 1M output tokens
 _EMBED_RATE = 0.02 / 1_000_000        # $0.02 per 1M tokens
 
 
+# ── Cached singleton services (reused across jobs) ───────────────────────
+@lru_cache
+def _storage() -> StorageService:
+    return StorageService()
+
+
+@lru_cache
+def _extraction() -> ExtractionService:
+    return ExtractionService(_storage())
+
+
+@lru_cache
+def _classification() -> ClassificationService:
+    return ClassificationService()
+
+
+@lru_cache
+def _embedding() -> EmbeddingService:
+    return EmbeddingService()
+
+
 async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
     """
     Full ingestion pipeline for a single document.
@@ -44,10 +66,10 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
 
     doc_svc = DocumentService(supabase)
     job_svc = JobService(supabase)
-    storage = StorageService()
-    extraction = ExtractionService(storage)
-    classification = ClassificationService()
-    embedding = EmbeddingService()
+    storage = _storage()
+    extraction = _extraction()
+    classification = _classification()
+    embedding = _embedding()
 
     # Token / cost accumulators for this job attempt
     total_tokens = 0

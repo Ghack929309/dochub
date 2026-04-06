@@ -1,8 +1,10 @@
 import logging
+import threading
 from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
 
 import psycopg2
 import psycopg2.extras
+import psycopg2.pool
 
 from backend.config import get_settings
 from backend.models import SearchResultItem
@@ -21,30 +23,51 @@ def _clean_dsn(dsn: str) -> str:
     return urlunparse(parsed._replace(query=clean_query))
 
 SEARCH_SQL = """
-    SELECT *
-    FROM (
-        SELECT DISTINCT ON (d.id)
-            d.id            AS document_id,
-            d.title,
-            d.filename,
-            d.category,
-            d.summary,
-            d.tags,
-            d.created_at,
+    WITH ranked AS (
+        SELECT
+            c.document_id,
             c.content       AS chunk_content,
-            1 - (c.embedding <=> %(query_embedding)s::vector) AS similarity
+            c.embedding <=> %(query_embedding)s::vector AS distance
         FROM document_chunks c
         JOIN documents d ON d.id = c.document_id
         WHERE d.user_id  = %(user_id)s
           AND d.status    = 'READY'
           AND c.embedding IS NOT NULL
           AND (%(category)s IS NULL OR d.category = %(category)s)
-        ORDER BY d.id,
-                 (1 - (c.embedding <=> %(query_embedding)s::vector)) DESC
-    ) sub
-    ORDER BY sub.similarity DESC
-    LIMIT %(match_count)s;
+        ORDER BY c.embedding <=> %(query_embedding)s::vector ASC
+        LIMIT %(scan_limit)s
+    )
+    SELECT DISTINCT ON (d.id)
+        d.id            AS document_id,
+        d.title,
+        d.filename,
+        d.category,
+        d.summary,
+        d.tags,
+        d.created_at,
+        r.chunk_content,
+        1 - r.distance  AS similarity
+    FROM ranked r
+    JOIN documents d ON d.id = r.document_id
+    ORDER BY d.id, r.distance ASC;
 """
+
+# ── Module-level connection pool (created once) ──────────────────────────
+_pool_lock = threading.Lock()
+_pool: psycopg2.pool.ThreadedConnectionPool | None = None
+
+
+def _get_pool() -> psycopg2.pool.ThreadedConnectionPool:
+    global _pool
+    if _pool is None:
+        with _pool_lock:
+            if _pool is None:
+                dsn = _clean_dsn(get_settings().database_url)
+                _pool = psycopg2.pool.ThreadedConnectionPool(
+                    minconn=1, maxconn=5, dsn=dsn
+                )
+                logger.info("psycopg2 ThreadedConnectionPool initialized (1-5)")
+    return _pool
 
 
 class SearchService:
@@ -52,7 +75,6 @@ class SearchService:
 
     def __init__(self, embedding_svc: EmbeddingService):
         self._embed = embedding_svc
-        self._dsn = _clean_dsn(get_settings().database_url)
 
     def search(
         self,
@@ -67,19 +89,31 @@ class SearchService:
         query_vector = self._embed.embed_single(query)
         logger.info("Embedding generated: dim=%d", len(query_vector))
 
+        # Scan more chunks than final limit so DISTINCT ON still yields enough docs
+        scan_limit = limit * 5
+
         params = {
             "query_embedding": str(query_vector),
             "user_id": user_id,
-            "match_count": limit,
+            "scan_limit": scan_limit,
             "category": category,
         }
 
-        with psycopg2.connect(self._dsn) as conn:
+        pool = _get_pool()
+        conn = pool.getconn()
+        try:
             with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
                 cur.execute(SEARCH_SQL, params)
                 rows = cur.fetchall()
+        finally:
+            pool.putconn(conn)
 
         logger.info("Search returned %d rows", len(rows))
+
+        # Sort by similarity descending (DISTINCT ON forces d.id ordering in SQL)
+        rows.sort(key=lambda r: float(r.get("similarity", 0)), reverse=True)
+        rows = rows[:limit]
+
         for i, row in enumerate(rows[:3]):
             logger.info("  row[%d] doc=%s sim=%.4f title=%s",
                         i, row.get("document_id"), float(row.get("similarity", 0)),
