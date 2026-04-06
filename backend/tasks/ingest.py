@@ -225,7 +225,6 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
             "indexed_at": __import__("datetime").datetime.utcnow().isoformat(),
             "tokens_used": total_tokens,
             "estimated_cost": round(estimated_cost, 6),
-            "chunk_count": persisted_count,
         }
 
         # Rename document based on AI-generated title

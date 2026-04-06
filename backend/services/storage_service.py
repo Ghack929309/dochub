@@ -23,19 +23,44 @@ class StorageService:
             aws_secret_access_key=settings.tigris_secret_access_key,
             endpoint_url=settings.tigris_endpoint_url,
             region_name="auto",
-            config=Config(s3={"addressing_style": "path"}),
+            config=Config(s3={"addressing_style": "virtual"}),
         )
         self._bucket = settings.tigris_bucket_name
+        self._ensure_cors()
+
+    def _ensure_cors(self) -> None:
+        """Set CORS on the bucket so browser uploads (presigned PUT) work."""
+        try:
+            self._client.put_bucket_cors(
+                Bucket=self._bucket,
+                CORSConfiguration={
+                    "CORSRules": [
+                        {
+                            "AllowedOrigins": ["*"],
+                            "AllowedMethods": ["GET", "PUT", "HEAD"],
+                            "AllowedHeaders": ["*"],
+                            "ExposeHeaders": ["ETag"],
+                            "MaxAgeSeconds": 3600,
+                        }
+                    ]
+                },
+            )
+        except ClientError as e:
+            logger.warning("Could not set bucket CORS: %s", e)
 
     def generate_presigned_put_url(
         self, object_key: str, content_type: str, expires_in: int = 3600
     ) -> str:
+        # Tigris docs: presigned URL Params should only include Bucket+Key.
+        # Including ContentType makes it a signed condition — the browser
+        # must send the *exact* same Content-Type header or Tigris returns 403.
+        # Browser MIME detection can differ from what was signed (empty string
+        # for .heic, charset suffixes, etc.), causing intermittent 403s.
         return self._client.generate_presigned_url(
             "put_object",
             Params={
                 "Bucket": self._bucket,
                 "Key": object_key,
-                "ContentType": content_type,
             },
             ExpiresIn=expires_in,
         )
@@ -92,15 +117,42 @@ class StorageService:
         self._client.delete_object(Bucket=self._bucket, Key=object_key)
 
     def move_object(self, old_key: str, new_key: str) -> None:
-        """Move an object by downloading and re-uploading.
+        """Move an object using Tigris-native rename via CopyObject.
 
-        Avoids copy_object which can trigger HeadObject (403 on Tigris).
-        Retries on transient 403 errors.
+        Tigris supports CopyObject (confirmed in S3 API compatibility docs)
+        and offers an X-Tigris-Rename header for efficient server-side renames
+        without data transfer.  Falls back to manual get+put+delete if the
+        copy call fails.
         """
-        response = self._get_object_with_retry(old_key)
-        body = response["Body"].read()
-        content_type = response.get("ContentType", "application/octet-stream")
-        self._client.put_object(
-            Bucket=self._bucket, Key=new_key, Body=body, ContentType=content_type,
-        )
-        self._client.delete_object(Bucket=self._bucket, Key=old_key)
+        copy_source = f"{self._bucket}/{old_key}"
+        try:
+            # Register the X-Tigris-Rename header for this copy call
+            def _add_rename_header(request, **kwargs):
+                request.headers["X-Tigris-Rename"] = "true"
+
+            self._client.meta.events.register(
+                "before-sign.s3.CopyObject", _add_rename_header
+            )
+            try:
+                self._client.copy_object(
+                    Bucket=self._bucket,
+                    CopySource=copy_source,
+                    Key=new_key,
+                )
+            finally:
+                self._client.meta.events.unregister(
+                    "before-sign.s3.CopyObject", _add_rename_header
+                )
+            self._client.delete_object(Bucket=self._bucket, Key=old_key)
+        except ClientError as e:
+            logger.warning(
+                "CopyObject failed for %s → %s (%s), falling back to get+put+delete",
+                old_key, new_key, e,
+            )
+            response = self._get_object_with_retry(old_key)
+            body = response["Body"].read()
+            content_type = response.get("ContentType", "application/octet-stream")
+            self._client.put_object(
+                Bucket=self._bucket, Key=new_key, Body=body, ContentType=content_type,
+            )
+            self._client.delete_object(Bucket=self._bucket, Key=old_key)
