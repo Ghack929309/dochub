@@ -123,15 +123,6 @@ async def reindex_all_documents(ctx: dict) -> dict:
                     lambda b=batch: supabase.table("document_chunks")
                     .insert(b).execute()
                 )
-
-            # 5. Update document chunk_count
-            await asyncio.to_thread(
-                lambda did=doc_id: supabase.table("documents")
-                .update({"chunk_count": len(chunk_rows)})
-                .eq("id", did)
-                .execute()
-            )
-
             processed += 1
             logger.info("Re-indexed document %s: %d chunks", doc_id, len(chunk_rows))
 
