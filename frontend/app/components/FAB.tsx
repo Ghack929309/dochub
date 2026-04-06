@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Link } from "react-router";
 import { Icon } from "./Icon";
 
 interface FABProps {
   onUpload?: () => void;
+  onScan?: () => void;
 }
 
-export function FAB({ onUpload }: FABProps) {
+export function FAB({ onUpload, onScan }: FABProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -38,9 +38,11 @@ export function FAB({ onUpload }: FABProps) {
           </div>
         </button>
 
-        <Link
-          to="/scan"
-          onClick={() => setOpen(false)}
+        <button
+          onClick={() => {
+            setOpen(false);
+            onScan?.();
+          }}
           className={`flex items-center gap-2.5 bg-surface border border-border rounded-full pl-4 pr-3 py-2.5 shadow-lg transition-all duration-200 delay-50 ${
             open
               ? "opacity-100 translate-y-0"
@@ -51,7 +53,7 @@ export function FAB({ onUpload }: FABProps) {
           <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center">
             <Icon name="camera" size={16} color="#FFFFFF" />
           </div>
-        </Link>
+        </button>
       </div>
 
       {/* FAB Button */}
