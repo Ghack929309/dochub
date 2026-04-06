@@ -172,11 +172,12 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
           <Link
             to="/dashboard"
             className="w-10 h-10 flex items-center justify-center"
+            aria-label="Go back"
           >
             <Icon name="arrow-left" size={24} color="#F1F5F9" />
           </Link>
           <div className="flex-1" />
-          <button className="w-10 h-10 flex items-center justify-center">
+          <button className="w-10 h-10 flex items-center justify-center" aria-label="More options">
             <Icon name="ellipsis" size={24} color="#94A3B8" />
           </button>
         </div>
@@ -205,6 +206,8 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
             onClick={() => setViewMode("list")}
             className="w-9 h-9 rounded-lg flex items-center justify-center"
             style={{ backgroundColor: viewMode === "list" ? "#1A1A24" : "transparent" }}
+            aria-label="List view"
+            aria-pressed={viewMode === "list"}
           >
             <Icon
               name="list"
@@ -216,6 +219,8 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
             onClick={() => setViewMode("grid")}
             className="w-9 h-9 rounded-lg flex items-center justify-center"
             style={{ backgroundColor: viewMode === "grid" ? "#1A1A24" : "transparent" }}
+            aria-label="Grid view"
+            aria-pressed={viewMode === "grid"}
           >
             <Icon
               name="grid-2x2"
@@ -224,7 +229,7 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
             />
           </button>
         </div>
-        <button className="flex items-center gap-1.5 bg-[#1A1A24] rounded-lg px-3 py-2">
+        <button className="flex items-center gap-1.5 bg-[#1A1A24] rounded-lg px-3 py-2" aria-label="Sort by date added">
           <Icon name="arrow-up-down" size={16} color="#94A3B8" />
           <span className="text-[13px] font-medium text-text-secondary">
             Date Added
