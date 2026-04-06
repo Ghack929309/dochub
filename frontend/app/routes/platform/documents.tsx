@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useOutletContext } from "react-router";
 import { Icon } from "~/components/Icon";
+import { BottomSheet } from "~/components/BottomSheet";
 import { prisma } from "~/services/db.server";
 import { createSupabaseClient } from "~/services/supabase.server";
 import { fetchDocuments } from "~/services/api";
@@ -8,7 +9,7 @@ import type { Route } from "./+types/documents";
 
 const PAGE_SIZE = 20;
 
-const filterChips = [
+const CATEGORIES = [
   "All",
   "Tax",
   "Banking",
@@ -19,6 +20,25 @@ const filterChips = [
   "Receipts",
   "Other",
 ];
+
+type SortKey =
+  | "date-desc"
+  | "date-asc"
+  | "title-asc"
+  | "title-desc"
+  | "size-desc"
+  | "size-asc";
+
+const SORT_OPTIONS: { key: SortKey; label: string; icon: string }[] = [
+  { key: "date-desc", label: "Newest First", icon: "arrow-down-wide-narrow" },
+  { key: "date-asc", label: "Oldest First", icon: "arrow-up-wide-narrow" },
+  { key: "title-asc", label: "Title A–Z", icon: "arrow-up-a-z" },
+  { key: "title-desc", label: "Title Z–A", icon: "arrow-down-z-a" },
+  { key: "size-desc", label: "Largest First", icon: "hard-drive-download" },
+  { key: "size-asc", label: "Smallest First", icon: "hard-drive-upload" },
+];
+
+const FILE_TYPES = ["PDF", "DOC", "DOCX", "Image", "XLS", "XLSX", "Other"];
 
 export function meta() {
   return [{ title: "Documents - DocOrganizer" }];
@@ -99,11 +119,29 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
     accessToken: string;
     openUpload: () => void;
   }>();
-  const [activeFilter, setActiveFilter] = useState("All");
+
   const [allDocs, setAllDocs] = useState(documents);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loadingMore, setLoadingMore] = useState(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
+
+  // Category chip filter
+  const [activeCategory, setActiveCategory] = useState("All");
+
+  // Advanced filter sheet state
+  const [filterOpen, setFilterOpen] = useState(false);
+
+  // Applied filters
+  const [appliedSort, setAppliedSort] = useState<SortKey>("date-desc");
+  const [appliedFileTypes, setAppliedFileTypes] = useState<string[]>([]);
+  const [appliedDateFrom, setAppliedDateFrom] = useState("");
+  const [appliedDateTo, setAppliedDateTo] = useState("");
+
+  // Pending filters (inside sheet before Apply)
+  const [pendingSort, setPendingSort] = useState<SortKey>("date-desc");
+  const [pendingFileTypes, setPendingFileTypes] = useState<string[]>([]);
+  const [pendingDateFrom, setPendingDateFrom] = useState("");
+  const [pendingDateTo, setPendingDateTo] = useState("");
 
   // Reset when loader data changes (e.g. navigation)
   useEffect(() => {
@@ -158,10 +196,85 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
     return () => observer.disconnect();
   }, [loadMore]);
 
-  const filteredDocs =
-    activeFilter === "All"
-      ? allDocs
-      : allDocs.filter((d) => d.category === activeFilter);
+  function openFilter() {
+    setPendingSort(appliedSort);
+    setPendingFileTypes(appliedFileTypes);
+    setPendingDateFrom(appliedDateFrom);
+    setPendingDateTo(appliedDateTo);
+    setFilterOpen(true);
+  }
+
+  function applyFilters() {
+    setAppliedSort(pendingSort);
+    setAppliedFileTypes(pendingFileTypes);
+    setAppliedDateFrom(pendingDateFrom);
+    setAppliedDateTo(pendingDateTo);
+    setFilterOpen(false);
+  }
+
+  function resetFilters() {
+    setPendingSort("date-desc");
+    setPendingFileTypes([]);
+    setPendingDateFrom("");
+    setPendingDateTo("");
+  }
+
+  function togglePendingFileType(ft: string) {
+    setPendingFileTypes((prev) =>
+      prev.includes(ft) ? prev.filter((x) => x !== ft) : [...prev, ft],
+    );
+  }
+
+  // Derive displayed docs by applying all filters
+  const displayedDocs = (() => {
+    let docs = [...allDocs];
+
+    // Category chip filter
+    if (activeCategory !== "All") {
+      docs = docs.filter((d) => d.category === activeCategory);
+    }
+
+    // File type filter
+    if (appliedFileTypes.length > 0) {
+      docs = docs.filter((d) => appliedFileTypes.includes(d.fileType));
+    }
+
+    // Date range filter (upload date)
+    if (appliedDateFrom) {
+      const from = new Date(appliedDateFrom).getTime();
+      docs = docs.filter((d) => new Date(d.createdAt).getTime() >= from);
+    }
+    if (appliedDateTo) {
+      const to = new Date(appliedDateTo).getTime() + 86400000; // inclusive end of day
+      docs = docs.filter((d) => new Date(d.createdAt).getTime() <= to);
+    }
+
+    // Sort
+    docs.sort((a, b) => {
+      switch (appliedSort) {
+        case "date-desc": return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        case "date-asc":  return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        case "title-asc": return a.title.localeCompare(b.title);
+        case "title-desc": return b.title.localeCompare(a.title);
+        case "size-desc": return b.fileSize - a.fileSize;
+        case "size-asc":  return a.fileSize - b.fileSize;
+        default: return 0;
+      }
+    });
+    return docs;
+  })();
+
+  const advancedFilterCount =
+    (appliedSort !== "date-desc" ? 1 : 0) +
+    appliedFileTypes.length +
+    (appliedDateFrom ? 1 : 0) +
+    (appliedDateTo ? 1 : 0);
+
+  const activeSortLabel =
+    SORT_OPTIONS.find((o) => o.key === appliedSort)?.label ?? "Sort";
+
+  const hasAnyActiveFilter =
+    activeCategory !== "All" || advancedFilterCount > 0;
 
   return (
     <div className="min-h-screen bg-bg">
@@ -170,61 +283,146 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
         <span className="text-[22px] font-bold text-text-primary">
           Documents
         </span>
-        <div className="flex items-center gap-4">
-          <button onClick={openUpload}>
+        <div className="flex items-center gap-3">
+          {/* Advanced filter button */}
+          <button
+            onClick={openFilter}
+            className="relative w-9 h-9 flex items-center justify-center rounded-xl bg-surface"
+            aria-label="Filter and sort"
+          >
+            <Icon name="sliders-horizontal" size={20} color={advancedFilterCount > 0 ? "#6366F1" : "#94A3B8"} />
+            {advancedFilterCount > 0 && (
+              <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-accent flex items-center justify-center text-[10px] font-bold text-white leading-none">
+                {advancedFilterCount}
+              </span>
+            )}
+          </button>
+          <button onClick={openUpload} aria-label="Upload document">
             <Icon name="plus" size={22} color="#6366F1" />
           </button>
         </div>
       </div>
 
-      {/* Sort Row */}
+      {/* Sort + count Row */}
       <div className="flex items-center justify-between px-6 py-1">
         <span className="text-[13px] text-text-secondary">
-          {filteredDocs.length} document{filteredDocs.length !== 1 ? "s" : ""}
+          {displayedDocs.length} document{displayedDocs.length !== 1 ? "s" : ""}
         </span>
-        <button className="flex items-center gap-1.5">
+        <button
+          onClick={openFilter}
+          className="flex items-center gap-1.5"
+          aria-label="Sort documents"
+        >
+          <Icon name="arrow-up-down" size={14} color="#94A3B8" />
           <span className="text-[13px] font-medium text-text-primary">
-            Recently Added
+            {activeSortLabel}
           </span>
-          <Icon name="chevron-down" size={16} color="#94A3B8" />
+          <Icon name="chevron-down" size={14} color="#94A3B8" />
         </button>
       </div>
 
-      {/* Filter Chips */}
+      {/* Category Filter Chips */}
       <div className="flex gap-2 px-6 py-3 overflow-x-auto scrollbar-hide">
-        {filterChips.map((chip) => (
+        {CATEGORIES.map((cat) => (
           <button
-            key={chip}
-            onClick={() => setActiveFilter(chip)}
+            key={cat}
+            onClick={() => setActiveCategory(cat)}
             className={`px-4 py-2 rounded-full text-[13px] whitespace-nowrap border transition-colors ${
-              activeFilter === chip
+              activeCategory === cat
                 ? "bg-accent text-white font-semibold border-transparent"
                 : "bg-surface text-text-secondary font-medium border-border"
             }`}
           >
-            {chip}
+            {cat}
           </button>
         ))}
       </div>
 
+      {/* Active filter pills (date range / file types) */}
+      {(appliedFileTypes.length > 0 || appliedDateFrom || appliedDateTo) && (
+        <div className="flex gap-2 px-6 pb-2 overflow-x-auto scrollbar-hide">
+          {appliedFileTypes.map((ft) => (
+            <span
+              key={ft}
+              className="flex items-center gap-1.5 px-3 py-1 bg-accent/10 rounded-full text-[12px] font-medium text-accent border border-accent/30"
+            >
+              {ft}
+              <button
+                onClick={() =>
+                  setAppliedFileTypes((prev) => prev.filter((x) => x !== ft))
+                }
+                aria-label={`Remove ${ft} filter`}
+              >
+                <Icon name="x" size={12} color="#6366F1" />
+              </button>
+            </span>
+          ))}
+          {appliedDateFrom && (
+            <span className="flex items-center gap-1.5 px-3 py-1 bg-accent/10 rounded-full text-[12px] font-medium text-accent border border-accent/30">
+              From {appliedDateFrom}
+              <button
+                onClick={() => setAppliedDateFrom("")}
+                aria-label="Remove date from filter"
+              >
+                <Icon name="x" size={12} color="#6366F1" />
+              </button>
+            </span>
+          )}
+          {appliedDateTo && (
+            <span className="flex items-center gap-1.5 px-3 py-1 bg-accent/10 rounded-full text-[12px] font-medium text-accent border border-accent/30">
+              To {appliedDateTo}
+              <button
+                onClick={() => setAppliedDateTo("")}
+                aria-label="Remove date to filter"
+              >
+                <Icon name="x" size={12} color="#6366F1" />
+              </button>
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Document List */}
       <div className="flex flex-col gap-0.5 px-6 pb-28">
-        {filteredDocs.length === 0 ? (
+        {displayedDocs.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 gap-4">
             <div className="w-16 h-16 rounded-full bg-surface flex items-center justify-center">
               <Icon name="file-text" size={28} color="#94A3B8" />
             </div>
             <p className="text-sm text-text-secondary text-center">
-              No documents yet.
-              <br />
-              <button onClick={openUpload} className="text-accent font-medium underline-offset-2 hover:underline">
-                Upload your first document
-              </button>
+              {allDocs.length === 0 ? (
+                <>
+                  No documents yet.
+                  <br />
+                  <button
+                    onClick={openUpload}
+                    className="text-accent font-medium underline-offset-2 hover:underline"
+                  >
+                    Upload your first document
+                  </button>
+                </>
+              ) : (
+                "No documents match your filters."
+              )}
             </p>
+            {hasAnyActiveFilter && allDocs.length > 0 && (
+              <button
+                onClick={() => {
+                  setActiveCategory("All");
+                  setAppliedSort("date-desc");
+                  setAppliedFileTypes([]);
+                  setAppliedDateFrom("");
+                  setAppliedDateTo("");
+                }}
+                className="text-[13px] font-medium text-accent"
+              >
+                Clear all filters
+              </button>
+            )}
           </div>
         ) : (
-          filteredDocs.map((doc) => {
-            const style = getCategoryStyle(doc.category);
+          displayedDocs.map((doc) => {
+            const catStyle = getCategoryStyle(doc.category);
             return (
               <Link
                 key={doc.id}
@@ -232,7 +430,7 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
                 className="flex items-center gap-3 bg-surface rounded-2xl px-3.5 py-3 h-[72px]"
               >
                 <div className="flex items-center justify-center w-10 h-12 rounded-lg bg-surface-2">
-                  <Icon name={style.icon} size={20} color={style.color} />
+                  <Icon name={catStyle.icon} size={20} color={catStyle.color} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-text-primary truncate">
@@ -271,6 +469,113 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
           </div>
         )}
       </div>
+
+      {/* Advanced Filter Bottom Sheet */}
+      <BottomSheet open={filterOpen} onClose={() => setFilterOpen(false)} title="Filter & Sort">
+        {/* Sort Section */}
+        <div className="mb-5">
+          <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-3">
+            Sort by
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {SORT_OPTIONS.map((opt) => (
+              <button
+                key={opt.key}
+                onClick={() => setPendingSort(opt.key)}
+                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border transition-colors ${
+                  pendingSort === opt.key
+                    ? "border-accent bg-accent/10"
+                    : "border-border bg-surface"
+                }`}
+              >
+                <Icon
+                  name={opt.icon}
+                  size={16}
+                  color={pendingSort === opt.key ? "#6366F1" : "#94A3B8"}
+                />
+                <span
+                  className={`text-[13px] font-medium ${
+                    pendingSort === opt.key
+                      ? "text-accent"
+                      : "text-text-secondary"
+                  }`}
+                >
+                  {opt.label}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Date Uploaded Range */}
+        <div className="mb-5">
+          <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-3">
+            Date Uploaded
+          </p>
+          <div className="flex gap-3">
+            <div className="flex-1">
+              <label className="text-[11px] text-text-secondary mb-1 block">
+                From
+              </label>
+              <input
+                type="date"
+                value={pendingDateFrom}
+                onChange={(e) => setPendingDateFrom(e.target.value)}
+                className="w-full bg-surface border border-border rounded-xl px-3 py-2.5 text-[13px] text-text-primary focus:outline-none focus:border-accent"
+              />
+            </div>
+            <div className="flex-1">
+              <label className="text-[11px] text-text-secondary mb-1 block">
+                To
+              </label>
+              <input
+                type="date"
+                value={pendingDateTo}
+                onChange={(e) => setPendingDateTo(e.target.value)}
+                className="w-full bg-surface border border-border rounded-xl px-3 py-2.5 text-[13px] text-text-primary focus:outline-none focus:border-accent"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* File Type Section */}
+        <div className="mb-6">
+          <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-3">
+            File Type
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {FILE_TYPES.map((ft) => (
+              <button
+                key={ft}
+                onClick={() => togglePendingFileType(ft)}
+                className={`px-4 py-2 rounded-full text-[13px] font-medium border transition-colors ${
+                  pendingFileTypes.includes(ft)
+                    ? "bg-accent text-white border-transparent"
+                    : "bg-surface text-text-secondary border-border"
+                }`}
+              >
+                {ft}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div className="flex gap-3">
+          <button
+            onClick={resetFilters}
+            className="flex-1 py-3 rounded-xl border border-border text-[14px] font-semibold text-text-secondary"
+          >
+            Reset
+          </button>
+          <button
+            onClick={applyFilters}
+            className="flex-1 py-3 rounded-xl bg-accent text-[14px] font-semibold text-white"
+          >
+            Apply
+          </button>
+        </div>
+      </BottomSheet>
     </div>
   );
 }
