@@ -17,6 +17,7 @@ dependencies = [
     "docling>=2.80",
     "openai>=1.30",
     "psycopg2-binary>=2.9",
+    "sentence-transformers>=3.0",
 ]
 
 [project.optional-dependencies]

@@ -9,6 +9,8 @@ import psycopg2.pool
 from backend.config import get_settings
 from backend.models import SearchResultItem
 from backend.services.embedding_service import EmbeddingService
+from backend.services.reranking_service import RerankerService
+from backend.services.query_expansion_service import QueryExpansionService
 
 logger = logging.getLogger(__name__)
 
@@ -114,8 +116,15 @@ def _get_pool() -> psycopg2.pool.ThreadedConnectionPool:
 class SearchService:
     """Semantic search over document chunks using pgvector cosine similarity."""
 
-    def __init__(self, embedding_svc: EmbeddingService):
+    def __init__(
+        self,
+        embedding_svc: EmbeddingService,
+        reranker: RerankerService | None = None,
+        query_expander: QueryExpansionService | None = None,
+    ):
         self._embed = embedding_svc
+        self._reranker = reranker
+        self._expander = query_expander
 
     def search(
         self,
@@ -127,7 +136,13 @@ class SearchService:
         logger.info("Search query=%r  user=%s  limit=%d  category=%s",
                      query, user_id, limit, category)
 
-        query_vector = self._embed.embed_single(query)
+        # Query expansion for short queries (per D-04)
+        search_query = query
+        if self._expander and self._expander.should_expand(query):
+            search_query = self._expander.expand(query)
+            logger.info("Expanded query: %r -> %r", query, search_query)
+
+        query_vector = self._embed.embed_single(search_query)
         logger.info("Embedding generated: dim=%d", len(query_vector))
 
         # Scan more chunks than final limit so dedup still yields enough docs
@@ -136,7 +151,7 @@ class SearchService:
         settings = get_settings()
         params = {
             "query_embedding": str(query_vector),
-            "query_text": query,
+            "query_text": search_query,
             "user_id": user_id,
             "scan_limit": scan_limit,
             "match_count": limit,
@@ -168,7 +183,7 @@ class SearchService:
                         float(row.get("similarity", 0)),
                         row.get("title"))
 
-        return [
+        results = [
             SearchResultItem(
                 document_id=str(row["document_id"]),
                 title=row.get("title") or "Untitled",
@@ -184,3 +199,22 @@ class SearchService:
             )
             for row in rows
         ]
+
+        # Cross-encoder reranking for better ranking accuracy (per D-02)
+        if self._reranker and results:
+            result_dicts = [
+                {**r.model_dump(), "snippet": r.snippet}
+                for r in results
+            ]
+            reranked = self._reranker.rerank(
+                query=query,  # Use original query, not expanded
+                results=result_dicts,
+                content_key="snippet",
+            )
+            results = [
+                SearchResultItem(**{k: v for k, v in d.items() if k != "rerank_score"})
+                for d in reranked
+            ]
+            logger.info("Reranked %d results", len(results))
+
+        return results

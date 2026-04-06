@@ -6,6 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from backend.auth import get_current_user
 from backend.models import SearchRequest, SearchResponse
 from backend.services.embedding_service import EmbeddingService
+from backend.services.reranking_service import RerankerService
+from backend.services.query_expansion_service import QueryExpansionService
 from backend.services.search_service import SearchService
 
 logger = logging.getLogger(__name__)
@@ -15,7 +17,11 @@ router = APIRouter(prefix="/search", tags=["search"])
 
 @lru_cache
 def _get_search_service() -> SearchService:
-    return SearchService(embedding_svc=EmbeddingService())
+    return SearchService(
+        embedding_svc=EmbeddingService(),
+        reranker=RerankerService(),
+        query_expander=QueryExpansionService(),
+    )
 
 
 @router.post("", response_model=SearchResponse)
