@@ -5,7 +5,7 @@ import type { Category } from "~/data/mock";
 export function CategoryCard({ category }: { category: Category }) {
   return (
     <Link
-      to={`/categories/${category.id}`}
+      to={`/categories/${category.name.toLowerCase()}`}
       className="flex items-center gap-2.5 bg-surface rounded-2xl h-14 px-3.5 flex-1"
     >
       <div
