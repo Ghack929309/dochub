@@ -25,6 +25,7 @@ export default [
       route("notifications", "routes/platform/notifications.tsx"),
       route("settings", "routes/platform/settings.tsx"),
       route("scan", "routes/platform/scan.tsx"),
+      route("categories/:name", "routes/platform/category-detail.tsx"),
     ]),
   ]),
 ] satisfies RouteConfig;

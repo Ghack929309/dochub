@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useCallback, type ReactNode } from "react";
 
 interface BottomSheetProps {
   open: boolean;
@@ -7,8 +7,13 @@ interface BottomSheetProps {
   title?: string;
 }
 
+const DISMISS_THRESHOLD = 100;
+
 export function BottomSheet({ open, onClose, children, title }: BottomSheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
+  const dragStartY = useRef<number | null>(null);
+  const currentTranslateY = useRef(0);
+  const isDragging = useRef(false);
 
   // Lock body scroll when open
   useEffect(() => {
@@ -32,6 +37,60 @@ export function BottomSheet({ open, onClose, children, title }: BottomSheetProps
     return () => document.removeEventListener("keydown", handler);
   }, [open, onClose]);
 
+  // Reset translate when sheet opens/closes
+  useEffect(() => {
+    if (!open && sheetRef.current) {
+      currentTranslateY.current = 0;
+      sheetRef.current.style.transform = "";
+      sheetRef.current.style.transition = "";
+    }
+  }, [open]);
+
+  const onTouchStart = useCallback((e: React.TouchEvent) => {
+    dragStartY.current = e.touches[0].clientY;
+    isDragging.current = false;
+    if (sheetRef.current) {
+      sheetRef.current.style.transition = "none";
+    }
+  }, []);
+
+  const onTouchMove = useCallback((e: React.TouchEvent) => {
+    if (dragStartY.current === null) return;
+    const deltaY = e.touches[0].clientY - dragStartY.current;
+    // Only allow dragging downward
+    const translateY = Math.max(0, deltaY);
+    if (translateY > 0) {
+      isDragging.current = true;
+      currentTranslateY.current = translateY;
+      if (sheetRef.current) {
+        sheetRef.current.style.transform = `translateY(${translateY}px)`;
+      }
+    }
+  }, []);
+
+  const onTouchEnd = useCallback(() => {
+    if (dragStartY.current === null) return;
+    const sheet = sheetRef.current;
+    if (sheet) {
+      sheet.style.transition = "transform 0.3s ease-out";
+      if (currentTranslateY.current >= DISMISS_THRESHOLD) {
+        // Animate off-screen, then close
+        sheet.style.transform = "translateY(100%)";
+        setTimeout(() => {
+          onClose();
+          sheet.style.transform = "";
+          sheet.style.transition = "";
+        }, 300);
+      } else {
+        // Snap back
+        sheet.style.transform = "translateY(0)";
+      }
+    }
+    dragStartY.current = null;
+    currentTranslateY.current = 0;
+    isDragging.current = false;
+  }, [onClose]);
+
   return (
     <>
       {/* Backdrop */}
@@ -51,7 +110,12 @@ export function BottomSheet({ open, onClose, children, title }: BottomSheetProps
         style={{ maxHeight: "90vh" }}
       >
         {/* Drag Handle */}
-        <div className="flex justify-center pt-3 pb-2 cursor-grab" onClick={onClose}>
+        <div
+          className="flex justify-center pt-3 pb-2 cursor-grab touch-none"
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
+          onTouchEnd={onTouchEnd}
+        >
           <div className="w-8 h-1 rounded-full bg-[#3A3A40]" />
         </div>
 

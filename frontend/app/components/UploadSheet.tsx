@@ -1,5 +1,4 @@
 import { useState, useRef, useCallback } from "react";
-import { Link } from "react-router";
 import { Icon } from "~/components/Icon";
 import type { UploadFile } from "~/types/upload";
 import {
@@ -387,17 +386,71 @@ export function UploadSheet({ accessToken, onClose }: UploadSheetProps) {
         </button>
       )}
 
-      {/* Scan Document Link */}
-      <Link
-        to="/scan"
-        onClick={onClose}
-        className="flex items-center justify-center gap-1.5"
+      {/* Scan Document Button */}
+      <ScanButton accessToken={accessToken} onClose={onClose} />
+    </div>
+  );
+}
+
+function ScanButton({ accessToken, onClose }: { accessToken: string; onClose: () => void }) {
+  const [scanning, setScanning] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
+
+  const handleScan = useCallback(async () => {
+    setScanning(true);
+    setScanError(null);
+    try {
+      const { launchDocumentScanner, exportDocumentToPdf } =
+        await import("~/services/scanbot");
+
+      const result = await launchDocumentScanner();
+      if (!result || !result.document || result.document.pages.length === 0) {
+        setScanning(false);
+        return;
+      }
+
+      const pdfFile = await exportDocumentToPdf(result.document);
+      const hash = await computeSHA256(pdfFile);
+      const { upload_url, object_key } = await requestPresignedUrl(
+        accessToken,
+        pdfFile.name,
+        "application/pdf",
+        pdfFile.size,
+        hash,
+      );
+      await uploadFileToTigris(upload_url, pdfFile, () => {});
+      await confirmUpload(
+        accessToken,
+        object_key,
+        pdfFile.name,
+        "application/pdf",
+        pdfFile.size,
+        hash,
+        "Scan",
+      );
+      setScanning(false);
+      onClose();
+    } catch (err) {
+      setScanError(err instanceof Error ? err.message : "Scan failed");
+      setScanning(false);
+    }
+  }, [accessToken, onClose]);
+
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <button
+        onClick={handleScan}
+        disabled={scanning}
+        className="flex items-center justify-center gap-1.5 disabled:opacity-50"
       >
         <Icon name="camera" size={16} color="#6366F1" />
         <span className="text-[13px] font-medium text-accent">
-          Scan Document
+          {scanning ? "Scanning..." : "Scan Document"}
         </span>
-      </Link>
+      </button>
+      {scanError && (
+        <span className="text-xs text-danger">{scanError}</span>
+      )}
     </div>
   );
 }
