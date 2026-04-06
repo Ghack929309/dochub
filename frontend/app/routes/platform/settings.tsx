@@ -1,5 +1,7 @@
-import { Link, useOutletContext } from "react-router";
+import { useState } from "react";
+import { useOutletContext } from "react-router";
 import { Icon } from "~/components/Icon";
+import { triggerReindex } from "~/services/api";
 import type { User } from "@supabase/supabase-js";
 
 export function meta() {
@@ -12,13 +14,43 @@ function SettingsRow({
   label,
   value,
   danger,
+  onClick,
+  disabled,
 }: {
   icon: string;
   iconColor: string;
   label: string;
   value?: string;
   danger?: boolean;
+  onClick?: () => void;
+  disabled?: boolean;
 }) {
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        className="flex w-full items-center gap-3 h-13 px-4 text-left disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <Icon name={icon} size={20} color={iconColor} />
+        <span
+          className={`flex-1 text-sm font-medium ${
+            danger ? "text-danger" : "text-text-primary"
+          }`}
+        >
+          {label}
+        </span>
+        {value && <span className="text-sm text-text-secondary">{value}</span>}
+        <Icon
+          name="chevron-right"
+          size={18}
+          color={danger ? "#F87171" : "#94A3B8"}
+        />
+      </button>
+    );
+  }
+
   return (
     <div className="flex items-center gap-3 h-[52px] px-4">
       <Icon name={icon} size={20} color={iconColor} />
@@ -44,7 +76,14 @@ function Divider() {
 }
 
 export default function Settings() {
-  const { user } = useOutletContext<{ user: User; accessToken: string }>();
+  const { user, accessToken } = useOutletContext<{
+    user: User;
+    accessToken: string | null;
+  }>();
+  const [isReindexing, setIsReindexing] = useState(false);
+  const [reindexMessage, setReindexMessage] = useState<string | null>(null);
+  const [reindexError, setReindexError] = useState(false);
+
   const displayName =
     user.user_metadata?.full_name ?? user.email?.split("@")[0] ?? "User";
   const initials = displayName
@@ -53,6 +92,36 @@ export default function Settings() {
     .join("")
     .toUpperCase()
     .slice(0, 2);
+
+  async function handleReindex() {
+    if (!accessToken) {
+      setReindexError(true);
+      setReindexMessage(
+        "You need to sign in again before reprocessing documents.",
+      );
+      return;
+    }
+
+    setIsReindexing(true);
+    setReindexError(false);
+    setReindexMessage(null);
+
+    try {
+      const job = await triggerReindex(accessToken);
+      setReindexMessage(
+        `Reprocessing started. Job ${job.job_id.slice(0, 8)} is queued.`,
+      );
+    } catch (error) {
+      setReindexError(true);
+      setReindexMessage(
+        error instanceof Error
+          ? error.message
+          : "Failed to start reprocessing.",
+      );
+    } finally {
+      setIsReindexing(false);
+    }
+  }
 
   return (
     <div className="min-h-screen bg-bg">
@@ -224,7 +293,19 @@ export default function Settings() {
                 icon="sparkles"
                 iconColor="#A78BFA"
                 label="Reprocess All Documents"
+                value={isReindexing ? "Starting..." : undefined}
+                onClick={handleReindex}
+                disabled={isReindexing}
               />
+              {reindexMessage && (
+                <div
+                  className={`px-4 pb-3 text-xs ${
+                    reindexError ? "text-danger" : "text-success"
+                  }`}
+                >
+                  {reindexMessage}
+                </div>
+              )}
               <Divider />
               <SettingsRow
                 icon="globe"

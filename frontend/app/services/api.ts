@@ -147,6 +147,29 @@ export async function fetchJobHistory(
   return res.json();
 }
 
+export interface ReindexJobResponse {
+  job_id: string;
+  status: string;
+}
+
+export async function triggerReindex(
+  token: string,
+): Promise<ReindexJobResponse> {
+  const res = await fetch(`${API_BASE}/jobs/reindex`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+  if (!res.ok) {
+    let msg = "Failed to reprocess documents";
+    try {
+      const err = await res.json();
+      if (err.detail) msg = err.detail;
+    } catch {}
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
 // ── Search ──────────────────────────────────────────────
 
 export interface SearchResultItem {
