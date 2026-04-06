@@ -35,12 +35,21 @@ class DocumentService:
         status: str | None = None,
         category: str | None = None,
         search: str | None = None,
+        sort_by: str = "date",
+        sort_order: str = "desc",
+        file_types: list[str] | None = None,
+        date_from: str | None = None,
+        date_to: str | None = None,
     ) -> list[dict]:
+        _sort_column_map = {"date": "created_at", "title": "title", "size": "file_size"}
+        sort_col = _sort_column_map.get(sort_by, "created_at")
+        desc = sort_order != "asc"
+
         query = (
             self._db.table("documents")
             .select("*")
             .eq("user_id", user_id)
-            .order("created_at", desc=True)
+            .order(sort_col, desc=desc)
             .range(offset, offset + limit - 1)
         )
         if status:
@@ -49,6 +58,12 @@ class DocumentService:
             query = query.eq("category", category)
         if search:
             query = query.ilike("title", f"%{search}%")
+        if file_types:
+            query = query.in_("file_type", file_types)
+        if date_from:
+            query = query.gte("created_at", f"{date_from}T00:00:00")
+        if date_to:
+            query = query.lte("created_at", f"{date_to}T23:59:59.999")
         result = query.execute()
         return result.data or []
 

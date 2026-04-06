@@ -5,6 +5,7 @@ import { BottomSheet } from "~/components/BottomSheet";
 import { prisma } from "~/services/db.server";
 import { createSupabaseClient } from "~/services/supabase.server";
 import { fetchDocuments } from "~/services/api";
+import type { ApiDocument } from "~/services/api";
 import type { Route } from "./+types/documents";
 
 const PAGE_SIZE = 20;
@@ -41,6 +42,39 @@ const SORT_OPTIONS: { key: SortKey; label: string; icon: string }[] = [
 const FILE_TYPES = ["PDF", "DOC", "DOCX", "Image", "XLS", "XLSX", "Other"];
 
 const MS_PER_DAY = 86400000;
+
+function sortKeyToApiParams(key: SortKey): {
+  sort_by: "date" | "title" | "size";
+  sort_order: "asc" | "desc";
+} {
+  const map: Record<
+    SortKey,
+    { sort_by: "date" | "title" | "size"; sort_order: "asc" | "desc" }
+  > = {
+    "date-desc": { sort_by: "date", sort_order: "desc" },
+    "date-asc": { sort_by: "date", sort_order: "asc" },
+    "title-asc": { sort_by: "title", sort_order: "asc" },
+    "title-desc": { sort_by: "title", sort_order: "desc" },
+    "size-desc": { sort_by: "size", sort_order: "desc" },
+    "size-asc": { sort_by: "size", sort_order: "asc" },
+  };
+  return map[key];
+}
+
+function normalizeDoc(d: ApiDocument) {
+  return {
+    id: d.id,
+    title: d.title,
+    category: d.category,
+    categoryColor: "#6366F1",
+    icon: "file-text",
+    fileType: d.file_type,
+    fileSize: d.file_size,
+    source: d.source,
+    status: d.status as "PENDING_UPLOAD" | "PROCESSING" | "READY" | "FAILED",
+    createdAt: d.created_at ?? new Date().toISOString(),
+  };
+}
 
 export function meta() {
   return [{ title: "Documents - DocOrganizer" }];
@@ -117,9 +151,10 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function Documents({ loaderData }: Route.ComponentProps) {
   const { documents, hasMore: initialHasMore } = loaderData;
-  const { accessToken, openUpload } = useOutletContext<{
+  const { accessToken, openUpload, setChildSheetOpen } = useOutletContext<{
     accessToken: string;
     openUpload: () => void;
+    setChildSheetOpen: (open: boolean) => void;
   }>();
 
   const [allDocs, setAllDocs] = useState(documents);
@@ -145,44 +180,88 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
   const [pendingDateFrom, setPendingDateFrom] = useState("");
   const [pendingDateTo, setPendingDateTo] = useState("");
 
+  // Notify layout when filter sheet opens/closes so FAB can hide
+  useEffect(() => {
+    setChildSheetOpen(filterOpen);
+  }, [filterOpen, setChildSheetOpen]);
+
+  // Ensure FAB is visible again when leaving this route
+  useEffect(() => {
+    return () => setChildSheetOpen(false);
+  }, [setChildSheetOpen]);
+
   // Reset when loader data changes (e.g. navigation)
   useEffect(() => {
     setAllDocs(documents);
     setHasMore(initialHasMore);
   }, [documents, initialHasMore]);
 
+  // Re-fetch from the backend with the given filter params (resets pagination)
+  const refetchWithFilters = useCallback(
+    async (
+      cat: string,
+      sort: SortKey,
+      fileTypes: string[],
+      dateFrom: string,
+      dateTo: string,
+    ) => {
+      setLoadingMore(true);
+      try {
+        const { sort_by, sort_order } = sortKeyToApiParams(sort);
+        const docs = await fetchDocuments(accessToken, {
+          limit: PAGE_SIZE,
+          offset: 0,
+          ...(cat !== "All" && { category: cat }),
+          sort_by,
+          sort_order,
+          ...(fileTypes.length > 0 && { file_types: fileTypes }),
+          ...(dateFrom && { date_from: dateFrom }),
+          ...(dateTo && { date_to: dateTo }),
+        });
+        setAllDocs(docs.map(normalizeDoc));
+        setHasMore(docs.length >= PAGE_SIZE);
+      } catch {
+        setHasMore(false);
+      } finally {
+        setLoadingMore(false);
+      }
+    },
+    [accessToken],
+  );
+
   const loadMore = useCallback(async () => {
     if (loadingMore || !hasMore) return;
     setLoadingMore(true);
     try {
+      const { sort_by, sort_order } = sortKeyToApiParams(appliedSort);
       const apiDocs = await fetchDocuments(accessToken, {
         limit: PAGE_SIZE,
         offset: allDocs.length,
+        ...(activeCategory !== "All" && { category: activeCategory }),
+        sort_by,
+        sort_order,
+        ...(appliedFileTypes.length > 0 && { file_types: appliedFileTypes }),
+        ...(appliedDateFrom && { date_from: appliedDateFrom }),
+        ...(appliedDateTo && { date_to: appliedDateTo }),
       });
-      const normalized = apiDocs.map((d) => ({
-        id: d.id,
-        title: d.title,
-        category: d.category,
-        categoryColor: "#6366F1",
-        icon: "file-text",
-        fileType: d.file_type,
-        fileSize: d.file_size,
-        source: d.source,
-        status: d.status as
-          | "PENDING_UPLOAD"
-          | "PROCESSING"
-          | "READY"
-          | "FAILED",
-        createdAt: d.created_at ?? new Date().toISOString(),
-      }));
-      setAllDocs((prev) => [...prev, ...normalized]);
+      setAllDocs((prev) => [...prev, ...apiDocs.map(normalizeDoc)]);
       setHasMore(apiDocs.length >= PAGE_SIZE);
     } catch {
       setHasMore(false);
     } finally {
       setLoadingMore(false);
     }
-  }, [loadingMore, hasMore, allDocs.length, accessToken]);
+  }, [
+    loadingMore,
+    hasMore,
+    allDocs.length,
+    accessToken,
+    appliedSort,
+    activeCategory,
+    appliedFileTypes,
+    appliedDateFrom,
+    appliedDateTo,
+  ]);
 
   // IntersectionObserver for infinite scroll
   useEffect(() => {
@@ -212,6 +291,13 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
     setAppliedDateFrom(pendingDateFrom);
     setAppliedDateTo(pendingDateTo);
     setFilterOpen(false);
+    refetchWithFilters(
+      activeCategory,
+      pendingSort,
+      pendingFileTypes,
+      pendingDateFrom,
+      pendingDateTo,
+    );
   }
 
   function resetFilters() {
@@ -219,6 +305,11 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
     setPendingFileTypes([]);
     setPendingDateFrom("");
     setPendingDateTo("");
+  }
+
+  function handleCategoryChange(cat: string) {
+    setActiveCategory(cat);
+    refetchWithFilters(cat, appliedSort, appliedFileTypes, appliedDateFrom, appliedDateTo);
   }
 
   function togglePendingFileType(ft: string) {
@@ -328,7 +419,7 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
         {CATEGORIES.map((cat) => (
           <button
             key={cat}
-            onClick={() => setActiveCategory(cat)}
+            onClick={() => handleCategoryChange(cat)}
             className={`px-4 py-2 rounded-full text-[13px] whitespace-nowrap border transition-colors ${
               activeCategory === cat
                 ? "bg-accent text-white font-semibold border-transparent"
@@ -415,6 +506,7 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
                   setAppliedFileTypes([]);
                   setAppliedDateFrom("");
                   setAppliedDateTo("");
+                  refetchWithFilters("All", "date-desc", [], "", "");
                 }}
                 className="text-[13px] font-medium text-accent"
               >
