@@ -6,6 +6,7 @@ Flow: download → extract (Docling) → classify (GPT-4o) → embed (OpenAI) �
 
 import asyncio
 import logging
+import time
 from functools import lru_cache
 from pathlib import PurePosixPath
 
@@ -76,6 +77,8 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
     estimated_cost = 0.0
 
     try:
+        pipeline_start = time.perf_counter()
+
         # Increment attempt counter
         job_svc.increment_attempt(job_id)
 
@@ -94,16 +97,34 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
         user_id = doc_row["user_id"]
         file_size = int(doc_row.get("file_size", 0))
 
+        logger.info(
+            "📄 [ingest] START doc=%s file=%s size=%d key=%s",
+            document_id, filename, file_size, object_key,
+        )
+
         # 2. Extract text + chunks (CPU + I/O heavy — run in thread)
-        logger.info("Extracting document %s", document_id)
+        logger.info("📄 [ingest] EXTRACT doc=%s", document_id)
         job_svc.update_job(job_id, "PROCESSING", stage="EXTRACT")
+        t_extract = time.perf_counter()
         result = await asyncio.to_thread(extraction.extract, object_key)
+        extract_ms = (time.perf_counter() - t_extract) * 1000
+        logger.info(
+            "📄 [ingest] EXTRACT done doc=%s chunks=%d pages=%d %.1fs",
+            document_id, len(result.chunks), result.page_count, extract_ms / 1000,
+        )
 
         # 3. Classify (OpenAI API call — run in thread)
-        logger.info("Classifying document %s", document_id)
+        logger.info("📄 [ingest] CLASSIFY doc=%s", document_id)
         job_svc.update_job(job_id, "PROCESSING", stage="CLASSIFY")
+        t_classify = time.perf_counter()
         classification_result = await asyncio.to_thread(
             classification.classify, result.markdown, filename
+        )
+        classify_ms = (time.perf_counter() - t_classify) * 1000
+        logger.info(
+            "📄 [ingest] CLASSIFY done doc=%s category=%s title=%s %.1fs",
+            document_id, classification_result.category,
+            classification_result.document_title, classify_ms / 1000,
         )
 
         # Track classification tokens
@@ -114,8 +135,9 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
         )
 
         # 4. Embed chunks (OpenAI API call — run in thread)
-        logger.info("Embedding %d chunks for document %s", len(result.chunks), document_id)
+        logger.info("📄 [ingest] EMBED doc=%s chunks=%d", document_id, len(result.chunks))
         job_svc.update_job(job_id, "PROCESSING", stage="EMBED")
+        t_embed = time.perf_counter()
         chunk_texts = [c["text"] for c in result.chunks]
 
         all_vectors: list[list[float]] = []
@@ -125,6 +147,11 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
             all_vectors.extend(embed_result.vectors)
             total_tokens += embed_result.total_tokens
             estimated_cost += embed_result.total_tokens * _EMBED_RATE
+        embed_ms = (time.perf_counter() - t_embed) * 1000
+        logger.info(
+            "📄 [ingest] EMBED done doc=%s vectors=%d tokens=%d %.1fs",
+            document_id, len(all_vectors), total_tokens, embed_ms / 1000,
+        )
 
         # 5. Delete existing chunks (safe for retries)
         await asyncio.to_thread(
@@ -201,15 +228,22 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
             _upsert_user_usage, supabase, user_id, file_size, total_tokens, estimated_cost
         )
 
+        pipeline_s = time.perf_counter() - pipeline_start
         logger.info(
-            "Document %s processing complete — %d tokens, $%.6f",
-            document_id, total_tokens, estimated_cost,
+            "📄 [ingest] ✅ DONE doc=%s file=%s category=%s chunks=%d tokens=%d cost=$%.6f time=%.1fs",
+            document_id, filename, classification_result.category,
+            len(result.chunks), total_tokens, estimated_cost, pipeline_s,
         )
 
         return {"status": "ok", "chunks": len(result.chunks), "tokens": total_tokens, "cost": estimated_cost}
 
     except Exception as e:
-        logger.exception("Failed to process document %s", document_id)
+        pipeline_s = time.perf_counter() - pipeline_start
+        _fname = filename if "filename" in locals() else "?"
+        logger.exception(
+            "📄 [ingest] ❌ FAILED doc=%s file=%s error=%s time=%.1fs",
+            document_id, _fname, str(e)[:200], pipeline_s,
+        )
         try:
             job_svc.update_job(
                 job_id, "FAILED", error_message=str(e),

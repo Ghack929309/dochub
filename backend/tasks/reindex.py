@@ -6,6 +6,7 @@ Triggered after embedding model upgrade or chunk size change.
 """
 import asyncio
 import logging
+import time
 from functools import lru_cache
 
 from supabase import create_client
@@ -40,12 +41,29 @@ async def reindex_all_documents(ctx: dict) -> dict:
     """
     Re-chunk and re-embed every READY document using the current
     embedding model and chunking settings.
+
+    Resumable: tracks processed doc IDs in Redis so retries skip
+    documents that were already successfully re-indexed.
     """
     settings = get_settings()
     supabase = create_client(settings.supabase_url, settings.supabase_key)
     embedding = _embedding()
     extraction = _extraction()
     current_model = embedding.model_name
+
+    # ── Resume support via Redis set ──────────────────────────────────────
+    redis = ctx.get("redis")
+    progress_key = "reindex:processed_ids"
+
+    already_done: set[str] = set()
+    if redis:
+        raw = await redis.smembers(progress_key)
+        already_done = {m.decode() if isinstance(m, bytes) else m for m in raw}
+        if already_done:
+            logger.info(
+                "🔄 [reindex] Resuming — %d documents already completed in previous attempt",
+                len(already_done),
+            )
 
     # Find all READY documents for full corpus re-indexing
     result = await asyncio.to_thread(
@@ -55,16 +73,35 @@ async def reindex_all_documents(ctx: dict) -> dict:
         .execute()
     )
     all_docs = result.data or []
+    total_docs = len(all_docs)
+    logger.info("🔄 [reindex] Starting — %d documents total, %d remaining", total_docs, total_docs - len(already_done))
+    reindex_start = time.perf_counter()
 
     processed = 0
     skipped = 0
     failed = 0
     total_tokens = 0
 
-    for doc in all_docs:
+    for idx, doc in enumerate(all_docs, 1):
         doc_id = doc["id"]
+        doc_filename = doc.get("filename", "?")
+        doc_key = doc.get("object_key", "?")
+
+        # Skip documents completed in a previous attempt
+        if doc_id in already_done:
+            skipped += 1
+            logger.info(
+                "🔄 [reindex] [%d/%d] ⏭️  SKIP doc=%s file=%s (already done)",
+                idx, total_docs, doc_id, doc_filename,
+            )
+            continue
+
         try:
-            logger.info("Re-indexing document %s", doc_id)
+            t_doc = time.perf_counter()
+            logger.info(
+                "🔄 [reindex] [%d/%d] START doc=%s file=%s key=%s",
+                idx, total_docs, doc_id, doc_filename, doc_key,
+            )
 
             # 1. Re-extract with new chunk size (512 tokens)
             object_key = doc["object_key"]
@@ -110,18 +147,42 @@ async def reindex_all_documents(ctx: dict) -> dict:
                     lambda b=batch: supabase.table("document_chunks")
                     .insert(b).execute()
                 )
+            doc_s = time.perf_counter() - t_doc
             processed += 1
-            logger.info("Re-indexed document %s: %d chunks", doc_id, len(chunk_rows))
+            logger.info(
+                "🔄 [reindex] [%d/%d] ✅ doc=%s file=%s chunks=%d tokens=%d %.1fs",
+                idx, total_docs, doc_id, doc_filename,
+                len(chunk_rows), total_tokens, doc_s,
+            )
+
+            # Mark this document as done so retries skip it
+            if redis:
+                await redis.sadd(progress_key, doc_id)
 
         except Exception as exc:
-            logger.error("Failed to re-index document %s: %s", doc_id, exc)
+            doc_s = time.perf_counter() - t_doc
+            logger.error(
+                "🔄 [reindex] [%d/%d] ❌ doc=%s file=%s error=%s %.1fs",
+                idx, total_docs, doc_id, doc_filename, str(exc)[:200], doc_s,
+            )
             failed += 1
 
+    total_s = time.perf_counter() - reindex_start
     estimated_cost = total_tokens * _EMBED_RATE
     logger.info(
-        "Re-indexing complete: %d processed, %d skipped, %d failed, %d tokens ($%.4f)",
-        processed, skipped, failed, total_tokens, estimated_cost
+        "🔄 [reindex] COMPLETE — %d/%d ok, %d failed, %d skipped, %d tokens, $%.4f, %.1fs total",
+        processed, total_docs, failed, skipped, total_tokens, estimated_cost, total_s,
     )
+
+    # Clean up progress tracking now that the full batch is done
+    if redis and not failed:
+        await redis.delete(progress_key)
+        logger.info("🔄 [reindex] Cleared resume state (all docs succeeded)")
+    elif redis and failed:
+        logger.info(
+            "🔄 [reindex] Kept resume state (%d failed docs will retry next run)",
+            failed,
+        )
 
     return {
         "processed": processed,

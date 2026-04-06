@@ -1,5 +1,6 @@
 import logging
 import threading
+import time
 
 from sentence_transformers import CrossEncoder
 
@@ -7,6 +8,13 @@ logger = logging.getLogger(__name__)
 
 _model_lock = threading.Lock()
 _model: CrossEncoder | None = None
+
+
+def _preview_text(value: str, max_len: int = 120) -> str:
+    normalized = " ".join(value.split())
+    if len(normalized) <= max_len:
+        return normalized
+    return f"{normalized[: max_len - 3]}..."
 
 
 def _get_model() -> CrossEncoder:
@@ -44,15 +52,62 @@ class RerankerService:
             Each result dict gets a 'rerank_score' field added.
         """
         if not results:
+            logger.info("Reranker skipped: no results to score")
             return results
 
         model = _get_model()
+
+        logger.info(
+            "Reranker start: query=%r candidates=%d content_key=%s top_k=%s",
+            query,
+            len(results),
+            content_key,
+            top_k if top_k is not None else "all",
+        )
+
+        empty_candidates = 0
+        for index, result in enumerate(results[:5], start=1):
+            content = str(result.get(content_key, "") or "")
+            if not content.strip():
+                empty_candidates += 1
+            logger.info(
+                "Reranker input[%d]: doc=%s title=%r base_score=%s snippet_len=%d snippet=%r",
+                index,
+                result.get("document_id"),
+                result.get("title"),
+                result.get("score"),
+                len(content),
+                _preview_text(content),
+            )
+
+        for result in results[5:]:
+            content = str(result.get(content_key, "") or "")
+            if not content.strip():
+                empty_candidates += 1
+
+        if empty_candidates:
+            logger.info(
+                "Reranker input contains %d empty candidates",
+                empty_candidates,
+            )
 
         # Build query-document pairs for the cross-encoder
         pairs = [(query, r.get(content_key, "")) for r in results]
 
         # Score all pairs in one batch (fast — ~30ms for 20 pairs on CPU)
+        started_at = time.perf_counter()
         scores = model.predict(pairs)
+        elapsed_ms = (time.perf_counter() - started_at) * 1000
+
+        score_values = [float(score) for score in scores]
+        logger.info(
+            "Reranker scored %d candidates in %.1fms (min=%.4f max=%.4f avg=%.4f)",
+            len(score_values),
+            elapsed_ms,
+            min(score_values),
+            max(score_values),
+            sum(score_values) / len(score_values),
+        )
 
         # Attach scores and sort descending
         for result, score in zip(results, scores):
@@ -60,7 +115,20 @@ class RerankerService:
 
         reranked = sorted(results, key=lambda r: r["rerank_score"], reverse=True)
 
+        for index, result in enumerate(reranked[:5], start=1):
+            logger.info(
+                "Reranker output[%d]: doc=%s title=%r base_score=%s rerank_score=%.4f",
+                index,
+                result.get("document_id"),
+                result.get("title"),
+                result.get("score"),
+                float(result["rerank_score"]),
+            )
+
         if top_k is not None:
             reranked = reranked[:top_k]
+            logger.info("Reranker truncated output to top_k=%d", top_k)
+
+        logger.info("Reranker complete: returning %d results", len(reranked))
 
         return reranked
