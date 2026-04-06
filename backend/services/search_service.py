@@ -23,11 +23,12 @@ def _clean_dsn(dsn: str) -> str:
     return urlunparse(parsed._replace(query=clean_query))
 
 SEARCH_SQL = """
-    WITH ranked AS (
+    WITH sem_chunks AS (
+        -- Fast HNSW index scan: retrieve nearest chunks
         SELECT
             c.document_id,
-            c.content       AS chunk_content,
-            c.embedding <=> %(query_embedding)s::vector AS distance
+            c.content                                       AS chunk_content,
+            c.embedding <=> %(query_embedding)s::vector     AS distance
         FROM document_chunks c
         JOIN documents d ON d.id = c.document_id
         WHERE d.user_id  = %(user_id)s
@@ -36,20 +37,50 @@ SEARCH_SQL = """
           AND (%(category)s IS NULL OR d.category = %(category)s)
         ORDER BY c.embedding <=> %(query_embedding)s::vector ASC
         LIMIT %(scan_limit)s
+    ),
+    semantic AS (
+        -- Best chunk per document
+        SELECT DISTINCT ON (document_id)
+            document_id, chunk_content, distance
+        FROM sem_chunks
+        ORDER BY document_id, distance
+    ),
+    sem_ranked AS (
+        -- Global semantic rank across deduplicated documents
+        SELECT *, ROW_NUMBER() OVER (ORDER BY distance) AS sem_rank
+        FROM semantic
+    ),
+    keyword AS (
+        -- Keyword signal from pre-computed search_vector (stored tsvector + GIN)
+        SELECT
+            d.id AS document_id,
+            ROW_NUMBER() OVER (
+                ORDER BY ts_rank_cd(d.search_vector,
+                    websearch_to_tsquery('english', %(query_text)s)) DESC
+            ) AS kw_rank
+        FROM documents d
+        WHERE d.user_id  = %(user_id)s
+          AND d.status    = 'READY'
+          AND d.search_vector @@ websearch_to_tsquery('english', %(query_text)s)
+          AND (%(category)s IS NULL OR d.category = %(category)s)
     )
-    SELECT DISTINCT ON (d.id)
-        d.id            AS document_id,
+    SELECT
+        s.document_id,
         d.title,
         d.filename,
         d.category,
         d.summary,
         d.tags,
         d.created_at,
-        r.chunk_content,
-        1 - r.distance  AS similarity
-    FROM ranked r
-    JOIN documents d ON d.id = r.document_id
-    ORDER BY d.id, r.distance ASC;
+        s.chunk_content,
+        (1.0 / (50 + s.sem_rank)
+         + COALESCE(0.75 / (50 + k.kw_rank), 0.0))     AS rrf_score,
+        1.0 - s.distance                                 AS similarity
+    FROM sem_ranked s
+    LEFT JOIN keyword k ON s.document_id = k.document_id
+    JOIN documents d    ON d.id = s.document_id
+    ORDER BY rrf_score DESC
+    LIMIT %(match_count)s;
 """
 
 # ── Module-level connection pool (created once) ──────────────────────────
@@ -89,13 +120,15 @@ class SearchService:
         query_vector = self._embed.embed_single(query)
         logger.info("Embedding generated: dim=%d", len(query_vector))
 
-        # Scan more chunks than final limit so DISTINCT ON still yields enough docs
+        # Scan more chunks than final limit so dedup still yields enough docs
         scan_limit = limit * 5
 
         params = {
             "query_embedding": str(query_vector),
+            "query_text": query,
             "user_id": user_id,
             "scan_limit": scan_limit,
+            "match_count": limit,
             "category": category,
         }
 
@@ -110,13 +143,11 @@ class SearchService:
 
         logger.info("Search returned %d rows", len(rows))
 
-        # Sort by similarity descending (DISTINCT ON forces d.id ordering in SQL)
-        rows.sort(key=lambda r: float(r.get("similarity", 0)), reverse=True)
-        rows = rows[:limit]
-
         for i, row in enumerate(rows[:3]):
-            logger.info("  row[%d] doc=%s sim=%.4f title=%s",
-                        i, row.get("document_id"), float(row.get("similarity", 0)),
+            logger.info("  row[%d] doc=%s rrf=%.4f sim=%.4f title=%s",
+                        i, row.get("document_id"),
+                        float(row.get("rrf_score", 0)),
+                        float(row.get("similarity", 0)),
                         row.get("title"))
 
         return [
@@ -131,7 +162,7 @@ class SearchService:
                     row["created_at"].isoformat() if row.get("created_at") else None
                 ),
                 snippet=row.get("chunk_content", "")[:300],
-                score=round(float(row.get("similarity", 0)), 4),
+                score=round(float(row.get("rrf_score", 0)), 4),
             )
             for row in rows
         ]
