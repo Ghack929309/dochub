@@ -71,7 +71,7 @@ def _get_chunker() -> HybridChunker:
             if _chunker_instance is None:
                 _chunker_instance = HybridChunker(
                     tokenizer="sentence-transformers/all-MiniLM-L6-v2",
-                    max_tokens=256,
+                    max_tokens=512,
                     merge_peers=True,
                 )
                 logger.info("HybridChunker singleton initialized")

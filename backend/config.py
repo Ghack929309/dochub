@@ -44,7 +44,8 @@ class Settings(BaseSettings):
     # OpenAI (Phase 4+)
     openai_api_key: str = ""
     openai_chat_model: str = "gpt-4o-mini"
-    openai_embedding_model: str = "text-embedding-3-small"
+    openai_embedding_model: str = "text-embedding-3-large"
+    openai_embedding_dimensions: int = 1536
 
     # Direct Postgres connection (for vector search)
     database_url: str = ""

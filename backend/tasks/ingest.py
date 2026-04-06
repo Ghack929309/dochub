@@ -25,8 +25,8 @@ logger = logging.getLogger(__name__)
 # GPT-4o-mini
 _CHAT_INPUT_RATE = 0.15 / 1_000_000   # $0.15 per 1M input tokens
 _CHAT_OUTPUT_RATE = 0.60 / 1_000_000  # $0.60 per 1M output tokens
-# text-embedding-3-small
-_EMBED_RATE = 0.02 / 1_000_000        # $0.02 per 1M tokens
+# text-embedding-3-large
+_EMBED_RATE = 0.13 / 1_000_000        # $0.13 per 1M tokens
 
 
 # ── Cached singleton services (reused across jobs) ───────────────────────
@@ -145,7 +145,7 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
                     "content": chunk["text"],
                     "token_count": chunk.get("token_count", len(chunk["text"].split())),
                     "embedding": str(vector) if vector else None,
-                    "embedding_model": "text-embedding-3-small",
+                    "embedding_model": embedding.model_name,
                 }
             )
 

@@ -15,12 +15,17 @@ class EmbeddingResult:
 
 
 class EmbeddingService:
-    """Generate embeddings via OpenAI text-embedding-3-small."""
+    """Generate embeddings via OpenAI text-embedding-3-large."""
 
     def __init__(self):
         settings = get_settings()
         self._client = openai.OpenAI(api_key=settings.openai_api_key)
         self._model = settings.openai_embedding_model
+        self._dimensions = settings.openai_embedding_dimensions
+
+    @property
+    def model_name(self) -> str:
+        return self._model
 
     def embed_texts(self, texts: list[str]) -> EmbeddingResult:
         """Embed a batch of texts. Returns vectors + token usage."""
@@ -30,6 +35,7 @@ class EmbeddingService:
         response = self._client.embeddings.create(
             model=self._model,
             input=texts,
+            dimensions=self._dimensions,
         )
         vectors = [item.embedding for item in response.data]
         total_tokens = response.usage.total_tokens if response.usage else 0
