@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from "react";
-import { Link, useOutletContext } from "react-router";
+import { Link } from "react-router";
 import { Icon } from "~/components/Icon";
 import type { UploadFile } from "~/types/upload";
 import {
@@ -9,10 +9,6 @@ import {
   uploadFileToTigris,
   confirmUpload,
 } from "~/services/upload";
-
-export function meta() {
-  return [{ title: "Upload - DocOrganizer" }];
-}
 
 const ACCEPTED_TYPES = new Set([
   "application/pdf",
@@ -37,8 +33,12 @@ function fileIcon(contentType: string): string {
   return contentType.startsWith("image/") ? "camera" : "file-text";
 }
 
-export default function Upload() {
-  const { accessToken } = useOutletContext<{ accessToken: string }>();
+interface UploadSheetProps {
+  accessToken: string;
+  onClose: () => void;
+}
+
+export function UploadSheet({ accessToken, onClose }: UploadSheetProps) {
   const [files, setFiles] = useState<UploadFile[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -117,7 +117,6 @@ export default function Upload() {
             }),
           );
         } catch (err) {
-          // If dup check fails, still allow upload but surface the error
           const message =
             err instanceof Error ? err.message : "Duplicate check failed";
           setFiles((prev) =>
@@ -205,6 +204,8 @@ export default function Upload() {
   );
 
   const pendingCount = files.filter((f) => f.status === "pending").length;
+  const allDone =
+    files.length > 0 && files.every((f) => f.status === "done" || f.status === "skipped");
 
   const onDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -228,153 +229,139 @@ export default function Upload() {
   );
 
   return (
-    <div className="min-h-screen bg-bg flex flex-col">
-      {/* Dim Area */}
-      <Link to="/" className="h-[260px] bg-bg/50" />
-
-      {/* Bottom Sheet */}
-      <div className="flex-1 flex flex-col items-center gap-5 bg-surface rounded-t-3xl px-6 pt-3 pb-6">
-        {/* Drag Handle */}
-        <div className="w-8 h-1 rounded-full bg-[#3A3A40]" />
-
-        {/* Title */}
-        <div className="flex items-center justify-center w-full">
-          <span className="text-lg font-semibold text-text-primary">
-            Upload Document
-          </span>
+    <div className="flex flex-col gap-5">
+      {/* Drop Zone */}
+      <div
+        className={`flex flex-col items-center justify-center gap-2.5 w-full h-45 rounded-2xl border-2 border-dashed cursor-pointer transition-colors ${
+          isDragging ? "border-accent bg-accent/5" : "border-border"
+        }`}
+        onDragOver={onDragOver}
+        onDragLeave={onDragLeave}
+        onDrop={onDrop}
+        onClick={() => fileInputRef.current?.click()}
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          accept={ACCEPT_STRING}
+          className="hidden"
+          onChange={(e) => {
+            if (e.target.files) handleFilesSelected(e.target.files);
+            e.target.value = "";
+          }}
+        />
+        <div className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center">
+          <Icon name="upload" size={24} color="#6366F1" />
         </div>
+        <span className="text-sm font-medium text-text-primary">
+          Drag & drop files here
+        </span>
+        <span className="text-xs text-text-secondary">
+          or tap to browse · PDF, DOCX, XLSX, Images, TXT, CSV
+        </span>
+      </div>
 
-        {/* Drop Zone */}
-        <div
-          className={`flex flex-col items-center justify-center gap-2.5 w-full h-45 rounded-2xl border-2 border-dashed cursor-pointer transition-colors ${
-            isDragging ? "border-accent bg-accent/5" : "border-border"
-          }`}
-          onDragOver={onDragOver}
-          onDragLeave={onDragLeave}
-          onDrop={onDrop}
-          onClick={() => fileInputRef.current?.click()}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            accept={ACCEPT_STRING}
-            className="hidden"
-            onChange={(e) => {
-              if (e.target.files) handleFilesSelected(e.target.files);
-              e.target.value = "";
-            }}
-          />
-          <div className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center">
-            <Icon name="upload" size={24} color="#6366F1" />
-          </div>
-          <span className="text-sm font-medium text-text-primary">
-            Drag & drop files here
-          </span>
-          <span className="text-xs text-text-secondary">
-            or tap to browse · PDF, DOCX, XLSX, Images, TXT, CSV
-          </span>
-        </div>
-
-        {/* File List */}
-        {files.length > 0 && (
-          <div className="flex flex-col gap-3 w-full max-h-[300px] overflow-y-auto">
-            {files.map((uf) => (
-              <div key={uf.id} className="flex flex-col w-full">
-                <div
-                  className={`flex items-center gap-3 w-full bg-surface-2 rounded-xl px-4 py-3.5 border border-border ${
-                    uf.status === "skipped" ? "opacity-50" : ""
-                  }`}
-                >
-                  <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center shrink-0">
-                    <Icon
-                      name={fileIcon(uf.file.type)}
-                      size={20}
-                      color="#6366F1"
-                    />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p
-                      className={`text-sm font-medium text-text-primary truncate ${
-                        uf.status === "skipped" ? "line-through" : ""
-                      }`}
-                    >
-                      {uf.file.name}
-                    </p>
-                    <p className="text-xs text-text-secondary mt-0.5">
-                      {formatFileSize(uf.file.size)}
-                      {uf.status === "hashing" && " · Hashing..."}
-                      {uf.status === "checking" && " · Checking..."}
-                      {uf.status === "uploading" && ` · ${uf.progress}%`}
-                      {uf.status === "confirming" && " · Confirming..."}
-                      {uf.status === "done" && " · Done"}
-                      {uf.status === "error" && ` · ${uf.error}`}
-                      {uf.status === "skipped" && " · Skipped"}
-                    </p>
-                    {/* Progress bar */}
-                    {uf.status === "uploading" && (
-                      <div className="w-full h-1.5 bg-border rounded-full mt-2">
-                        <div
-                          className="h-full bg-accent rounded-full transition-all"
-                          style={{ width: `${uf.progress}%` }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {uf.status === "done" && (
-                      <Icon name="check-circle" size={18} color="#22C55E" />
-                    )}
-                    {uf.status === "error" && (
-                      <>
-                        <Icon name="alert-triangle" size={18} color="#EF4444" />
-                        <button onClick={() => retryFile(uf.id)}>
-                          <Icon name="refresh-cw" size={16} color="#6366F1" />
-                        </button>
-                      </>
-                    )}
-                    {(uf.status === "pending" || uf.status === "error") && (
-                      <button onClick={() => removeFile(uf.id)}>
-                        <Icon name="x" size={18} color="#94A3B8" />
-                      </button>
-                    )}
-                  </div>
+      {/* File List */}
+      {files.length > 0 && (
+        <div className="flex flex-col gap-3 w-full max-h-[300px] overflow-y-auto scrollbar-hide">
+          {files.map((uf) => (
+            <div key={uf.id} className="flex flex-col w-full">
+              <div
+                className={`flex items-center gap-3 w-full bg-surface-2 rounded-xl px-4 py-3.5 border border-border ${
+                  uf.status === "skipped" ? "opacity-50" : ""
+                }`}
+              >
+                <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center shrink-0">
+                  <Icon
+                    name={fileIcon(uf.file.type)}
+                    size={20}
+                    color="#6366F1"
+                  />
                 </div>
-
-                {/* Duplicate warning */}
-                {uf.duplicate && uf.status === "pending" && (
-                  <div className="flex items-center gap-2 px-4 py-2 mt-1 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
-                    <Icon name="alert-triangle" size={14} color="#EAB308" />
-                    <span className="text-xs text-yellow-400 flex-1">
-                      Duplicate of {uf.duplicate.filename}
-                    </span>
-                    <button
-                      className="text-xs font-medium text-accent"
-                      onClick={() => keepFile(uf.id)}
-                    >
-                      Upload anyway
+                <div className="flex-1 min-w-0">
+                  <p
+                    className={`text-sm font-medium text-text-primary truncate ${
+                      uf.status === "skipped" ? "line-through" : ""
+                    }`}
+                  >
+                    {uf.file.name}
+                  </p>
+                  <p className="text-xs text-text-secondary mt-0.5">
+                    {formatFileSize(uf.file.size)}
+                    {uf.status === "hashing" && " · Hashing..."}
+                    {uf.status === "checking" && " · Checking..."}
+                    {uf.status === "uploading" && ` · ${uf.progress}%`}
+                    {uf.status === "confirming" && " · Confirming..."}
+                    {uf.status === "done" && " · Done"}
+                    {uf.status === "error" && ` · ${uf.error}`}
+                    {uf.status === "skipped" && " · Skipped"}
+                  </p>
+                  {/* Progress bar */}
+                  {uf.status === "uploading" && (
+                    <div className="w-full h-1.5 bg-border rounded-full mt-2">
+                      <div
+                        className="h-full bg-accent rounded-full transition-all"
+                        style={{ width: `${uf.progress}%` }}
+                      />
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {uf.status === "done" && (
+                    <Icon name="check-circle" size={18} color="#22C55E" />
+                  )}
+                  {uf.status === "error" && (
+                    <>
+                      <Icon name="alert-triangle" size={18} color="#EF4444" />
+                      <button onClick={() => retryFile(uf.id)}>
+                        <Icon name="refresh-cw" size={16} color="#6366F1" />
+                      </button>
+                    </>
+                  )}
+                  {(uf.status === "pending" || uf.status === "error") && (
+                    <button onClick={() => removeFile(uf.id)}>
+                      <Icon name="x" size={18} color="#94A3B8" />
                     </button>
-                    <button
-                      className="text-xs font-medium text-text-secondary"
-                      onClick={() => skipFile(uf.id)}
-                    >
-                      Skip
-                    </button>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
-            ))}
-          </div>
-        )}
 
-        {/* Upload count */}
-        {pendingCount > 0 && (
-          <p className="text-xs text-text-secondary">
-            {pendingCount} file{pendingCount !== 1 ? "s" : ""} ready
-          </p>
-        )}
+              {/* Duplicate warning */}
+              {uf.duplicate && uf.status === "pending" && (
+                <div className="flex items-center gap-2 px-4 py-2 mt-1 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
+                  <Icon name="alert-triangle" size={14} color="#EAB308" />
+                  <span className="text-xs text-yellow-400 flex-1">
+                    Duplicate of {uf.duplicate.filename}
+                  </span>
+                  <button
+                    className="text-xs font-medium text-accent"
+                    onClick={() => keepFile(uf.id)}
+                  >
+                    Upload anyway
+                  </button>
+                  <button
+                    className="text-xs font-medium text-text-secondary"
+                    onClick={() => skipFile(uf.id)}
+                  >
+                    Skip
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
 
-        {/* Upload Button */}
+      {/* Upload count */}
+      {pendingCount > 0 && (
+        <p className="text-xs text-text-secondary text-center">
+          {pendingCount} file{pendingCount !== 1 ? "s" : ""} ready
+        </p>
+      )}
+
+      {/* Upload Button */}
+      {!allDone && (
         <button
           className="flex items-center justify-center gap-2 w-full h-[50px] rounded-xl bg-accent shadow-lg shadow-accent/20 disabled:opacity-50 disabled:cursor-not-allowed"
           disabled={pendingCount === 0 || isUploading}
@@ -385,15 +372,32 @@ export default function Upload() {
             {isUploading ? "Uploading..." : "Upload All"}
           </span>
         </button>
+      )}
 
-        {/* Scan Document Link */}
-        <Link to="/scan" className="flex items-center justify-center gap-1.5">
-          <Icon name="camera" size={16} color="#6366F1" />
-          <span className="text-[13px] font-medium text-accent">
-            Scan Document
+      {/* Done state */}
+      {allDone && (
+        <button
+          className="flex items-center justify-center gap-2 w-full h-[50px] rounded-xl bg-success/15 border border-success/30"
+          onClick={onClose}
+        >
+          <Icon name="check-circle" size={18} color="#34D399" />
+          <span className="text-base font-semibold text-success">
+            All Done — Close
           </span>
-        </Link>
-      </div>
+        </button>
+      )}
+
+      {/* Scan Document Link */}
+      <Link
+        to="/scan"
+        onClick={onClose}
+        className="flex items-center justify-center gap-1.5"
+      >
+        <Icon name="camera" size={16} color="#6366F1" />
+        <span className="text-[13px] font-medium text-accent">
+          Scan Document
+        </span>
+      </Link>
     </div>
   );
 }

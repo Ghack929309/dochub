@@ -172,7 +172,7 @@ export default function Home() {
 
       {/* FAB */}
       <Link
-        to="/upload"
+        to="/dashboard"
         className="fixed bottom-28 right-5 w-14 h-14 rounded-full bg-accent flex items-center justify-center shadow-lg shadow-accent/20 z-50"
       >
         <Icon name="plus" size={24} color="#FFFFFF" />

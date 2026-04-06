@@ -1,8 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useOutletContext } from "react-router";
 import { Icon } from "~/components/Icon";
-import { TabBar } from "~/components/TabBar";
-import { FAB } from "~/components/FAB";
 import { prisma } from "~/services/db.server";
 import { createSupabaseClient } from "~/services/supabase.server";
 import { fetchDocuments } from "~/services/api";
@@ -97,7 +95,10 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function Documents({ loaderData }: Route.ComponentProps) {
   const { documents, hasMore: initialHasMore } = loaderData;
-  const { accessToken } = useOutletContext<{ accessToken: string }>();
+  const { accessToken, openUpload } = useOutletContext<{
+    accessToken: string;
+    openUpload: () => void;
+  }>();
   const [activeFilter, setActiveFilter] = useState("All");
   const [allDocs, setAllDocs] = useState(documents);
   const [hasMore, setHasMore] = useState(initialHasMore);
@@ -170,9 +171,9 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
           Documents
         </span>
         <div className="flex items-center gap-4">
-          <Link to="/upload">
+          <button onClick={openUpload}>
             <Icon name="plus" size={22} color="#6366F1" />
-          </Link>
+          </button>
         </div>
       </div>
 
@@ -216,9 +217,9 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
             <p className="text-sm text-text-secondary text-center">
               No documents yet.
               <br />
-              <Link to="/upload" className="text-accent font-medium">
+              <button onClick={openUpload} className="text-accent font-medium underline-offset-2 hover:underline">
                 Upload your first document
-              </Link>
+              </button>
             </p>
           </div>
         ) : (
@@ -270,9 +271,6 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
           </div>
         )}
       </div>
-
-      <FAB />
-      <TabBar />
     </div>
   );
 }

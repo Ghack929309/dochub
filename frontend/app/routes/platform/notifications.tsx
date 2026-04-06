@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { Icon } from "~/components/Icon";
-import { TabBar } from "~/components/TabBar";
-import { FAB } from "~/components/FAB";
 import { prisma } from "~/services/db.server";
 import { createSupabaseClient } from "~/services/supabase.server";
 import type { Route } from "./+types/notifications";
@@ -227,9 +225,6 @@ export default function Notifications({ loaderData }: Route.ComponentProps) {
           })
         )}
       </div>
-
-      <FAB />
-      <TabBar />
     </div>
   );
 }
