@@ -10,11 +10,12 @@ import { FAB } from "./FAB";
 import { Icon } from "./Icon";
 
 interface ScanFABProps {
-  accessToken: string;
+  accessToken: string | null;
   onUpload?: () => void;
+  hidden?: boolean;
 }
 
-export function ScanFAB({ accessToken, onUpload }: ScanFABProps) {
+export function ScanFAB({ accessToken, onUpload, hidden }: ScanFABProps) {
   const navigate = useNavigate();
   const [isScanning, setIsScanning] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -22,6 +23,7 @@ export function ScanFAB({ accessToken, onUpload }: ScanFABProps) {
   const [error, setError] = useState<string | null>(null);
 
   const handleScan = useCallback(async () => {
+    if (!accessToken) return;
     setIsScanning(true);
     setError(null);
 
@@ -72,7 +74,7 @@ export function ScanFAB({ accessToken, onUpload }: ScanFABProps) {
 
   return (
     <>
-      <FAB onUpload={onUpload} onScan={handleScan} />
+      <FAB onUpload={onUpload} onScan={handleScan} hidden={hidden} />
 
       {(isScanning || isUploading) && (
         <div className="fixed inset-0 bg-bg/80 backdrop-blur-sm z-50 flex items-center justify-center">

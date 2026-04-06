@@ -33,7 +33,7 @@ function fileIcon(contentType: string): string {
 }
 
 interface UploadSheetProps {
-  accessToken: string;
+  accessToken: string | null;
   onClose: () => void;
 }
 
@@ -92,7 +92,7 @@ export function UploadSheet({ accessToken, onClose }: UploadSheetProps) {
       }
 
       // Check duplicates
-      if (hashed.length > 0) {
+      if (hashed.length > 0 && accessToken) {
         try {
           const duplicates = await checkDuplicates(
             accessToken,
@@ -132,6 +132,7 @@ export function UploadSheet({ accessToken, onClose }: UploadSheetProps) {
   );
 
   const handleUploadAll = useCallback(async () => {
+    if (!accessToken) return;
     setIsUploading(true);
     const pending = files.filter((f) => f.status === "pending");
 
@@ -392,11 +393,12 @@ export function UploadSheet({ accessToken, onClose }: UploadSheetProps) {
   );
 }
 
-function ScanButton({ accessToken, onClose }: { accessToken: string; onClose: () => void }) {
+function ScanButton({ accessToken, onClose }: { accessToken: string | null; onClose: () => void }) {
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
 
   const handleScan = useCallback(async () => {
+    if (!accessToken) return;
     setScanning(true);
     setScanError(null);
     try {

@@ -4,9 +4,10 @@ import { Icon } from "./Icon";
 interface FABProps {
   onUpload?: () => void;
   onScan?: () => void;
+  hidden?: boolean;
 }
 
-export function FAB({ onUpload, onScan }: FABProps) {
+export function FAB({ onUpload, onScan, hidden }: FABProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -59,7 +60,9 @@ export function FAB({ onUpload, onScan }: FABProps) {
       {/* FAB Button */}
       <button
         onClick={() => setOpen(!open)}
-        className="fixed bottom-[120px] right-6 w-14 h-14 rounded-full bg-accent flex items-center justify-center z-50 transition-transform duration-200"
+        className={`fixed bottom-[120px] right-6 w-14 h-14 rounded-full bg-accent flex items-center justify-center z-50 transition-all duration-200 ${
+          hidden ? "opacity-0 pointer-events-none" : "opacity-100"
+        }`}
         style={{
           boxShadow: "0 8px 24px #6366F133",
           transform: open ? "rotate(45deg)" : "rotate(0deg)",
