@@ -39,12 +39,12 @@ class Settings(BaseSettings):
     tigris_access_key_id: str = ""
     tigris_secret_access_key: str = ""
     tigris_endpoint_url: str 
-    tigris_bucket_name: str = "docorganizer-docs"
+    tigris_bucket_name: str 
 
     # OpenAI (Phase 4+)
     openai_api_key: str = ""
-    openai_chat_model: str = "gpt-4o-mini"
-    openai_embedding_model: str = "text-embedding-3-large"
+    openai_chat_model: str 
+    openai_embedding_model: str 
     openai_embedding_dimensions: int = 1536
 
     # Direct Postgres connection (for vector search)
