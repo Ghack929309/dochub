@@ -2,10 +2,13 @@ import logging
 from dataclasses import dataclass
 
 import openai
+import tiktoken
 
 from backend.config import get_settings
 
 logger = logging.getLogger(__name__)
+
+_MAX_EMBEDDING_TOKENS = 8191
 
 
 @dataclass
@@ -22,15 +25,29 @@ class EmbeddingService:
         self._client = openai.OpenAI(api_key=settings.openai_api_key)
         self._model = settings.openai_embedding_model
         self._dimensions = settings.openai_embedding_dimensions
+        self._enc = tiktoken.encoding_for_model(self._model)
 
     @property
     def model_name(self) -> str:
         return self._model
 
+    def _truncate(self, text: str) -> str:
+        """Truncate text to fit within OpenAI's embedding token limit."""
+        tokens = self._enc.encode(text)
+        if len(tokens) <= _MAX_EMBEDDING_TOKENS:
+            return text
+        logger.warning(
+            "Truncating embedding input from %d to %d tokens",
+            len(tokens), _MAX_EMBEDDING_TOKENS,
+        )
+        return self._enc.decode(tokens[:_MAX_EMBEDDING_TOKENS])
+
     def embed_texts(self, texts: list[str]) -> EmbeddingResult:
         """Embed a batch of texts. Returns vectors + token usage."""
         if not texts:
             return EmbeddingResult(vectors=[], total_tokens=0)
+
+        texts = [self._truncate(t) for t in texts]
 
         response = self._client.embeddings.create(
             model=self._model,

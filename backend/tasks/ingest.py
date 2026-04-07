@@ -153,6 +153,14 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
             document_id, len(all_vectors), total_tokens, embed_ms / 1000,
         )
 
+        # 4b. Embed the classification summary as an additional searchable chunk
+        summary_text = f"[Document Summary] {classification_result.summary}"
+        summary_embed_result = await asyncio.to_thread(
+            embedding.embed_texts, [summary_text]
+        )
+        total_tokens += summary_embed_result.total_tokens
+        estimated_cost += summary_embed_result.total_tokens * _EMBED_RATE
+
         # 5. Delete existing chunks (safe for retries)
         await asyncio.to_thread(
             lambda: supabase.table("document_chunks")
@@ -175,6 +183,19 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
                     "embedding_model": embedding.model_name,
                 }
             )
+
+        # Append the summary as one more chunk
+        summary_vector = summary_embed_result.vectors[0] if summary_embed_result.vectors else None
+        chunk_rows.append(
+            {
+                "document_id": document_id,
+                "chunk_index": len(result.chunks),
+                "content": summary_text,
+                "token_count": len(summary_text.split()),
+                "embedding": str(summary_vector) if summary_vector else None,
+                "embedding_model": embedding.model_name,
+            }
+        )
 
         inserted_count = 0
         if chunk_rows:

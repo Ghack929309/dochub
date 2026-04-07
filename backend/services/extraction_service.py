@@ -19,6 +19,16 @@ from docling.datamodel.pipeline_options import (
 from docling.datamodel.base_models import InputFormat
 from docling_core.transforms.chunker.tokenizer.huggingface import HuggingFaceTokenizer
 
+# macOS-native OCR is best on Apple Silicon; fall back to auto for portability
+try:
+    from docling.datamodel.pipeline_options import OcrMacOptions as _OcrEngine
+
+    _ocr_options = _OcrEngine(force_full_page_ocr=True, recognition="accurate")
+except ImportError:
+    from docling.datamodel.pipeline_options import OcrAutoOptions as _OcrEngine  # type: ignore[assignment]
+
+    _ocr_options = _OcrEngine(force_full_page_ocr=True)
+
 from backend.services.storage_service import StorageService
 
 logger = logging.getLogger(__name__)
@@ -132,21 +142,34 @@ def _get_converter() -> DocumentConverter:
     if _converter_instance is None:
         with _converter_lock:
             if _converter_instance is None:
-                pipeline_opts = PdfPipelineOptions(
+                _shared_accel = AcceleratorOptions(num_threads=2)
+                _shared_table = TableStructureOptions(mode=TableFormerMode.ACCURATE)
+
+                # PDF pipeline: OCR enabled but not forced full-page (PDFs have embedded text)
+                pdf_pipeline_opts = PdfPipelineOptions(
                     do_ocr=True,
                     do_table_structure=True,
-                    table_structure_options=TableStructureOptions(
-                        mode=TableFormerMode.ACCURATE,
-                    ),
-                    accelerator_options=AcceleratorOptions(num_threads=2),
+                    table_structure_options=_shared_table,
+                    accelerator_options=_shared_accel,
                 )
+
+                # IMAGE pipeline: force full-page OCR + native macOS Vision (or auto fallback)
+                image_pipeline_opts = PdfPipelineOptions(
+                    do_ocr=True,
+                    ocr_options=_ocr_options,
+                    do_table_structure=True,
+                    table_structure_options=_shared_table,
+                    accelerator_options=_shared_accel,
+                    generate_picture_images=True,
+                )
+
                 _converter_instance = DocumentConverter(
                     format_options={
                         InputFormat.PDF: PdfFormatOption(
-                            pipeline_options=pipeline_opts,
+                            pipeline_options=pdf_pipeline_opts,
                         ),
                         InputFormat.IMAGE: ImageFormatOption(
-                            pipeline_options=pipeline_opts,
+                            pipeline_options=image_pipeline_opts,
                         ),
                     }
                 )
