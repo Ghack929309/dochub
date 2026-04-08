@@ -10,8 +10,8 @@ logger = logging.getLogger(__name__)
 
 _MAX_EMBEDDING_TOKENS = 8191
 
-# Short texts (< 2 000 chars) are always under the 8 191-token limit.
-# Skipping tiktoken tokenisation saves ~5-10 ms per search query.
+# Short texts (<2000 chars) are always under the 8191-token limit.
+# Skipping tiktoken tokenisation saves ~5-10ms per search query.
 _FAST_PATH_CHAR_LIMIT = 2000
 
 
@@ -44,8 +44,8 @@ class EmbeddingService:
     def _truncate(self, text: str) -> str:
         """Truncate text to fit within OpenAI's embedding token limit.
 
-        Fast-path: texts shorter than ``_FAST_PATH_CHAR_LIMIT`` characters are
-        returned as-is because they can never exceed the 8 191-token limit.
+        Fast path: texts shorter than ``_FAST_PATH_CHAR_LIMIT`` characters are
+        returned as-is because they can never exceed the 8191-token limit.
         """
         if len(text) < _FAST_PATH_CHAR_LIMIT:
             return text

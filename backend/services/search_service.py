@@ -6,18 +6,18 @@ Architecture: Parallel Pipeline with Embedding Cache + Startup Warm-up
 
 Latency budget (after warm-up):
   Cached embedding:
-    ~50 ms (parallel SQL) + <1 ms (merge) + ~30 ms (rerank) ≈ 80-130 ms
+    ~50ms (parallel SQL) + <1ms (merge) + ~30ms (rerank) ≈ 80-130ms
   Cold embedding:
-    ~200-500 ms (OpenAI async embed — keyword SQL overlaps)
-    + ~50 ms (vector SQL) + ~30 ms (rerank) ≈ 280-580 ms
+    ~200-500ms (OpenAI async embed — keyword SQL overlaps)
+    + ~50ms (vector SQL) + ~30ms (rerank) ≈ 280-580ms
 
 Key optimisations vs. initial parallel implementation:
   • AsyncOpenAI client  — native HTTP/2, persistent TLS, no thread-pool overhead
-  • Cross-encoder pre-warmed at module import — no 500-1500 ms first-request spike
+  • Cross-encoder pre-warmed at module import — no 500-1500ms first-request spike
   • Startup OpenAI warm-up  — TLS handshake amortised before first real query
   • Merged SET LOCAL into one execute — saves one DB round-trip per vector search
   • hnsw.ef_search lowered 100→64 — faster scan, still excellent recall
-  • tiktoken skipped for short queries — saves ~5-10 ms per call
+  • tiktoken skipped for short queries — saves ~5-10ms per call
   • DB pool created eagerly at startup — no lazy-init latency on first search
 """
 
@@ -299,6 +299,8 @@ class SearchService:
                 created_at=(
                     row["created_at"].isoformat() if row.get("created_at") else None
                 ),
+                # Vector results have chunk_content; keyword-only results
+                # fall back to the document summary (or empty string).
                 snippet=(row.get("chunk_content") or row.get("summary") or "")[:300],
                 score=round(float(row.get("rrf_score", 0)), 4),
             )
@@ -329,6 +331,8 @@ class SearchService:
         embedding_model: str,
     ) -> list[dict]:
         t = time.perf_counter()
+        # Scan 5× the requested limit to give DISTINCT ON enough candidates
+        # per document (each doc may have multiple matching chunks).
         scan_limit = limit * 5
         params = {
             "query_embedding": str(query_vector),
@@ -366,6 +370,8 @@ class SearchService:
             "query_text": query,
             "user_id": user_id,
             "category": category,
+            # Fetch 2× limit so RRF merge has enough keyword candidates
+            # to fuse with the (potentially different) vector result set.
             "kw_limit": limit * 2,
         }
         pool = _get_pool()
