@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useOutletContext, Form, Link } from "react-router";
 import { Icon } from "~/components/Icon";
 import { triggerReindex, fetchUsage, type UsageStats } from "~/services/api";
+import { formatDateTime } from "~/utils/date";
 import type { User } from "@supabase/supabase-js";
 
 export function meta() {
@@ -22,15 +23,6 @@ function formatTokens(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(0)}K`;
   return String(n);
-}
-
-function formatDate(iso: string | undefined): string {
-  if (!iso) return "—";
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date(iso));
 }
 
 function SettingsRow({
@@ -177,8 +169,8 @@ export default function Settings() {
   const storageColor =
     storagePct > 80 ? "#F87171" : storagePct > 60 ? "#FBBF24" : "#6366F1";
 
-  const memberSince = formatDate(user.created_at);
-  const lastSignIn = formatDate(
+  const memberSince = formatDateTime(user.created_at);
+  const lastSignIn = formatDateTime(
     user.last_sign_in_at ?? user.confirmed_at ?? undefined,
   );
 

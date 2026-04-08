@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { Icon } from "./Icon";
+import { formatDateTime } from "~/utils/date";
 
 export interface DocCardItem {
   id: string;
@@ -15,10 +16,13 @@ export interface DocCardItem {
 }
 
 const CATEGORY_MAP: Record<string, { icon: string; color: string }> = {
+  Financial: { icon: "wallet", color: "#FBBF24" },
   Tax: { icon: "receipt", color: "#FBBF24" },
   Banking: { icon: "landmark", color: "#34D399" },
   Legal: { icon: "scale", color: "#F87171" },
   Medical: { icon: "heart-pulse", color: "#60A5FA" },
+  Technical: { icon: "cpu", color: "#A78BFA" },
+  Educational: { icon: "book-open", color: "#34D399" },
   Employment: { icon: "briefcase", color: "#A78BFA" },
   Government: { icon: "building-2", color: "#FB923C" },
   Receipts: { icon: "shopping-bag", color: "#94A3B8" },
@@ -33,14 +37,6 @@ function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date(iso));
 }
 
 export function DocumentCard({ doc }: { doc: DocCardItem }) {
@@ -63,7 +59,7 @@ export function DocumentCard({ doc }: { doc: DocCardItem }) {
             <>
               <span className="text-xs text-text-secondary">·</span>
               <span className="text-xs text-text-secondary">
-                {formatDate(doc.createdAt)}
+                {formatDateTime(doc.createdAt)}
               </span>
             </>
           )}
@@ -99,7 +95,7 @@ export function DocumentRow({ doc }: { doc: DocCardItem }) {
             <>
               <span className="text-xs text-text-secondary">·</span>
               <span className="text-xs text-text-secondary">
-                {formatDate(doc.createdAt)}
+                {formatDateTime(doc.createdAt)}
               </span>
             </>
           )}

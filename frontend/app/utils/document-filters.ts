@@ -1,3 +1,5 @@
+import { formatDateTime } from "~/utils/date";
+
 export type SortKey =
   | "date-desc"
   | "date-asc"
@@ -42,7 +44,10 @@ export function expandFileTypes(types: string[]): string[] {
   return types.flatMap((t) => (t === "Image" ? IMAGE_EXTENSIONS : [t]));
 }
 
-export function matchesFileType(docType: string, filterTypes: string[]): boolean {
+export function matchesFileType(
+  docType: string,
+  filterTypes: string[],
+): boolean {
   return filterTypes.some((ft) =>
     ft === "Image" ? IMAGE_EXTENSIONS.includes(docType) : ft === docType,
   );
@@ -73,11 +78,7 @@ export function formatFileSize(bytes: number): string {
 }
 
 export function formatDate(date: Date): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(date);
+  return formatDateTime(date);
 }
 
 export function sortDocs<
