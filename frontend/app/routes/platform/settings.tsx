@@ -201,7 +201,9 @@ export default function Settings() {
     } catch (error) {
       setReindexError(true);
       setReindexMessage(
-        error instanceof Error ? error.message : "Failed to start reprocessing.",
+        error instanceof Error
+          ? error.message
+          : "Failed to start reprocessing.",
       );
     } finally {
       setIsReindexing(false);
@@ -219,7 +221,6 @@ export default function Settings() {
 
       <div className="overflow-y-auto pb-32 scrollbar-hide">
         <div className="flex flex-col gap-6 px-5 py-4">
-
           {/* Profile Header */}
           <div className="flex flex-col items-center gap-3 bg-linear-to-b from-surface to-bg rounded-2xl p-5">
             {avatarUrl ? (
@@ -264,9 +265,7 @@ export default function Settings() {
               />
               <StatPill
                 label="AI Cost"
-                value={
-                  usage ? `$${usage.total_cost.toFixed(2)}` : "—"
-                }
+                value={usage ? `$${usage.total_cost.toFixed(2)}` : "—"}
                 icon="dollar-sign"
                 color="#34D399"
               />
@@ -285,7 +284,9 @@ export default function Settings() {
                 <span className="flex-1 text-sm font-medium text-text-primary">
                   Member since
                 </span>
-                <span className="text-sm text-text-secondary">{memberSince}</span>
+                <span className="text-sm text-text-secondary">
+                  {memberSince}
+                </span>
               </div>
               <Divider />
               {/* Last sign-in */}
@@ -294,7 +295,9 @@ export default function Settings() {
                 <span className="flex-1 text-sm font-medium text-text-primary">
                   Last sign-in
                 </span>
-                <span className="text-sm text-text-secondary">{lastSignIn}</span>
+                <span className="text-sm text-text-secondary">
+                  {lastSignIn}
+                </span>
               </div>
               <Divider />
               {/* Email verified */}
@@ -316,9 +319,7 @@ export default function Settings() {
                     Storage
                   </span>
                   <span className="text-sm text-text-secondary">
-                    {usage
-                      ? `${formatBytes(storageUsed)} / 5 GB`
-                      : "— / 5 GB"}
+                    {usage ? `${formatBytes(storageUsed)} / 5 GB` : "— / 5 GB"}
                   </span>
                 </div>
                 <div className="h-2 rounded-full bg-surface-2 overflow-hidden ml-8">
@@ -468,13 +469,29 @@ export default function Settings() {
               SUPPORT
             </span>
             <div className="bg-surface rounded-2xl overflow-hidden">
-              <SettingsRow icon="help-circle" iconColor="#94A3B8" label="Help Center" />
+              <SettingsRow
+                icon="help-circle"
+                iconColor="#94A3B8"
+                label="Help Center"
+              />
               <Divider />
-              <SettingsRow icon="message-square" iconColor="#94A3B8" label="Send Feedback" />
+              <SettingsRow
+                icon="message-square"
+                iconColor="#94A3B8"
+                label="Send Feedback"
+              />
               <Divider />
-              <SettingsRow icon="shield" iconColor="#94A3B8" label="Privacy Policy" />
+              <SettingsRow
+                icon="shield"
+                iconColor="#94A3B8"
+                label="Privacy Policy"
+              />
               <Divider />
-              <SettingsRow icon="file-text" iconColor="#94A3B8" label="Terms of Service" />
+              <SettingsRow
+                icon="file-text"
+                iconColor="#94A3B8"
+                label="Terms of Service"
+              />
             </div>
           </div>
 

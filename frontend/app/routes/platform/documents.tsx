@@ -1,5 +1,13 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useCallback,
+  type CSSProperties,
+} from "react";
 import { Link, useOutletContext } from "react-router";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { Icon } from "~/components/Icon";
 import { BottomSheet } from "~/components/BottomSheet";
 import { FilterSheet } from "~/components/FilterSheet";
@@ -107,7 +115,8 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
   const [allDocs, setAllDocs] = useState(documents);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loadingMore, setLoadingMore] = useState(false);
-  const sentinelRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const parentOffsetRef = useRef(0);
 
   // Category chip filter
   const [activeCategory, setActiveCategory] = useState("All");
@@ -224,20 +233,6 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
     appliedDateFrom,
     appliedDateTo,
   ]);
-
-  // IntersectionObserver for infinite scroll
-  useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting) loadMore();
-      },
-      { rootMargin: "200px" },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [loadMore]);
 
   function openFilter() {
     setPendingSort(appliedSort);
@@ -382,10 +377,33 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
   const hasAnyActiveFilter =
     activeCategory !== "All" || advancedFilterCount > 0;
 
+  // Virtualizer — measures list offset then virtualizes document rows
+  useLayoutEffect(() => {
+    parentOffsetRef.current = listRef.current?.offsetTop ?? 0;
+  });
+
+  const virtualizer = useWindowVirtualizer({
+    count: displayedDocs.length,
+    estimateSize: () => 74, // 72px row + 2px gap
+    overscan: 5,
+    scrollMargin: parentOffsetRef.current,
+  });
+
+  const virtualItems = virtualizer.getVirtualItems();
+
+  // Trigger infinite scroll when last virtual item reaches end of list
+  useEffect(() => {
+    const lastItem = virtualItems[virtualItems.length - 1];
+    if (!lastItem) return;
+    if (lastItem.index >= displayedDocs.length - 1 && hasMore && !loadingMore) {
+      loadMore();
+    }
+  }, [virtualItems, displayedDocs.length, hasMore, loadingMore, loadMore]);
+
   return (
     <div className="min-h-screen bg-bg">
       {/* Header */}
-      <div className="flex items-center justify-between h-[52px] px-6">
+      <div className="flex items-center justify-between h-13 px-6">
         {selectionMode ? (
           <>
             <button
@@ -573,7 +591,7 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
       )}
 
       {/* Document List */}
-      <div className="flex flex-col gap-0.5 px-6 pb-28">
+      <div className="pb-28">
         {displayedDocs.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 gap-4">
             <div className="w-16 h-16 rounded-full bg-surface flex items-center justify-center">
@@ -612,109 +630,134 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
             )}
           </div>
         ) : (
-          displayedDocs.map((doc) => {
-            const catStyle = getCategoryStyle(doc.category);
-            const isSelected = selectedIds.has(doc.id);
+          <div
+            ref={listRef}
+            className="relative"
+            style={{ height: virtualizer.getTotalSize() }}
+          >
+            {virtualItems.map((vItem) => {
+              const doc = displayedDocs[vItem.index];
+              const catStyle = getCategoryStyle(doc.category);
+              const isSelected = selectedIds.has(doc.id);
 
-            const rowContent = (
-              <>
-                {selectionMode && (
-                  <div
-                    className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors ${
-                      isSelected
-                        ? "bg-accent border-accent"
-                        : "border-border bg-transparent"
-                    }`}
-                  >
-                    {isSelected && (
-                      <Icon name="check" size={14} color="#FFFFFF" />
-                    )}
-                  </div>
-                )}
-                <div className="flex items-center justify-center w-10 h-12 rounded-lg bg-surface-2">
-                  <Icon name={catStyle.icon} size={20} color={catStyle.color} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-text-primary truncate">
-                    {doc.title}
-                  </p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="text-xs text-text-secondary">
-                      {doc.category}
-                    </span>
-                    <span className="text-xs text-text-secondary">·</span>
-                    <span className="text-xs text-text-secondary">
-                      {formatDate(new Date(doc.createdAt))}
-                    </span>
-                    <span className="text-xs text-text-secondary">·</span>
-                    <span className="text-xs text-text-secondary">
-                      {formatFileSize(doc.fileSize)}
-                    </span>
-                  </div>
-                </div>
-                {(doc.status === "PROCESSING" ||
-                  doc.status === "PENDING_UPLOAD") && (
-                  <span className="text-xs text-yellow-400 shrink-0">
-                    Processing
-                  </span>
-                )}
-                {doc.status === "FAILED" && !selectionMode && (
-                  <button
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      handleRetry(doc.id);
-                    }}
-                    disabled={retryingIds.has(doc.id)}
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-500/10 shrink-0 disabled:opacity-50"
-                  >
+              const rowContent = (
+                <>
+                  {selectionMode && (
+                    <div
+                      className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors ${
+                        isSelected
+                          ? "bg-accent border-accent"
+                          : "border-border bg-transparent"
+                      }`}
+                    >
+                      {isSelected && (
+                        <Icon name="check" size={14} color="#FFFFFF" />
+                      )}
+                    </div>
+                  )}
+                  <div className="flex items-center justify-center w-10 h-12 rounded-lg bg-surface-2">
                     <Icon
-                      name={retryingIds.has(doc.id) ? "loader" : "rotate-cw"}
-                      size={12}
-                      color="#EF4444"
+                      name={catStyle.icon}
+                      size={20}
+                      color={catStyle.color}
                     />
-                    <span className="text-xs font-medium text-red-400">
-                      {retryingIds.has(doc.id) ? "Retrying…" : "Failed · Retry"}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-text-primary truncate">
+                      {doc.title}
+                    </p>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="text-xs text-text-secondary">
+                        {doc.category}
+                      </span>
+                      <span className="text-xs text-text-secondary">·</span>
+                      <span className="text-xs text-text-secondary">
+                        {formatDate(new Date(doc.createdAt))}
+                      </span>
+                      <span className="text-xs text-text-secondary">·</span>
+                      <span className="text-xs text-text-secondary">
+                        {formatFileSize(doc.fileSize)}
+                      </span>
+                    </div>
+                  </div>
+                  {(doc.status === "PROCESSING" ||
+                    doc.status === "PENDING_UPLOAD") && (
+                    <span className="text-xs text-yellow-400 shrink-0">
+                      Processing
                     </span>
-                  </button>
-                )}
-                {doc.status === "FAILED" && selectionMode && (
-                  <span className="text-xs text-red-400 shrink-0">Failed</span>
-                )}
-                {!selectionMode && (
-                  <Icon name="chevron-right" size={18} color="#94A3B8" />
-                )}
-              </>
-            );
-
-            if (selectionMode) {
-              return (
-                <button
-                  key={doc.id}
-                  onClick={() => toggleSelection(doc.id)}
-                  className="flex items-center gap-3 bg-surface rounded-2xl px-3.5 py-3 h-[72px] w-full text-left"
-                >
-                  {rowContent}
-                </button>
+                  )}
+                  {doc.status === "FAILED" && !selectionMode && (
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleRetry(doc.id);
+                      }}
+                      disabled={retryingIds.has(doc.id)}
+                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-500/10 shrink-0 disabled:opacity-50"
+                    >
+                      <Icon
+                        name={retryingIds.has(doc.id) ? "loader" : "rotate-cw"}
+                        size={12}
+                        color="#EF4444"
+                      />
+                      <span className="text-xs font-medium text-red-400">
+                        {retryingIds.has(doc.id)
+                          ? "Retrying…"
+                          : "Failed · Retry"}
+                      </span>
+                    </button>
+                  )}
+                  {doc.status === "FAILED" && selectionMode && (
+                    <span className="text-xs text-red-400 shrink-0">
+                      Failed
+                    </span>
+                  )}
+                  {!selectionMode && (
+                    <Icon name="chevron-right" size={18} color="#94A3B8" />
+                  )}
+                </>
               );
-            }
 
-            return (
-              <Link
-                key={doc.id}
-                to={`/documents/${doc.id}`}
-                className="flex items-center gap-3 bg-surface rounded-2xl px-3.5 py-3 h-[72px]"
-              >
-                {rowContent}
-              </Link>
-            );
-          })
+              const itemStyle: CSSProperties = {
+                position: "absolute",
+                top: 0,
+                left: "1.5rem",
+                right: "1.5rem",
+                height: 72,
+                transform: `translateY(${vItem.start - virtualizer.options.scrollMargin}px)`,
+              };
+
+              if (selectionMode) {
+                return (
+                  <div key={vItem.key} style={itemStyle}>
+                    <button
+                      onClick={() => toggleSelection(doc.id)}
+                      className="flex items-center gap-3 bg-surface rounded-2xl px-3.5 py-3 h-18 w-full text-left"
+                    >
+                      {rowContent}
+                    </button>
+                  </div>
+                );
+              }
+
+              return (
+                <div key={vItem.key} style={itemStyle}>
+                  <Link
+                    to={`/documents/${doc.id}`}
+                    className="flex items-center gap-3 bg-surface rounded-2xl px-3.5 py-3 h-18"
+                  >
+                    {rowContent}
+                  </Link>
+                </div>
+              );
+            })}
+          </div>
         )}
 
-        {/* Infinite scroll sentinel */}
-        {hasMore && (
-          <div ref={sentinelRef} className="flex justify-center py-4">
-            {loadingMore && <Icon name="loader" size={20} color="#6366F1" />}
+        {loadingMore && (
+          <div className="flex justify-center py-4">
+            <Icon name="loader" size={20} color="#6366F1" />
           </div>
         )}
       </div>
