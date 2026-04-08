@@ -20,6 +20,18 @@ async def lifespan(app: FastAPI):
     except Exception:
         logger.warning("Redis not available — jobs will not be enqueued")
         app.state.arq_pool = None
+
+    # ── Search subsystem warm-up ────────────────────────────────────────
+    # The reranker model is already pre-loading via a background thread
+    # started at module-import time (reranking_service.py).
+    # Here we eagerly init the DB pool. Avoid warming a standalone
+    # EmbeddingService instance here, because request handling creates its
+    # own service/client and would not reuse that warmed connection pool.
+    try:
+        from backend.services.search_service import warmup_pool
+        warmup_pool()
+    except Exception as exc:
+        logger.warning("DB pool warmup skipped: %s", exc)
     yield
     # Shutdown: close pool
     if getattr(app.state, "arq_pool", None):
