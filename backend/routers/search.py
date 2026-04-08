@@ -30,7 +30,7 @@ async def search_documents(
 ):
     try:
         logger.info("POST /search  query=%r  user=%s", body.query, user.id)
-        results = svc.search(
+        results = await svc.search(
             query=body.query,
             user_id=user.id,
             limit=body.limit,
