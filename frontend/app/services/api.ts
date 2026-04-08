@@ -170,6 +170,21 @@ export interface ReindexJobResponse {
   status: string;
 }
 
+export interface UsageStats {
+  storage_used: number;
+  document_count: number;
+  total_tokens_used: number;
+  total_cost: number;
+}
+
+export async function fetchUsage(token: string): Promise<UsageStats> {
+  const res = await fetch(`${API_BASE}/usage`, {
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error("Failed to fetch usage");
+  return res.json();
+}
+
 export async function retryDocument(
   token: string,
   documentId: string,

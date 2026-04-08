@@ -1,11 +1,36 @@
-import { useState } from "react";
-import { useOutletContext } from "react-router";
+import { useState, useEffect } from "react";
+import { useOutletContext, Form, Link } from "react-router";
 import { Icon } from "~/components/Icon";
-import { triggerReindex } from "~/services/api";
+import { triggerReindex, fetchUsage, type UsageStats } from "~/services/api";
 import type { User } from "@supabase/supabase-js";
 
 export function meta() {
   return [{ title: "Settings - DocOrganizer" }];
+}
+
+const STORAGE_LIMIT_BYTES = 5 * 1024 * 1024 * 1024; // 5 GB
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  if (bytes < 1024 * 1024 * 1024)
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function formatTokens(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(0)}K`;
+  return String(n);
+}
+
+function formatDate(iso: string | undefined): string {
+  if (!iso) return "—";
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(iso));
 }
 
 function SettingsRow({
@@ -52,7 +77,7 @@ function SettingsRow({
   }
 
   return (
-    <div className="flex items-center gap-3 h-[52px] px-4">
+    <div className="flex items-center gap-3 h-13 px-4">
       <Icon name={icon} size={20} color={iconColor} />
       <span
         className={`flex-1 text-sm font-medium ${
@@ -62,11 +87,6 @@ function SettingsRow({
         {label}
       </span>
       {value && <span className="text-sm text-text-secondary">{value}</span>}
-      <Icon
-        name="chevron-right"
-        size={18}
-        color={danger ? "#F87171" : "#94A3B8"}
-      />
     </div>
   );
 }
@@ -75,23 +95,92 @@ function Divider() {
   return <div className="h-px bg-border" />;
 }
 
+function StatPill({
+  label,
+  value,
+  icon,
+  color,
+}: {
+  label: string;
+  value: string;
+  icon: string;
+  color: string;
+}) {
+  return (
+    <div className="flex-1 flex flex-col items-center gap-1 bg-surface-2 rounded-xl py-3 px-2">
+      <Icon name={icon} size={16} color={color} />
+      <span className="text-[15px] font-bold text-text-primary">{value}</span>
+      <span className="text-[10px] text-text-muted text-center leading-tight">
+        {label}
+      </span>
+    </div>
+  );
+}
+
 export default function Settings() {
   const { user, accessToken } = useOutletContext<{
     user: User;
     accessToken: string | null;
   }>();
+
   const [isReindexing, setIsReindexing] = useState(false);
   const [reindexMessage, setReindexMessage] = useState<string | null>(null);
   const [reindexError, setReindexError] = useState(false);
+  const [usage, setUsage] = useState<UsageStats | null>(null);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    fetchUsage(accessToken)
+      .then(setUsage)
+      .catch(() => {});
+  }, [accessToken]);
 
   const displayName =
-    user.user_metadata?.full_name ?? user.email?.split("@")[0] ?? "User";
+    user.user_metadata?.full_name ??
+    user.user_metadata?.name ??
+    user.email?.split("@")[0] ??
+    "User";
+
   const initials = displayName
     .split(" ")
     .map((w: string) => w[0])
     .join("")
     .toUpperCase()
     .slice(0, 2);
+
+  const avatarUrl: string | undefined =
+    user.user_metadata?.avatar_url ?? user.user_metadata?.picture;
+
+  const provider: string =
+    user.app_metadata?.provider ?? user.identities?.[0]?.provider ?? "email";
+
+  const providerLabel =
+    provider === "google"
+      ? "Google"
+      : provider === "apple"
+        ? "Apple"
+        : provider === "github"
+          ? "GitHub"
+          : "Email";
+
+  const providerIcon =
+    provider === "google"
+      ? "chrome"
+      : provider === "apple"
+        ? "apple"
+        : provider === "github"
+          ? "github"
+          : "mail";
+
+  const storageUsed = usage?.storage_used ?? 0;
+  const storagePct = Math.min((storageUsed / STORAGE_LIMIT_BYTES) * 100, 100);
+  const storageColor =
+    storagePct > 80 ? "#F87171" : storagePct > 60 ? "#FBBF24" : "#6366F1";
+
+  const memberSince = formatDate(user.created_at);
+  const lastSignIn = formatDate(
+    user.last_sign_in_at ?? user.confirmed_at ?? undefined,
+  );
 
   async function handleReindex() {
     if (!accessToken) {
@@ -101,11 +190,9 @@ export default function Settings() {
       );
       return;
     }
-
     setIsReindexing(true);
     setReindexError(false);
     setReindexMessage(null);
-
     try {
       const job = await triggerReindex(accessToken);
       setReindexMessage(
@@ -114,9 +201,7 @@ export default function Settings() {
     } catch (error) {
       setReindexError(true);
       setReindexMessage(
-        error instanceof Error
-          ? error.message
-          : "Failed to start reprocessing.",
+        error instanceof Error ? error.message : "Failed to start reprocessing.",
       );
     } finally {
       setIsReindexing(false);
@@ -132,20 +217,60 @@ export default function Settings() {
         </span>
       </div>
 
-      {/* Scroll Content */}
       <div className="overflow-y-auto pb-32 scrollbar-hide">
         <div className="flex flex-col gap-6 px-5 py-4">
+
           {/* Profile Header */}
-          <div className="flex flex-col items-center gap-3 bg-gradient-to-b from-surface to-bg rounded-2xl p-5">
-            <div className="flex items-center justify-center w-14 h-14 rounded-full bg-accent">
-              <span className="text-xl font-bold text-white">{initials}</span>
+          <div className="flex flex-col items-center gap-3 bg-linear-to-b from-surface to-bg rounded-2xl p-5">
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={displayName}
+                className="w-16 h-16 rounded-full object-cover ring-2 ring-accent/30"
+              />
+            ) : (
+              <div className="flex items-center justify-center w-16 h-16 rounded-full bg-accent">
+                <span className="text-xl font-bold text-white">{initials}</span>
+              </div>
+            )}
+            <div className="flex flex-col items-center gap-0.5">
+              <span className="text-lg font-semibold text-text-primary">
+                {displayName}
+              </span>
+              <span className="text-[13px] text-text-secondary">
+                {user.email ?? ""}
+              </span>
+              <div className="flex items-center gap-1.5 mt-1">
+                <Icon name={providerIcon} size={12} color="#94A3B8" />
+                <span className="text-[11px] text-text-muted">
+                  via {providerLabel}
+                </span>
+              </div>
             </div>
-            <span className="text-lg font-semibold text-text-primary">
-              {displayName}
-            </span>
-            <span className="text-[13px] text-text-secondary">
-              {user.email ?? ""}
-            </span>
+
+            {/* Stats row */}
+            <div className="flex gap-2 w-full mt-1">
+              <StatPill
+                label="Documents"
+                value={usage ? String(usage.document_count) : "—"}
+                icon="files"
+                color="#6366F1"
+              />
+              <StatPill
+                label="AI Tokens"
+                value={usage ? formatTokens(usage.total_tokens_used) : "—"}
+                icon="sparkles"
+                color="#A78BFA"
+              />
+              <StatPill
+                label="AI Cost"
+                value={
+                  usage ? `$${usage.total_cost.toFixed(2)}` : "—"
+                }
+                icon="dollar-sign"
+                color="#34D399"
+              />
+            </div>
           </div>
 
           {/* Account */}
@@ -154,18 +279,36 @@ export default function Settings() {
               ACCOUNT
             </span>
             <div className="bg-surface rounded-2xl overflow-hidden">
-              <SettingsRow
-                icon="user"
-                iconColor="#94A3B8"
-                label="Edit Profile"
-              />
+              {/* Member since */}
+              <div className="flex items-center gap-3 h-13 px-4">
+                <Icon name="calendar" size={20} color="#94A3B8" />
+                <span className="flex-1 text-sm font-medium text-text-primary">
+                  Member since
+                </span>
+                <span className="text-sm text-text-secondary">{memberSince}</span>
+              </div>
               <Divider />
-              <SettingsRow
-                icon="bell"
-                iconColor="#94A3B8"
-                label="Notifications"
-              />
+              {/* Last sign-in */}
+              <div className="flex items-center gap-3 h-13 px-4">
+                <Icon name="log-in" size={20} color="#94A3B8" />
+                <span className="flex-1 text-sm font-medium text-text-primary">
+                  Last sign-in
+                </span>
+                <span className="text-sm text-text-secondary">{lastSignIn}</span>
+              </div>
               <Divider />
+              {/* Email verified */}
+              <div className="flex items-center gap-3 h-13 px-4">
+                <Icon name="shield-check" size={20} color="#34D399" />
+                <span className="flex-1 text-sm font-medium text-text-primary">
+                  Email verified
+                </span>
+                <span className="text-sm text-success">
+                  {user.email_confirmed_at ? "Verified" : "Unverified"}
+                </span>
+              </div>
+              <Divider />
+              {/* Storage */}
               <div className="flex flex-col gap-2 px-4 py-3">
                 <div className="flex items-center gap-3">
                   <Icon name="hard-drive" size={20} color="#94A3B8" />
@@ -173,67 +316,25 @@ export default function Settings() {
                     Storage
                   </span>
                   <span className="text-sm text-text-secondary">
-                    1.2 GB / 5 GB
+                    {usage
+                      ? `${formatBytes(storageUsed)} / 5 GB`
+                      : "— / 5 GB"}
                   </span>
                 </div>
-                <div className="h-2 rounded-full bg-surface-2 overflow-hidden">
+                <div className="h-2 rounded-full bg-surface-2 overflow-hidden ml-8">
                   <div
-                    className="h-full rounded-full bg-accent"
-                    style={{ width: "24%" }}
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${storagePct.toFixed(1)}%`,
+                      backgroundColor: storageColor,
+                    }}
                   />
                 </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Connected Sources */}
-          <div className="flex flex-col gap-3">
-            <span className="text-[11px] font-medium text-text-muted tracking-[1.2px]">
-              CONNECTED SOURCES
-            </span>
-            <div className="bg-surface rounded-2xl overflow-hidden">
-              <div className="flex items-center gap-3 h-14 px-4">
-                <Icon name="mail" size={20} color="#F87171" />
-                <span className="flex-1 text-sm font-medium text-text-primary">
-                  Gmail
-                </span>
-                <span className="text-xs font-medium text-success">
-                  Connected
-                </span>
-                <Icon name="chevron-right" size={18} color="#94A3B8" />
-              </div>
-              <Divider />
-              <div className="flex items-center gap-3 h-14 px-4">
-                <Icon name="mail" size={20} color="#60A5FA" />
-                <span className="flex-1 text-sm font-medium text-text-primary">
-                  Outlook
-                </span>
-                <span className="text-xs font-medium text-text-secondary">
-                  Not connected
-                </span>
-                <Icon name="chevron-right" size={18} color="#94A3B8" />
-              </div>
-              <Divider />
-              <div className="flex items-center gap-3 h-14 px-4">
-                <Icon name="cloud" size={20} color="#60A5FA" />
-                <span className="flex-1 text-sm font-medium text-text-primary">
-                  Dropbox
-                </span>
-                <span className="text-xs font-medium text-warning">
-                  Reconnect
-                </span>
-                <Icon name="chevron-right" size={18} color="#94A3B8" />
-              </div>
-              <Divider />
-              <div className="flex items-center gap-3 h-14 px-4">
-                <Icon name="cloud" size={20} color="#60A5FA" />
-                <span className="flex-1 text-sm font-medium text-text-primary">
-                  OneDrive
-                </span>
-                <span className="text-xs font-medium text-text-secondary">
-                  Not connected
-                </span>
-                <Icon name="chevron-right" size={18} color="#94A3B8" />
+                {storagePct > 80 && (
+                  <p className="text-[11px] text-red-400 ml-8">
+                    Storage almost full — consider deleting old documents.
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -271,7 +372,7 @@ export default function Settings() {
                 value="List"
               />
               <Divider />
-              <div className="flex items-center gap-3 h-[52px] px-4">
+              <div className="flex items-center gap-3 h-13 px-4">
                 <Icon name="refresh-cw" size={20} color="#94A3B8" />
                 <span className="flex-1 text-sm font-medium text-text-primary">
                   Auto-Sync
@@ -293,7 +394,7 @@ export default function Settings() {
                 icon="sparkles"
                 iconColor="#A78BFA"
                 label="Reprocess All Documents"
-                value={isReindexing ? "Starting..." : undefined}
+                value={isReindexing ? "Starting…" : undefined}
                 onClick={handleReindex}
                 disabled={isReindexing}
               />
@@ -307,6 +408,30 @@ export default function Settings() {
                 </div>
               )}
               <Divider />
+              {usage && (
+                <>
+                  <div className="flex items-center gap-3 h-13 px-4">
+                    <Icon name="zap" size={20} color="#FBBF24" />
+                    <span className="flex-1 text-sm font-medium text-text-primary">
+                      Tokens used
+                    </span>
+                    <span className="text-sm text-text-secondary">
+                      {formatTokens(usage.total_tokens_used)}
+                    </span>
+                  </div>
+                  <Divider />
+                  <div className="flex items-center gap-3 h-13 px-4">
+                    <Icon name="receipt" size={20} color="#34D399" />
+                    <span className="flex-1 text-sm font-medium text-text-primary">
+                      Total AI cost
+                    </span>
+                    <span className="text-sm text-text-secondary">
+                      ${usage.total_cost.toFixed(4)}
+                    </span>
+                  </div>
+                  <Divider />
+                </>
+              )}
               <SettingsRow
                 icon="globe"
                 iconColor="#94A3B8"
@@ -343,41 +468,32 @@ export default function Settings() {
               SUPPORT
             </span>
             <div className="bg-surface rounded-2xl overflow-hidden">
-              <SettingsRow
-                icon="help-circle"
-                iconColor="#94A3B8"
-                label="Help Center"
-              />
+              <SettingsRow icon="help-circle" iconColor="#94A3B8" label="Help Center" />
               <Divider />
-              <SettingsRow
-                icon="message-square"
-                iconColor="#94A3B8"
-                label="Send Feedback"
-              />
+              <SettingsRow icon="message-square" iconColor="#94A3B8" label="Send Feedback" />
               <Divider />
-              <SettingsRow
-                icon="shield"
-                iconColor="#94A3B8"
-                label="Privacy Policy"
-              />
+              <SettingsRow icon="shield" iconColor="#94A3B8" label="Privacy Policy" />
               <Divider />
-              <SettingsRow
-                icon="file-text"
-                iconColor="#94A3B8"
-                label="Terms of Service"
-              />
+              <SettingsRow icon="file-text" iconColor="#94A3B8" label="Terms of Service" />
             </div>
           </div>
 
           {/* Version */}
           <p className="text-xs text-text-muted text-center">
-            DocOrganizer v1.0.0 · Made with ✦ AI
+            DocOrganizer v1.0.0 · {user.email ?? ""}
           </p>
 
           {/* Log Out */}
-          <button className="flex items-center justify-center h-[52px] rounded-xl border-[1.5px] border-danger">
-            <span className="text-base font-semibold text-danger">Log Out</span>
-          </button>
+          <Form method="post" action="/auth/logout">
+            <button
+              type="submit"
+              className="flex w-full items-center justify-center h-13 rounded-xl border-[1.5px] border-danger"
+            >
+              <span className="text-base font-semibold text-danger">
+                Log Out
+              </span>
+            </button>
+          </Form>
         </div>
       </div>
     </div>
