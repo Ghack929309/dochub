@@ -10,6 +10,7 @@ import time
 from functools import lru_cache
 
 from supabase import create_client
+from supabase.lib.client_options import SyncClientOptions
 
 from backend.config import get_settings
 from backend.services.embedding_service import EmbeddingService
@@ -46,7 +47,14 @@ async def reindex_all_documents(ctx: dict) -> dict:
     documents that were already successfully re-indexed.
     """
     settings = get_settings()
-    supabase = create_client(settings.supabase_url, settings.supabase_key)
+    supabase = create_client(
+        settings.supabase_url,
+        settings.supabase_key,
+        options=SyncClientOptions(
+            postgrest_client_timeout=30,
+            storage_client_timeout=30,
+        ),
+    )
     embedding = _embedding()
     extraction = _extraction()
     current_model = embedding.model_name

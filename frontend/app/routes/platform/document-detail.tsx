@@ -10,6 +10,7 @@ import {
   fetchDocumentUrl,
 } from "~/services/api";
 import type { Route } from "./+types/document-detail";
+import { BackButton } from "~/components/backButton";
 
 export function meta() {
   return [{ title: "Document Detail - DocOrganizer" }];
@@ -302,13 +303,7 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
           <Icon name="file-x" size={32} color="#475569" />
         </div>
         <p className="text-text-secondary text-sm">Document not found</p>
-        <Link
-          to="/documents"
-          className="text-accent text-sm font-medium flex items-center gap-1.5"
-        >
-          <Icon name="arrow-left" size={14} color="#6366F1" />
-          Back to documents
-        </Link>
+        <BackButton />
       </div>
     );
   }
@@ -322,12 +317,7 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
     <div className="min-h-screen bg-bg flex flex-col">
       {/* ── Header ─── */}
       <div className="flex items-center gap-3 h-14 px-4 bg-bg/80 backdrop-blur-sm sticky top-0 z-20 border-b border-border/50">
-        <Link
-          to="/documents"
-          className="w-9 h-9 rounded-xl bg-surface flex items-center justify-center shrink-0"
-        >
-          <Icon name="arrow-left" size={18} color="#F1F5F9" />
-        </Link>
+        <BackButton />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-text-primary truncate">
             {doc.title}

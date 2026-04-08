@@ -28,6 +28,9 @@ def get_redis_settings() -> RedisSettings:
         port=parsed.port or 6379,
         password=parsed.password,
         database=int(parsed.path.lstrip("/") or 0),
+        conn_timeout=30,
+        conn_retries=5,
+        conn_retry_delay=1,
     )
 
 

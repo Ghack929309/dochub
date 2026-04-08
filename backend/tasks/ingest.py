@@ -11,6 +11,7 @@ from functools import lru_cache
 from pathlib import PurePosixPath
 
 from supabase import create_client
+from supabase.lib.client_options import SyncClientOptions
 
 from backend.config import get_settings
 from backend.services.classification_service import ClassificationService
@@ -63,7 +64,14 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
     6. Track token usage, cost, and user storage
     """
     settings = get_settings()
-    supabase = create_client(settings.supabase_url, settings.supabase_key)
+    supabase = create_client(
+        settings.supabase_url,
+        settings.supabase_key,
+        options=SyncClientOptions(
+            postgrest_client_timeout=30,
+            storage_client_timeout=30,
+        ),
+    )
 
     doc_svc = DocumentService(supabase)
     job_svc = JobService(supabase)
