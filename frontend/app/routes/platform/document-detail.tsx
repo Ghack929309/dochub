@@ -9,6 +9,7 @@ import {
   fetchJobStatus,
   fetchDocumentUrl,
 } from "~/services/api";
+import { getConfidenceMeta } from "~/utils/confidence";
 import { formatDateTime } from "~/utils/date";
 import type { Route } from "./+types/document-detail";
 import { BackButton } from "~/components/backButton";
@@ -341,9 +342,7 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
   }
 
   const cat = getCat(doc.category);
-  const confidencePct = doc.confidence
-    ? Math.round(doc.confidence * 100)
-    : null;
+  const confidence = getConfidenceMeta(doc.confidence);
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-bg">
@@ -482,22 +481,29 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
                 </p>
               </div>
             </div>
-            {confidencePct !== null && (
-              <div className="w-25 flex flex-col items-center justify-center rounded-2xl bg-surface p-3.5">
-                <p className="text-[11px] text-text-secondary">Confidence</p>
+            {confidence && (
+              <div
+                className={`w-31 rounded-2xl p-3.5 ${confidence.surfaceClass}`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-[11px] text-text-secondary">Confidence</p>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${confidence.badgeClass}`}
+                  >
+                    {confidence.label}
+                  </span>
+                </div>
                 <p
-                  className="text-xl font-bold"
-                  style={{
-                    color:
-                      confidencePct >= 80
-                        ? "#34D399"
-                        : confidencePct >= 50
-                          ? "#FBBF24"
-                          : "#F87171",
-                  }}
+                  className={`mt-2 text-xl font-bold ${confidence.valueClass}`}
                 >
-                  {confidencePct}%
+                  {confidence.pct}%
                 </p>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2/80">
+                  <div
+                    className={`h-full rounded-full ${confidence.barClass}`}
+                    style={{ width: `${confidence.pct}%` }}
+                  />
+                </div>
               </div>
             )}
           </div>

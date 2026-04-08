@@ -3,6 +3,7 @@ import { Link, useOutletContext, useSearchParams } from "react-router";
 import { BackButton } from "~/components/backButton";
 import { Icon } from "~/components/Icon";
 import { searchDocuments, type SearchResultItem } from "~/services/api";
+import { getConfidenceMeta } from "~/utils/confidence";
 import { formatDateTime } from "~/utils/date";
 
 const SUGGESTIONS = [
@@ -74,6 +75,8 @@ function SearchResultCard({
   query: string;
 }) {
   const cat = getCat(item.category);
+  const confidence = getConfidenceMeta(item.score);
+
   return (
     <Link
       to={`/documents/${item.document_id}`}
@@ -97,9 +100,24 @@ function SearchResultCard({
             </span>
           )}
         </div>
-        <span className="text-[10px] font-medium text-indigo-400 bg-indigo-500/10 rounded-full px-2 py-0.5 shrink-0">
-          {Math.round(item.score * 100)}%
-        </span>
+        {confidence && (
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            <span className="text-[9px] font-semibold tracking-[0.45px] text-text-muted">
+              CONFIDENCE
+            </span>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${confidence.badgeClass}`}
+            >
+              {confidence.label} {confidence.pct}%
+            </span>
+            <span className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-2">
+              <span
+                className={`block h-full rounded-full ${confidence.barClass}`}
+                style={{ width: `${confidence.pct}%` }}
+              />
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Snippet */}
@@ -130,7 +148,7 @@ function SearchResultCard({
   );
 }
 
-const SEARCH_CACHE_KEY = "searchCache";
+const SEARCH_CACHE_KEY = "searchCache:v2";
 
 function getCachedResults(q: string): SearchResultItem[] | null {
   try {
@@ -256,7 +274,7 @@ export default function Search() {
   };
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-bg">
+    <div className="flex h-dvh flex-col overflow-hidden bg-bg">
       <div className="shrink-0 bg-bg/95 backdrop-blur-sm">
         <div className="flex items-center gap-3 h-18 px-5">
           <BackButton />

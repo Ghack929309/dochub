@@ -23,6 +23,7 @@ Key optimisations vs. initial parallel implementation:
 
 import asyncio
 import logging
+import math
 import threading
 import time
 from collections import OrderedDict
@@ -289,31 +290,31 @@ class SearchService:
         logger.info("rrf_merge: %d vec + %d kw → %d merged (%.2fms)",
                      len(vector_rows), len(keyword_rows), len(merged), merge_ms)
 
-        # ── Phase 6: Build result items
-        results = [
-            SearchResultItem(
-                document_id=str(row["document_id"]),
-                title=row.get("title") or "Untitled",
-                filename=row.get("filename"),
-                category=row.get("category") or "Other",
-                summary=row.get("summary"),
-                tags=row.get("tags") or [],
-                created_at=(
-                    row["created_at"].isoformat() if row.get("created_at") else None
-                ),
-                # Vector results have chunk_content; keyword-only results
-                # fall back to the document summary (or empty string).
-                snippet=(row.get("chunk_content") or row.get("summary") or "")[:300],
-                score=round(float(row.get("rrf_score", 0)), 4),
-            )
-            for row in merged
-        ]
+        # ── Phase 6: Build result payloads with raw retrieval signals
+        result_rows = [self._build_result_row(row) for row in merged]
 
         # ── Phase 7: Cross-encoder rerank (offloaded to thread)
-        if self._reranker and results:
-            results = await loop.run_in_executor(
-                _executor, self._do_rerank, query, results,
+        if self._reranker and result_rows:
+            result_rows = await loop.run_in_executor(
+                _executor, self._do_rerank, query, result_rows,
             )
+
+        result_rows = self._apply_confidence_scores(result_rows)
+
+        results = [
+            SearchResultItem(
+                document_id=row["document_id"],
+                title=row["title"],
+                filename=row["filename"],
+                category=row["category"],
+                summary=row["summary"],
+                tags=row["tags"],
+                created_at=row["created_at"],
+                snippet=row["snippet"],
+                score=row["score"],
+            )
+            for row in result_rows
+        ]
 
         total_ms = (time.perf_counter() - t_start) * 1000
         logger.info("search done query=%r results=%d total=%.0fms "
@@ -456,6 +457,10 @@ class SearchService:
             doc_scores[doc_id] = doc_scores.get(doc_id, 0) + 1.0 / (rrf_k + rank)
             if doc_id not in doc_data:
                 doc_data[doc_id] = dict(row)
+            else:
+                for key, value in row.items():
+                    if value is not None:
+                        doc_data[doc_id][key] = value
 
         # Apply MIN_SIMILARITY filter (keep keyword matches regardless)
         filtered: list[tuple[str, float]] = []
@@ -470,19 +475,122 @@ class SearchService:
 
     # ── private: reranking ───────────────────────────────────────────────
 
-    def _do_rerank(
-        self, query: str, results: list[SearchResultItem],
-    ) -> list[SearchResultItem]:
-        result_dicts = [
-            {**r.model_dump(), "snippet": r.snippet}
-            for r in results
+    @staticmethod
+    def _build_result_row(row: dict) -> dict:
+        created_at = row.get("created_at")
+        return {
+            "document_id": str(row["document_id"]),
+            "title": row.get("title") or "Untitled",
+            "filename": row.get("filename"),
+            "category": row.get("category") or "Other",
+            "summary": row.get("summary"),
+            "tags": row.get("tags") or [],
+            "created_at": created_at.isoformat() if created_at else None,
+            "snippet": (row.get("chunk_content") or row.get("summary") or "")[:300],
+            # Preserve the raw retrieval score for reranker logging.
+            "score": round(float(row.get("rrf_score", 0.0)), 4),
+            "rrf_score": float(row.get("rrf_score", 0.0)),
+            "similarity": (
+                float(row["similarity"])
+                if row.get("similarity") is not None
+                else None
+            ),
+            "kw_score": (
+                float(row["kw_score"])
+                if row.get("kw_score") is not None
+                else None
+            ),
+        }
+
+    @staticmethod
+    def _clamp(value: float, minimum: float = 0.0, maximum: float = 1.0) -> float:
+        return max(minimum, min(maximum, value))
+
+    @staticmethod
+    def _sigmoid(value: float) -> float:
+        if value >= 0:
+            scale = math.exp(-value)
+            return 1.0 / (1.0 + scale)
+        scale = math.exp(value)
+        return scale / (1.0 + scale)
+
+    @staticmethod
+    def _weighted_average(values: list[tuple[float, float]]) -> float:
+        total_weight = sum(weight for _, weight in values if weight > 0)
+        if total_weight == 0:
+            return 0.0
+        total = sum(value * weight for value, weight in values if weight > 0)
+        return total / total_weight
+
+    @classmethod
+    def _apply_confidence_scores(cls, rows: list[dict]) -> list[dict]:
+        if not rows:
+            return rows
+
+        max_rrf = max(float(row.get("rrf_score") or 0.0) for row in rows) or 1.0
+        keyword_scores = [
+            max(float(row.get("kw_score") or 0.0), 0.0)
+            for row in rows
+            if row.get("kw_score") is not None
         ]
+        max_kw = max(keyword_scores) if keyword_scores else 0.0
+        total_rows = len(rows)
+        previous_confidence = 1.0
+
+        for index, row in enumerate(rows, start=1):
+            similarity = row.get("similarity")
+            kw_score = row.get("kw_score")
+
+            rrf_confidence = cls._clamp(float(row.get("rrf_score") or 0.0) / max_rrf)
+            similarity_confidence = (
+                cls._clamp(
+                    (float(similarity) - MIN_SIMILARITY)
+                    / max(1.0 - MIN_SIMILARITY, 1e-6),
+                )
+                if similarity is not None
+                else 0.0
+            )
+            keyword_confidence = (
+                cls._clamp(
+                    math.log1p(max(float(kw_score), 0.0)) / math.log1p(max_kw),
+                )
+                if kw_score is not None and max_kw > 0
+                else 0.0
+            )
+            rank_confidence = (
+                1.0
+                if total_rows == 1
+                else 1.0 - ((index - 1) / (total_rows - 1))
+            )
+
+            retrieval_confidence = cls._weighted_average(
+                [
+                    (rrf_confidence, 0.45),
+                    (similarity_confidence, 0.25 if similarity is not None else 0.0),
+                    (keyword_confidence, 0.15 if kw_score is not None and max_kw > 0 else 0.0),
+                    (rank_confidence, 0.15),
+                ]
+            )
+
+            rerank_score = row.get("rerank_score")
+            confidence = retrieval_confidence
+            if rerank_score is not None:
+                rerank_confidence = cls._sigmoid(float(rerank_score))
+                confidence = (rerank_confidence * 0.65) + (retrieval_confidence * 0.35)
+
+            confidence = cls._clamp(confidence, 0.01, 0.99)
+            confidence = min(confidence, previous_confidence)
+            row["score"] = round(confidence, 4)
+            previous_confidence = confidence
+
+        return rows
+
+    def _do_rerank(
+        self, query: str, results: list[dict],
+    ) -> list[dict]:
         reranked = self._reranker.rerank(
             query=query,
-            results=result_dicts,
+            results=results,
             content_key="snippet",
         )
-        return [
-            SearchResultItem(**{k: v for k, v in d.items() if k != "rerank_score"})
-            for d in reranked
-        ]
+        return reranked

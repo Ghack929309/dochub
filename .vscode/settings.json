@@ -68,6 +68,8 @@
     "/^python -c \"import ast; ast\\.parse\\(open\\('backend/tasks/ingest\\.py'\\)\\.read\\(\\)\\); ast\\.parse\\(open\\('backend/services/storage_service\\.py'\\)\\.read\\(\\)\\); ast\\.parse\\(open\\('backend/worker\\.py'\\)\\.read\\(\\)\\); print\\('All files parse OK'\\)\"$/": {
       "approve": true,
       "matchCommandLine": true
-    }
+    },
+    "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/.venv/bin/python": true,
+    "npm --prefix /Users/jonathancalixte/Desktop/collab/document-organizer/frontend": true
   }
 }
