@@ -274,7 +274,7 @@ export default function Search() {
   };
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-bg">
+    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-bg">
       <div className="shrink-0 bg-bg/95 backdrop-blur-sm">
         <div className="flex items-center gap-3 h-18 px-5">
           <BackButton />
@@ -306,8 +306,8 @@ export default function Search() {
         <div className="h-px bg-border" />
       </div>
 
-      <div className="flex-1 overflow-y-auto">
-        <div className="flex flex-col gap-7 p-5 pb-28">
+      <div className="touch-scroll min-h-0 flex-1 overflow-y-auto overscroll-y-contain scrollbar-hide">
+        <div className="flex flex-col gap-7 p-5 pb-[calc(7rem+env(safe-area-inset-bottom))]">
           {searched && (
             <div className="flex flex-col gap-3">
               <span className="text-[11px] font-semibold text-text-secondary tracking-[0.5px]">
@@ -326,7 +326,7 @@ export default function Search() {
               {error && !loading && (
                 <div className="flex flex-col items-center gap-3 py-6">
                   <div className="flex items-center justify-center w-12 h-12 rounded-full bg-red-500/10">
-                    <Icon name="alert-circle" size={24} color="#F87171" />
+                    <Icon name="alert-triangle" size={24} color="#F87171" />
                   </div>
                   <p className="text-sm text-text-secondary text-center">
                     {error}

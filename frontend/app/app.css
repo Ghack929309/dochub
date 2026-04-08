@@ -36,3 +36,7 @@ body {
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
+
+.touch-scroll {
+  -webkit-overflow-scrolling: touch;
+}

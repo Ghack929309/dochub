@@ -157,11 +157,11 @@ export default function Settings() {
 
   const providerIcon =
     provider === "google"
-      ? "chrome"
+      ? "globe"
       : provider === "apple"
         ? "apple"
         : provider === "github"
-          ? "github"
+          ? "files"
           : "mail";
 
   const storageUsed = usage?.storage_used ?? 0;
