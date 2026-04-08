@@ -24,21 +24,14 @@ async def lifespan(app: FastAPI):
     # ── Search subsystem warm-up ────────────────────────────────────────
     # The reranker model is already pre-loading via a background thread
     # started at module-import time (reranking_service.py).
-    # Here we eagerly init the DB pool and pre-warm the OpenAI TLS
-    # connection so the *first* search query is as fast as subsequent ones.
+    # Here we eagerly init the DB pool. Avoid warming a standalone
+    # EmbeddingService instance here, because request handling creates its
+    # own service/client and would not reuse that warmed connection pool.
     try:
         from backend.services.search_service import warmup_pool
         warmup_pool()
     except Exception as exc:
         logger.warning("DB pool warmup skipped: %s", exc)
-
-    try:
-        from backend.services.embedding_service import EmbeddingService
-        _embed_svc = EmbeddingService()
-        await _embed_svc.warmup()
-    except Exception as exc:
-        logger.warning("OpenAI warmup skipped: %s", exc)
-
     yield
     # Shutdown: close pool
     if getattr(app.state, "arq_pool", None):
