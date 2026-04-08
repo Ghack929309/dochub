@@ -68,7 +68,7 @@ class _EmbeddingCache:
     for queries the user has already issued.  Normalises on lowercase/stripped
     text so "Tax" and " tax " share a cache slot.
 
-    Memory: each 1 536-dim float32 vector ≈ 12 KiB.
+    Memory: each 1536-dim float32 vector ≈ 12 KiB.
     At max_size=1 024 → ~12 MiB peak, well within any server budget.
     """
 
@@ -204,9 +204,9 @@ def _get_pool() -> psycopg2.pool.ThreadedConnectionPool:
             if _pool is None:
                 dsn = _clean_dsn(get_settings().database_url)
                 _pool = psycopg2.pool.ThreadedConnectionPool(
-                    minconn=2, maxconn=10, dsn=dsn,
+                    minconn=2, maxconn=10, dsn=dsn
                 )
-                logger.info("psycopg2 pool initialised (2-10 connections)")
+                logger.info("psycopg2 pool initialized (2-10 connections)")
     return _pool
 
 
