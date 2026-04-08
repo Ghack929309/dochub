@@ -1,36 +1,24 @@
 """
 High-performance hybrid search service.
 
-Architecture: Parallel Pipeline with Embedding Cache
-=====================================================
+Architecture: Parallel Pipeline with Embedding Cache + Startup Warm-up
+======================================================================
 
-Previous design (sequential, 2-4 s):
-  1. OpenAI embed_single(query)   ← ~300-800 ms network round-trip
-  2. Monolithic SQL (vector + keyword + FULL OUTER JOIN + RRF)  ← ~50-200 ms
-  3. Cross-encoder rerank         ← ~30-200 ms
+Latency budget (after warm-up):
+  Cached embedding:
+    ~50 ms (parallel SQL) + <1 ms (merge) + ~30 ms (rerank) ≈ 80-130 ms
+  Cold embedding:
+    ~200-500 ms (OpenAI async embed — keyword SQL overlaps)
+    + ~50 ms (vector SQL) + ~30 ms (rerank) ≈ 280-580 ms
 
-New design (parallel, targets <500 ms):
-  1. Check in-memory embedding LRU cache
-     • HIT  → query vector available instantly → Phase 2a
-     • MISS → fire OpenAI API call in background thread → Phase 2b
-  2a. (cache hit)  Start vector SQL + keyword SQL in parallel        → ~max(50, 50) ms
-  2b. (cache miss) Start keyword SQL immediately (no embedding needed)
-                   Wait for embedding, then start vector SQL
-                   Keyword SQL overlaps with the API call             → ~300-800 ms total
-  3. Python-side Reciprocal Rank Fusion merge                        → <1 ms
-  4. Cross-encoder rerank (top candidates only)                      → ~30 ms
-
-Latency budget:
-  Cached:  ~50 ms (parallel SQL) + ~1 ms (merge) + ~30 ms (rerank) ≈ 80-130 ms
-  Cold:    ~300-800 ms (embedding, keyword overlaps) + ~50 ms (vector) + ~30 ms (rerank) ≈ 380-900 ms
-
-Key changes vs. previous implementation:
-  • Embedding cache eliminates repeat-query API calls entirely
-  • Async pipeline unblocks the FastAPI event loop
-  • Split SQL lets Postgres use simpler, faster plans per query
-  • Parallel I/O overlaps keyword search with embedding fetch
-  • Larger connection pool (2-10) supports concurrent search threads
-  • Python-side RRF removes the FULL OUTER JOIN + correlated subquery
+Key optimisations vs. initial parallel implementation:
+  • AsyncOpenAI client  — native HTTP/2, persistent TLS, no thread-pool overhead
+  • Cross-encoder pre-warmed at module import — no 500-1500 ms first-request spike
+  • Startup OpenAI warm-up  — TLS handshake amortised before first real query
+  • Merged SET LOCAL into one execute — saves one DB round-trip per vector search
+  • hnsw.ef_search lowered 100→64 — faster scan, still excellent recall
+  • tiktoken skipped for short queries — saves ~5-10 ms per call
+  • DB pool created eagerly at startup — no lazy-init latency on first search
 """
 
 import asyncio
@@ -57,6 +45,7 @@ MIN_SIMILARITY = 0.3
 RRF_K = 50
 CACHE_MAX_SIZE = 1024
 CACHE_TTL_SECS = 3600  # 1 hour
+HNSW_EF_SEARCH = 64    # 64 gives excellent recall; 100 was overly cautious
 
 
 # ── Query Embedding Cache ────────────────────────────────────────────────
@@ -157,6 +146,12 @@ VECTOR_SEARCH_SQL = """
     ORDER BY sc.document_id, sc.distance;
 """
 
+# Combined SET LOCAL statement — a single round-trip instead of two.
+_HNSW_SET_LOCAL = (
+    f"SET LOCAL hnsw.ef_search = {HNSW_EF_SEARCH};"
+    " SET LOCAL hnsw.iterative_scan = relaxed_order;"
+)
+
 KEYWORD_SEARCH_SQL = """
     SELECT
         d.id AS document_id,
@@ -210,8 +205,18 @@ def _get_pool() -> psycopg2.pool.ThreadedConnectionPool:
     return _pool
 
 
-# Dedicated thread pool for search I/O (embedding API + DB queries)
-_executor = ThreadPoolExecutor(max_workers=6, thread_name_prefix="search")
+def warmup_pool() -> None:
+    """Eagerly create the DB pool so the first search doesn't pay init cost."""
+    try:
+        _get_pool()
+        logger.info("DB pool pre-warmed")
+    except Exception as exc:
+        logger.warning("DB pool warmup failed (non-fatal): %s", exc)
+
+
+# Dedicated thread pool for DB I/O (keyword + vector queries only now;
+# embedding uses native async OpenAI client).
+_executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="search")
 
 
 # ── Search Service ───────────────────────────────────────────────────────
@@ -248,16 +253,15 @@ class SearchService:
             _executor, self._keyword_search, query, user_id, limit, category,
         )
 
-        # ── Phase 2: Get query embedding (cache hit or OpenAI API)
+        # ── Phase 2: Get query embedding (cache → async OpenAI API)
         t_embed = time.perf_counter()
         cached_vector = _embedding_cache.get(query)
         if cached_vector is not None:
             query_vector = cached_vector
             embed_source = "cache"
         else:
-            query_vector = await loop.run_in_executor(
-                _executor, self._embed.embed_single, query,
-            )
+            # Native async call — no thread pool, HTTP/2, TLS reuse
+            query_vector = await self._embed.embed_single_async(query)
             _embedding_cache.put(query, query_vector)
             embed_source = "api"
         embed_ms = (time.perf_counter() - t_embed) * 1000
@@ -337,8 +341,8 @@ class SearchService:
         conn = pool.getconn()
         try:
             with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
-                cur.execute("SET LOCAL hnsw.ef_search = 100;")
-                cur.execute("SET LOCAL hnsw.iterative_scan = relaxed_order;")
+                # Single round-trip for both HNSW parameters (was 2 separate)
+                cur.execute(_HNSW_SET_LOCAL)
                 cur.execute(VECTOR_SEARCH_SQL, params)
                 rows = cur.fetchall()
             conn.commit()

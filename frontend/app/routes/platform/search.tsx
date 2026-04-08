@@ -253,7 +253,7 @@ export default function Search() {
       setSearchParams({}, { replace: true });
       return;
     }
-    timerRef.current = setTimeout(() => doSearch(value), 500);
+    timerRef.current = setTimeout(() => doSearch(value), 300);
   };
 
   const handleSuggestionClick = (suggestion: string) => {

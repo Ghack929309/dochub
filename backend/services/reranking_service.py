@@ -28,6 +28,22 @@ def _get_model() -> CrossEncoder:
     return _model
 
 
+def warmup_reranker() -> None:
+    """Pre-load the cross-encoder model so the first search is fast."""
+    _get_model()
+
+
+# ── Pre-warm at module import ────────────────────────────────────────────
+# The model load takes 500-1500 ms.  Starting it in a background thread at
+# import time means it will be ready by the time the first search request
+# arrives, eliminating the worst first-request latency spike.
+threading.Thread(
+    target=warmup_reranker,
+    daemon=True,
+    name="reranker-warmup",
+).start()
+
+
 class RerankerService:
     """Re-scores search results using a cross-encoder for better ranking."""
 
