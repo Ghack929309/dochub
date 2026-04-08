@@ -105,9 +105,8 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
   })();
 
   return (
-    <div className="min-h-screen bg-bg">
-      {/* Header */}
-      <div className="flex items-center justify-between h-14 px-6">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-bg">
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-border/50 bg-bg/95 px-6 backdrop-blur-sm">
         <div className="flex items-center gap-3">
           <div className="flex items-center justify-center w-8 h-8 rounded-full bg-accent">
             <span className="text-sm font-bold text-white">
@@ -128,10 +127,8 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
         </Link>
       </div>
 
-      {/* Scrollable Content */}
-      <div className="overflow-y-auto pb-28 scrollbar-hide">
+      <div className="flex-1 overflow-y-auto pb-28 scrollbar-hide">
         <div className="flex flex-col gap-6">
-          {/* Search Bar */}
           <div className="px-6">
             <Link
               to="/search"
@@ -145,7 +142,6 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
             </Link>
           </div>
 
-          {/* Quick Stats */}
           <div className="flex gap-3 px-6">
             <div className="flex-1 flex flex-col gap-2 bg-surface rounded-2xl p-3.5">
               <Icon name="file-text" size={20} color="#6366F1" />
@@ -176,7 +172,6 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
             </div>
           </div>
 
-          {/* Recently Added */}
           <div className="flex flex-col gap-3 px-6">
             <div className="flex items-center justify-between">
               <span className="text-lg font-semibold text-text-primary">
@@ -207,7 +202,6 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
             )}
           </div>
 
-          {/* Categories */}
           {categoryCounts.length > 0 && (
             <div className="flex flex-col gap-3 px-6">
               <div className="flex items-center justify-between">

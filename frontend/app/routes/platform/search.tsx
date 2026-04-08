@@ -3,6 +3,8 @@ import { Link, useOutletContext, useSearchParams } from "react-router";
 import { BackButton } from "~/components/backButton";
 import { Icon } from "~/components/Icon";
 import { searchDocuments, type SearchResultItem } from "~/services/api";
+import { getConfidenceMeta } from "~/utils/confidence";
+import { formatDateTime } from "~/utils/date";
 
 const SUGGESTIONS = [
   "Show my tax documents from 2024",
@@ -34,14 +36,6 @@ const CATEGORY_STYLE: Record<
 
 function getCat(category: string) {
   return CATEGORY_STYLE[category] ?? CATEGORY_STYLE.Other;
-}
-
-function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date(iso));
 }
 
 /** Highlight query words within text by wrapping matches in <mark> */
@@ -81,6 +75,8 @@ function SearchResultCard({
   query: string;
 }) {
   const cat = getCat(item.category);
+  const confidence = getConfidenceMeta(item.score);
+
   return (
     <Link
       to={`/documents/${item.document_id}`}
@@ -100,13 +96,28 @@ function SearchResultCard({
           </p>
           {item.created_at && (
             <span className="text-xs text-text-muted mt-0.5 block">
-              {formatDate(item.created_at)}
+              {formatDateTime(item.created_at)}
             </span>
           )}
         </div>
-        <span className="text-[10px] font-medium text-indigo-400 bg-indigo-500/10 rounded-full px-2 py-0.5 shrink-0">
-          {Math.round(item.score * 100)}%
-        </span>
+        {confidence && (
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            <span className="text-[9px] font-semibold tracking-[0.45px] text-text-muted">
+              CONFIDENCE
+            </span>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${confidence.badgeClass}`}
+            >
+              {confidence.label} {confidence.pct}%
+            </span>
+            <span className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-2">
+              <span
+                className={`block h-full rounded-full ${confidence.barClass}`}
+                style={{ width: `${confidence.pct}%` }}
+              />
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Snippet */}
@@ -137,7 +148,7 @@ function SearchResultCard({
   );
 }
 
-const SEARCH_CACHE_KEY = "searchCache";
+const SEARCH_CACHE_KEY = "searchCache:v2";
 
 function getCachedResults(q: string): SearchResultItem[] | null {
   try {
@@ -263,134 +274,131 @@ export default function Search() {
   };
 
   return (
-    <div className="min-h-screen bg-bg">
-      {/* Search Bar */}
-      <div className="flex items-center gap-3 h-[72px] px-5">
-        <BackButton />
-        <div className="flex-1 flex items-center gap-2.5 h-11 rounded-xl bg-surface px-3.5">
-          <Icon name="search" size={18} color="#475569" />
-          <input
-            type="text"
-            placeholder="Ask anything..."
-            value={query}
-            onChange={(e) => handleInputChange(e.target.value)}
-            className="flex-1 bg-transparent text-[15px] text-text-primary placeholder:text-text-muted outline-none"
-            autoFocus
-          />
-          {query && (
-            <button
-              onClick={() => handleInputChange("")}
-              className="flex items-center justify-center w-5 h-5 rounded-full bg-text-muted/20 shrink-0 transition-opacity hover:opacity-80 active:scale-95"
-              aria-label="Clear search"
-            >
-              <Icon name="x" size={12} color="#94A3B8" />
-            </button>
-          )}
-          <span className="flex items-center gap-1 text-[10px] font-medium text-indigo-400 bg-indigo-500/10 rounded-full px-2 py-0.5">
-            <Icon name="sparkles" size={12} color="#6366F1" />
-            AI
-          </span>
+    <div className="flex h-dvh flex-col overflow-hidden bg-bg">
+      <div className="shrink-0 bg-bg/95 backdrop-blur-sm">
+        <div className="flex items-center gap-3 h-18 px-5">
+          <BackButton />
+          <div className="flex-1 flex items-center gap-2.5 h-11 rounded-xl bg-surface px-3.5">
+            <Icon name="search" size={18} color="#475569" />
+            <input
+              type="text"
+              placeholder="Ask anything..."
+              value={query}
+              onChange={(e) => handleInputChange(e.target.value)}
+              className="flex-1 bg-transparent text-[15px] text-text-primary placeholder:text-text-muted outline-none"
+              autoFocus
+            />
+            {query && (
+              <button
+                onClick={() => handleInputChange("")}
+                className="flex items-center justify-center w-5 h-5 rounded-full bg-text-muted/20 shrink-0 transition-opacity hover:opacity-80 active:scale-95"
+                aria-label="Clear search"
+              >
+                <Icon name="x" size={12} color="#94A3B8" />
+              </button>
+            )}
+            <span className="flex items-center gap-1 text-[10px] font-medium text-indigo-400 bg-indigo-500/10 rounded-full px-2 py-0.5">
+              <Icon name="sparkles" size={12} color="#6366F1" />
+              AI
+            </span>
+          </div>
         </div>
+        <div className="h-px bg-border" />
       </div>
 
-      {/* Separator */}
-      <div className="h-px bg-border" />
-
-      {/* Content */}
-      <div className="flex flex-col gap-7 p-5 pb-28">
-        {/* Search Results */}
-        {searched && (
-          <div className="flex flex-col gap-3">
-            <span className="text-[11px] font-semibold text-text-secondary tracking-[0.5px]">
-              {loading
-                ? "SEARCHING..."
-                : `${results.length} RESULT${results.length !== 1 ? "S" : ""}`}
-            </span>
-            {loading && (
-              <div className="flex items-center gap-2 py-6 justify-center">
-                <div className="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-                <span className="text-sm text-text-secondary">
-                  Understanding your query...
-                </span>
-              </div>
-            )}
-            {error && !loading && (
-              <div className="flex flex-col items-center gap-3 py-6">
-                <div className="flex items-center justify-center w-12 h-12 rounded-full bg-red-500/10">
-                  <Icon name="alert-circle" size={24} color="#F87171" />
+      <div className="flex-1 overflow-y-auto">
+        <div className="flex flex-col gap-7 p-5 pb-28">
+          {searched && (
+            <div className="flex flex-col gap-3">
+              <span className="text-[11px] font-semibold text-text-secondary tracking-[0.5px]">
+                {loading
+                  ? "SEARCHING..."
+                  : `${results.length} RESULT${results.length !== 1 ? "S" : ""}`}
+              </span>
+              {loading && (
+                <div className="flex items-center gap-2 py-6 justify-center">
+                  <div className="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+                  <span className="text-sm text-text-secondary">
+                    Understanding your query...
+                  </span>
                 </div>
-                <p className="text-sm text-text-secondary text-center">
-                  {error}
+              )}
+              {error && !loading && (
+                <div className="flex flex-col items-center gap-3 py-6">
+                  <div className="flex items-center justify-center w-12 h-12 rounded-full bg-red-500/10">
+                    <Icon name="alert-circle" size={24} color="#F87171" />
+                  </div>
+                  <p className="text-sm text-text-secondary text-center">
+                    {error}
+                  </p>
+                  <button
+                    onClick={() => doSearch(query)}
+                    className="flex items-center gap-2 text-sm font-medium text-indigo-400 bg-indigo-500/10 rounded-xl px-4 py-2"
+                  >
+                    <Icon name="refresh-cw" size={14} color="#818CF8" />
+                    Try again
+                  </button>
+                </div>
+              )}
+              {results.length === 0 && !loading && !error && (
+                <p className="text-sm text-text-secondary py-4 text-center">
+                  No documents found for &ldquo;{query}&rdquo;
                 </p>
-                <button
-                  onClick={() => doSearch(query)}
-                  className="flex items-center gap-2 text-sm font-medium text-indigo-400 bg-indigo-500/10 rounded-xl px-4 py-2"
-                >
-                  <Icon name="refresh-cw" size={14} color="#818CF8" />
-                  Try again
-                </button>
-              </div>
-            )}
-            {results.length === 0 && !loading && !error && (
-              <p className="text-sm text-text-secondary py-4 text-center">
-                No documents found for &ldquo;{query}&rdquo;
-              </p>
-            )}
-            {results.map((item) => (
-              <SearchResultCard
-                key={item.document_id}
-                item={item}
-                query={query}
-              />
-            ))}
-          </div>
-        )}
-
-        {/* Recent Searches (only when not searched) */}
-        {!searched && recentSearches.length > 0 && (
-          <div className="flex flex-col gap-1">
-            <span className="text-[11px] font-semibold text-text-secondary tracking-[0.5px] mb-2">
-              RECENT SEARCHES
-            </span>
-            {recentSearches.map((search) => (
-              <button
-                key={search}
-                onClick={() => handleSuggestionClick(search)}
-                className="flex items-center gap-3 h-11 px-1 text-left"
-              >
-                <Icon name="clock-3" size={18} color="#4A4A50" />
-                <span className="flex-1 text-[15px] text-text-secondary">
-                  {search}
-                </span>
-                <Icon name="arrow-up-left" size={18} color="#4A4A50" />
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Try Asking (only when not searched) */}
-        {!searched && (
-          <div className="flex flex-col gap-3">
-            <span className="text-[11px] font-semibold text-text-secondary tracking-[0.5px]">
-              TRY ASKING...
-            </span>
-            <div className="flex flex-col gap-2.5">
-              {[0, 2, 4].map((i) => (
-                <div key={i} className="flex gap-2.5">
-                  {SUGGESTIONS.slice(i, i + 2).map((suggestion) => (
-                    <button
-                      key={suggestion}
-                      onClick={() => handleSuggestionClick(suggestion)}
-                      className="flex-1 text-left text-[13px] font-medium text-text-secondary bg-surface border border-border rounded-xl px-3.5 py-3"
-                    >
-                      {suggestion}
-                    </button>
-                  ))}
-                </div>
+              )}
+              {results.map((item) => (
+                <SearchResultCard
+                  key={item.document_id}
+                  item={item}
+                  query={query}
+                />
               ))}
             </div>
-          </div>
-        )}
+          )}
+
+          {!searched && recentSearches.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <span className="text-[11px] font-semibold text-text-secondary tracking-[0.5px] mb-2">
+                RECENT SEARCHES
+              </span>
+              {recentSearches.map((search) => (
+                <button
+                  key={search}
+                  onClick={() => handleSuggestionClick(search)}
+                  className="flex items-center gap-3 h-11 px-1 text-left"
+                >
+                  <Icon name="clock-3" size={18} color="#4A4A50" />
+                  <span className="flex-1 text-[15px] text-text-secondary">
+                    {search}
+                  </span>
+                  <Icon name="arrow-up-left" size={18} color="#4A4A50" />
+                </button>
+              ))}
+            </div>
+          )}
+
+          {!searched && (
+            <div className="flex flex-col gap-3">
+              <span className="text-[11px] font-semibold text-text-secondary tracking-[0.5px]">
+                TRY ASKING...
+              </span>
+              <div className="flex flex-col gap-2.5">
+                {[0, 2, 4].map((i) => (
+                  <div key={i} className="flex gap-2.5">
+                    {SUGGESTIONS.slice(i, i + 2).map((suggestion) => (
+                      <button
+                        key={suggestion}
+                        onClick={() => handleSuggestionClick(suggestion)}
+                        className="flex-1 text-left text-[13px] font-medium text-text-secondary bg-surface border border-border rounded-xl px-3.5 py-3"
+                      >
+                        {suggestion}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -1,24 +1,48 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useOutletContext } from "react-router";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { Icon } from "~/components/Icon";
 import { FilterSheet } from "~/components/FilterSheet";
+import {
+  DEFAULT_DOCUMENT_SORT,
+  getDefaultDocumentFilters,
+  getDocumentOrderBy,
+  parsePreservedDocumentFilters,
+  usePreservedDocumentFilters,
+} from "~/hooks/usePreservedDocumentFilters";
 import { prisma } from "~/services/db.server";
 import { createSupabaseClient } from "~/services/supabase.server";
 import { fetchDocuments } from "~/services/api";
+import type { ApiDocument } from "~/services/api";
 import {
   type SortKey,
   SORT_OPTIONS,
   getCategoryStyle,
   expandFileTypes,
-  matchesFileType,
   sortKeyToApiParams,
-  sortDocs,
   formatFileSize,
   formatDate,
 } from "~/utils/document-filters";
 import type { Route } from "./+types/category-detail";
 
 const PAGE_SIZE = 20;
+const CATEGORY_FILTER_OPTIONS = {
+  includeCategory: false,
+  includeDateRange: false,
+} as const;
+
+function normalizeDoc(d: ApiDocument) {
+  return {
+    id: d.id,
+    title: d.title,
+    category: d.category,
+    fileType: d.file_type,
+    fileSize: d.file_size,
+    source: d.source,
+    status: d.status as "PENDING_UPLOAD" | "PROCESSING" | "READY" | "FAILED",
+    createdAt: d.created_at ?? new Date().toISOString(),
+  };
+}
 
 export function meta({ params }: Route.MetaArgs) {
   const name = params.name.charAt(0).toUpperCase() + params.name.slice(1);
@@ -26,6 +50,11 @@ export function meta({ params }: Route.MetaArgs) {
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
+  const url = new URL(request.url);
+  const filters = parsePreservedDocumentFilters(
+    url.searchParams,
+    CATEGORY_FILTER_OPTIONS,
+  );
   const headers = new Headers();
   const supabase = createSupabaseClient(request, headers);
   const {
@@ -46,8 +75,14 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
   const [docs, countResult] = await Promise.all([
     prisma.document.findMany({
-      where: { userId: user.id, category: categoryName },
-      orderBy: { createdAt: "desc" },
+      where: {
+        userId: user.id,
+        category: categoryName,
+        ...(filters.fileTypes.length > 0
+          ? { fileType: { in: expandFileTypes(filters.fileTypes) } }
+          : {}),
+      },
+      orderBy: getDocumentOrderBy(filters.sort),
       take: PAGE_SIZE + 1,
       select: {
         id: true,
@@ -92,19 +127,26 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
     categoryName,
     totalCount,
   } = loaderData;
-  const { accessToken } = useOutletContext<{ accessToken: string }>();
+  const { accessToken, setChildSheetOpen } = useOutletContext<{
+    accessToken: string | null;
+    setChildSheetOpen: (open: boolean) => void;
+  }>();
+  const {
+    filters: activeFilters,
+    updateFilters,
+    clearFilters,
+  } = usePreservedDocumentFilters(CATEGORY_FILTER_OPTIONS);
+  const { sort: appliedSort, fileTypes: appliedFileTypes } = activeFilters;
   const [allDocs, setAllDocs] = useState(documents);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loadingMore, setLoadingMore] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   const [filterOpen, setFilterOpen] = useState(false);
 
-  // Filter/sort state (pending = shown in sheet; applied = used for display)
-  const [appliedSort, setAppliedSort] = useState<SortKey>("date-desc");
-  const [appliedFileTypes, setAppliedFileTypes] = useState<string[]>([]);
-  const [pendingSort, setPendingSort] = useState<SortKey>("date-desc");
+  const [pendingSort, setPendingSort] = useState<SortKey>(appliedSort);
   const [pendingFileTypes, setPendingFileTypes] = useState<string[]>([]);
 
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const displayName =
@@ -116,48 +158,16 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
     setHasMore(initialHasMore);
   }, [documents, initialHasMore]);
 
-  const refetchWithFilters = useCallback(
-    async (sort: SortKey, fileTypes: string[]) => {
-      setLoadingMore(true);
-      try {
-        const { sort_by, sort_order } = sortKeyToApiParams(sort);
-        const apiDocs = await fetchDocuments(accessToken, {
-          limit: PAGE_SIZE,
-          offset: 0,
-          category: displayName,
-          sort_by,
-          sort_order,
-          ...(fileTypes.length > 0 && {
-            file_types: expandFileTypes(fileTypes),
-          }),
-        });
-        const normalized = apiDocs.map((d) => ({
-          id: d.id,
-          title: d.title,
-          category: d.category,
-          fileType: d.file_type,
-          fileSize: d.file_size,
-          source: d.source,
-          status: d.status as
-            | "PENDING_UPLOAD"
-            | "PROCESSING"
-            | "READY"
-            | "FAILED",
-          createdAt: d.created_at ?? new Date().toISOString(),
-        }));
-        setAllDocs(normalized);
-        setHasMore(apiDocs.length >= PAGE_SIZE);
-      } catch {
-        setHasMore(false);
-      } finally {
-        setLoadingMore(false);
-      }
-    },
-    [accessToken, displayName],
-  );
+  useEffect(() => {
+    setChildSheetOpen(filterOpen);
+  }, [filterOpen, setChildSheetOpen]);
+
+  useEffect(() => {
+    return () => setChildSheetOpen(false);
+  }, [setChildSheetOpen]);
 
   const loadMore = useCallback(async () => {
-    if (loadingMore || !hasMore) return;
+    if (loadingMore || !hasMore || !accessToken) return;
     setLoadingMore(true);
     try {
       const { sort_by, sort_order } = sortKeyToApiParams(appliedSort);
@@ -171,21 +181,7 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
           file_types: expandFileTypes(appliedFileTypes),
         }),
       });
-      const normalized = apiDocs.map((d) => ({
-        id: d.id,
-        title: d.title,
-        category: d.category,
-        fileType: d.file_type,
-        fileSize: d.file_size,
-        source: d.source,
-        status: d.status as
-          | "PENDING_UPLOAD"
-          | "PROCESSING"
-          | "READY"
-          | "FAILED",
-        createdAt: d.created_at ?? new Date().toISOString(),
-      }));
-      setAllDocs((prev) => [...prev, ...normalized]);
+      setAllDocs((prev) => [...prev, ...apiDocs.map(normalizeDoc)]);
       setHasMore(apiDocs.length >= PAGE_SIZE);
     } catch {
       setHasMore(false);
@@ -203,19 +199,26 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
   ]);
 
   useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el) return;
+    const root = scrollContainerRef.current;
+    const target = sentinelRef.current;
+    if (!root || !target || !hasMore) return;
+
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting) loadMore();
+        if (entries[0]?.isIntersecting) {
+          loadMore();
+        }
       },
-      { rootMargin: "200px" },
+      {
+        root,
+        rootMargin: "200px 0px",
+      },
     );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [loadMore]);
 
-  // Open filter sheet: copy applied state into pending
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [loadMore, hasMore, allDocs.length]);
+
   function openFilter() {
     setPendingSort(appliedSort);
     setPendingFileTypes(appliedFileTypes);
@@ -223,21 +226,16 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
   }
 
   function applyFilters() {
-    setAppliedSort(pendingSort);
-    setAppliedFileTypes(pendingFileTypes);
     setFilterOpen(false);
-    refetchWithFilters(pendingSort, pendingFileTypes);
+    updateFilters({
+      sort: pendingSort,
+      fileTypes: pendingFileTypes,
+    });
   }
 
   function resetFilters() {
-    setPendingSort("date-desc");
+    setPendingSort(DEFAULT_DOCUMENT_SORT);
     setPendingFileTypes([]);
-  }
-
-  function clearAllFilters() {
-    setAppliedSort("date-desc");
-    setAppliedFileTypes([]);
-    refetchWithFilters("date-desc", []);
   }
 
   function togglePendingFileType(ft: string) {
@@ -246,29 +244,34 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
     );
   }
 
-  // Derive sorted + filtered docs from allDocs
-  const displayedDocs = (() => {
-    let docs = [...allDocs];
-    if (appliedFileTypes.length > 0) {
-      docs = docs.filter((d) => matchesFileType(d.fileType, appliedFileTypes));
-    }
-    return sortDocs(docs, appliedSort);
-  })();
+  const displayedDocs = allDocs;
 
   const activeFilterCount =
-    (appliedSort !== "date-desc" ? 1 : 0) + appliedFileTypes.length;
+    (appliedSort !== DEFAULT_DOCUMENT_SORT ? 1 : 0) + appliedFileTypes.length;
 
   const activeSortLabel =
     SORT_OPTIONS.find((o) => o.key === appliedSort)?.label ?? "Sort";
 
+  const virtualRowCount =
+    viewMode === "grid"
+      ? Math.ceil(displayedDocs.length / 2)
+      : displayedDocs.length;
+
+  const virtualizer = useVirtualizer({
+    count: virtualRowCount,
+    getScrollElement: () => scrollContainerRef.current,
+    estimateSize: () => (viewMode === "grid" ? 172 : 73),
+    overscan: 6,
+  });
+
+  const virtualRows = virtualizer.getVirtualItems();
+
   return (
-    <div className="flex flex-col h-screen bg-bg overflow-hidden">
-      {/* Header Banner */}
+    <div className="flex flex-col h-dvh bg-bg overflow-hidden">
       <div
         className="flex flex-col items-center justify-center gap-2.5 px-6 py-6 shrink-0"
         style={{ backgroundColor: style.bgColor, minHeight: 160 }}
       >
-        {/* Back Row */}
         <div className="flex items-center w-full">
           <Link
             to="/dashboard"
@@ -292,7 +295,6 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
           </button>
         </div>
 
-        {/* Category Icon */}
         <div
           className="w-14 h-14 rounded-2xl flex items-center justify-center"
           style={{ backgroundColor: `${style.color}20` }}
@@ -300,7 +302,6 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
           <Icon name={style.icon} size={28} color={style.color} />
         </div>
 
-        {/* Category Title */}
         <h1 className="text-2xl font-bold text-text-primary tracking-tight">
           {displayName} Documents
         </h1>
@@ -309,38 +310,41 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
         </p>
       </div>
 
-      {/* Toolbar Row */}
-      <div className="flex items-center justify-between h-11 px-6 shrink-0">
-        <div className="flex items-center gap-1">
+      <div className="flex items-center justify-between h-12 px-6 shrink-0">
+        <div className="flex items-center gap-2 rounded-full border border-border bg-surface px-1 py-1">
           <button
             onClick={() => setViewMode("list")}
-            className="w-9 h-9 rounded-lg flex items-center justify-center"
-            style={{
-              backgroundColor: viewMode === "list" ? "#1A1A24" : "transparent",
-            }}
+            className={`flex h-9 items-center gap-1.5 rounded-full px-3 transition-colors ${
+              viewMode === "list"
+                ? "bg-surface-2 text-accent"
+                : "text-text-secondary"
+            }`}
             aria-label="List view"
             aria-pressed={viewMode === "list"}
           >
             <Icon
-              name="list"
-              size={18}
+              name="layout-list"
+              size={16}
               color={viewMode === "list" ? "#6366F1" : "#94A3B8"}
             />
+            <span className="text-[13px] font-medium">List</span>
           </button>
           <button
             onClick={() => setViewMode("grid")}
-            className="w-9 h-9 rounded-lg flex items-center justify-center"
-            style={{
-              backgroundColor: viewMode === "grid" ? "#1A1A24" : "transparent",
-            }}
+            className={`flex h-9 items-center gap-1.5 rounded-full px-3 transition-colors ${
+              viewMode === "grid"
+                ? "bg-surface-2 text-accent"
+                : "text-text-secondary"
+            }`}
             aria-label="Grid view"
             aria-pressed={viewMode === "grid"}
           >
             <Icon
               name="grid-2x2"
-              size={18}
+              size={16}
               color={viewMode === "grid" ? "#6366F1" : "#94A3B8"}
             />
+            <span className="text-[13px] font-medium">Grid</span>
           </button>
           <span className="text-[13px] text-text-secondary ml-1">
             {displayedDocs.length} doc{displayedDocs.length !== 1 ? "s" : ""}
@@ -348,9 +352,10 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
         </div>
         <button
           onClick={openFilter}
-          className="flex items-center gap-1.5 bg-[#1A1A24] rounded-lg px-3 py-2"
+          className="flex items-center gap-1.5 bg-surface-2 rounded-lg px-3 py-2"
           aria-label="Sort and filter"
         >
+          <Icon name="sliders-horizontal" size={16} color="#94A3B8" />
           <Icon name="arrow-up-down" size={16} color="#94A3B8" />
           <span className="text-[13px] font-medium text-text-secondary">
             {activeSortLabel}
@@ -363,8 +368,7 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
         </button>
       </div>
 
-      {/* Document List — scrolls independently */}
-      <div className="flex-1 overflow-y-auto px-6 pb-28">
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto pb-28">
         {displayedDocs.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 gap-4">
             <div className="w-16 h-16 rounded-full bg-surface flex items-center justify-center">
@@ -377,88 +381,123 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
             </p>
             {allDocs.length > 0 && (
               <button
-                onClick={clearAllFilters}
+                onClick={clearFilters}
                 className="text-[13px] font-medium text-accent"
               >
                 Clear filters
               </button>
             )}
           </div>
-        ) : viewMode === "list" ? (
-          displayedDocs.map((doc, i) => (
-            <div key={doc.id}>
-              <Link
-                to={`/documents/${doc.id}`}
-                className="flex items-center gap-3.5 py-3 h-[72px]"
-              >
-                {/* Thumbnail */}
-                <div
-                  className="flex items-center justify-center w-11 h-[52px] rounded-lg"
-                  style={{ backgroundColor: "#1A1A24" }}
-                >
-                  <Icon name={style.icon} size={22} color={style.color} />
-                </div>
-
-                {/* Text Column */}
-                <div className="flex-1 min-w-0 flex flex-col gap-1">
-                  <span className="text-[15px] font-semibold text-text-primary truncate">
-                    {doc.title}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-text-secondary">
-                      {formatDate(new Date(doc.createdAt))}
-                    </span>
-                    <span className="w-[3px] h-[3px] rounded-full bg-text-secondary" />
-                    <span className="text-xs font-medium text-text-secondary">
-                      {formatFileSize(doc.fileSize)}
-                    </span>
-                    {doc.fileType && (
-                      <>
-                        <span className="w-[3px] h-[3px] rounded-full bg-text-secondary" />
-                        <span className="text-xs font-medium text-text-secondary uppercase">
-                          {doc.fileType}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                {/* Chevron */}
-                <Icon name="chevron-right" size={20} color="#94A3B8" />
-              </Link>
-              {/* Divider (except last) */}
-              {i < displayedDocs.length - 1 && (
-                <div className="h-px bg-border" />
-              )}
-            </div>
-          ))
         ) : (
-          /* Grid View */
-          <div className="grid grid-cols-2 gap-3 pt-2">
-            {displayedDocs.map((doc) => (
-              <Link
-                key={doc.id}
-                to={`/documents/${doc.id}`}
-                className="flex flex-col bg-surface rounded-2xl p-3.5 gap-2"
-              >
-                <div
-                  className="w-full h-20 rounded-xl flex items-center justify-center"
-                  style={{ backgroundColor: "#1A1A24" }}
-                >
-                  <Icon name={style.icon} size={28} color={style.color} />
-                </div>
-                <span className="text-[13px] font-semibold text-text-primary truncate">
-                  {doc.title}
-                </span>
-                <span className="text-[11px] text-text-secondary">
-                  {formatDate(new Date(doc.createdAt))}
-                </span>
-              </Link>
-            ))}
+          <div
+            className="relative"
+            style={{ height: virtualizer.getTotalSize() }}
+          >
+            {viewMode === "list"
+              ? virtualRows.map((row) => {
+                  const doc = displayedDocs[row.index];
+                  if (!doc) return null;
+
+                  return (
+                    <div
+                      key={row.key}
+                      className="absolute top-0 left-6 right-6"
+                      style={{
+                        height: 73,
+                        transform: `translateY(${row.start}px)`,
+                      }}
+                    >
+                      <Link
+                        to={`/documents/${doc.id}`}
+                        className="flex h-18 items-center gap-3.5"
+                      >
+                        <div
+                          className="flex items-center justify-center w-11 h-13 rounded-lg"
+                          style={{ backgroundColor: "#1A1A24" }}
+                        >
+                          <Icon
+                            name={style.icon}
+                            size={22}
+                            color={style.color}
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0 flex flex-col gap-1">
+                          <span className="text-[15px] font-semibold text-text-primary truncate">
+                            {doc.title}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-medium text-text-secondary">
+                              {formatDate(new Date(doc.createdAt))}
+                            </span>
+                            <span className="w-0.75 h-0.75 rounded-full bg-text-secondary" />
+                            <span className="text-xs font-medium text-text-secondary">
+                              {formatFileSize(doc.fileSize)}
+                            </span>
+                            {doc.fileType && (
+                              <>
+                                <span className="w-0.75 h-0.75 rounded-full bg-text-secondary" />
+                                <span className="text-xs font-medium text-text-secondary uppercase">
+                                  {doc.fileType}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                        <Icon name="chevron-right" size={20} color="#94A3B8" />
+                      </Link>
+                      {row.index < displayedDocs.length - 1 && (
+                        <div className="h-px bg-border" />
+                      )}
+                    </div>
+                  );
+                })
+              : virtualRows.map((row) => {
+                  const startIndex = row.index * 2;
+                  const rowDocs = displayedDocs.slice(
+                    startIndex,
+                    startIndex + 2,
+                  );
+
+                  return (
+                    <div
+                      key={row.key}
+                      className="absolute top-0 left-6 right-6 grid grid-cols-2 gap-3"
+                      style={{
+                        height: 172,
+                        transform: `translateY(${row.start}px)`,
+                      }}
+                    >
+                      {rowDocs.map((doc) => (
+                        <Link
+                          key={doc.id}
+                          to={`/documents/${doc.id}`}
+                          className="flex h-40 flex-col gap-2 rounded-2xl bg-surface p-3.5"
+                        >
+                          <div
+                            className="w-full h-20 rounded-xl flex items-center justify-center"
+                            style={{ backgroundColor: "#1A1A24" }}
+                          >
+                            <Icon
+                              name={style.icon}
+                              size={28}
+                              color={style.color}
+                            />
+                          </div>
+                          <span className="text-[13px] font-semibold text-text-primary truncate">
+                            {doc.title}
+                          </span>
+                          <span className="text-[11px] text-text-secondary">
+                            {formatDate(new Date(doc.createdAt))}
+                          </span>
+                        </Link>
+                      ))}
+                      {rowDocs.length === 1 && <div />}
+                    </div>
+                  );
+                })}
           </div>
         )}
 
-        {/* Infinite scroll sentinel */}
         {hasMore && (
           <div ref={sentinelRef} className="flex justify-center py-4">
             {loadingMore && <Icon name="loader" size={20} color="#6366F1" />}
@@ -466,7 +505,6 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
         )}
       </div>
 
-      {/* Filter / Sort Bottom Sheet */}
       <FilterSheet
         open={filterOpen}
         onClose={() => setFilterOpen(false)}

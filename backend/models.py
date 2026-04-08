@@ -106,7 +106,12 @@ class SearchResultItem(BaseModel):
     tags: list[str] = []
     created_at: str | None = None
     snippet: str
-    score: float
+    score: float = Field(
+        ...,
+        ge=0,
+        le=1,
+        description="Final normalized confidence score for the ranked result.",
+    )
 
 
 class SearchResponse(BaseModel):

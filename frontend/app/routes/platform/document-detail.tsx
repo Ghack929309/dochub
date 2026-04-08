@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Link, useNavigate, useOutletContext } from "react-router";
+import { useNavigate, useOutletContext } from "react-router";
 import { Icon } from "~/components/Icon";
 import { prisma } from "~/services/db.server";
 import { createSupabaseClient } from "~/services/supabase.server";
@@ -9,6 +9,8 @@ import {
   fetchJobStatus,
   fetchDocumentUrl,
 } from "~/services/api";
+import { getConfidenceMeta } from "~/utils/confidence";
+import { formatDateTime } from "~/utils/date";
 import type { Route } from "./+types/document-detail";
 import { BackButton } from "~/components/backButton";
 
@@ -22,11 +24,13 @@ const CATEGORY_STYLE: Record<
   string,
   { icon: string; color: string; bg: string }
 > = {
-  Financial: { icon: "receipt", color: "#FBBF24", bg: "#FBBF2420" },
+  Financial: { icon: "wallet", color: "#FBBF24", bg: "#FBBF2420" },
   Tax: { icon: "receipt", color: "#FBBF24", bg: "#FBBF2420" },
   Banking: { icon: "landmark", color: "#34D399", bg: "#34D39920" },
   Legal: { icon: "scale", color: "#F87171", bg: "#F8717120" },
   Medical: { icon: "heart-pulse", color: "#60A5FA", bg: "#60A5FA20" },
+  Technical: { icon: "cpu", color: "#A78BFA", bg: "#A78BFA20" },
+  Educational: { icon: "book-open", color: "#34D399", bg: "#34D39920" },
   Employment: { icon: "briefcase", color: "#A78BFA", bg: "#A78BFA20" },
   Government: { icon: "building-2", color: "#FB923C", bg: "#FB923C20" },
   Receipts: { icon: "shopping-bag", color: "#94A3B8", bg: "#94A3B820" },
@@ -51,14 +55,6 @@ function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function formatDate(date: Date): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(date);
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -143,6 +139,8 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
 
   const [jobLabel, setJobLabel] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
   const [showRecatSheet, setShowRecatSheet] = useState(false);
   const [newCategory, setNewCategory] = useState("");
   const [fileUrl, setFileUrl] = useState<string | null>(null);
@@ -229,6 +227,12 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
     };
   }, [fileUrl, isDocx, isText, doc?.id]);
 
+  useEffect(() => {
+    if (!shareCopied) return;
+    const timeout = window.setTimeout(() => setShareCopied(false), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [shareCopied]);
+
   // Poll job status when document is processing
   useEffect(() => {
     if (!isProcessing || !doc || !accessToken) return;
@@ -295,6 +299,35 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
     a.click();
   }, [fileUrl, doc?.filename]);
 
+  const handleShare = useCallback(async () => {
+    if (!doc || !fileUrl || sharing) return;
+    setSharing(true);
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: doc.title,
+          text: doc.summary ?? doc.filename ?? doc.title,
+          url: fileUrl,
+        });
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(fileUrl);
+        setShareCopied(true);
+      } else {
+        window.open(fileUrl, "_blank", "noopener,noreferrer");
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(fileUrl);
+        setShareCopied(true);
+      }
+    } finally {
+      setSharing(false);
+    }
+  }, [doc, fileUrl, sharing]);
+
   /* ── Not Found ─── */
   if (!doc) {
     return (
@@ -309,14 +342,11 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
   }
 
   const cat = getCat(doc.category);
-  const confidencePct = doc.confidence
-    ? Math.round(doc.confidence * 100)
-    : null;
+  const confidence = getConfidenceMeta(doc.confidence);
 
   return (
-    <div className="min-h-screen bg-bg flex flex-col">
-      {/* ── Header ─── */}
-      <div className="flex items-center gap-3 h-14 px-4 bg-bg/80 backdrop-blur-sm sticky top-0 z-20 border-b border-border/50">
+    <div className="flex h-dvh flex-col overflow-hidden bg-bg">
+      <div className="flex items-center gap-3 h-14 shrink-0 px-4 bg-bg/95 backdrop-blur-sm border-b border-border/50">
         <BackButton />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-text-primary truncate">
@@ -327,308 +357,322 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
         <StatusBadge status={doc.status} />
       </div>
 
-      {/* ── Preview Area ─── */}
-      <div className="relative bg-surface mx-4 mt-4 rounded-2xl overflow-hidden">
-        {isProcessing ? (
-          <div className="h-[260px] flex flex-col items-center justify-center gap-3">
-            <div className="w-12 h-12 border-2 border-accent border-t-transparent rounded-full animate-spin" />
-            <p className="text-sm font-medium text-accent">
-              {jobLabel ?? "Processing..."}
-            </p>
-            <p className="text-[11px] text-text-muted">
-              Your document is being analyzed by AI
-            </p>
-          </div>
-        ) : loadingUrl ? (
-          <div className="h-[260px] flex items-center justify-center">
-            <div className="w-8 h-8 border-2 border-accent/40 border-t-accent rounded-full animate-spin" />
-          </div>
-        ) : fileUrl && isPdf ? (
-          <div className="relative h-[300px]">
-            <iframe
-              src={`${fileUrl}#toolbar=0&navpanes=0&zoom=page-width`}
-              className="w-full h-full border-0"
-              title="Document preview"
-            />
-            <a
-              href={fileUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-bg/80 backdrop-blur-sm flex items-center justify-center"
-            >
-              <Icon name="external-link" size={16} color="#F1F5F9" />
-            </a>
-          </div>
-        ) : fileUrl && isImage ? (
-          <div className="relative">
-            <img
-              src={fileUrl}
-              alt={doc.title}
-              className="w-full max-h-[300px] object-contain"
-            />
-            <a
-              href={fileUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-bg/80 backdrop-blur-sm flex items-center justify-center"
-            >
-              <Icon name="external-link" size={16} color="#F1F5F9" />
-            </a>
-          </div>
-        ) : fileUrl && isDocx ? (
-          <div className="relative">
-            {!docxReady && (
-              <div className="h-[260px] flex flex-col items-center justify-center gap-2">
+      <div className="flex-1 overflow-y-auto">
+        <div className="flex flex-col gap-5 px-4 pt-4 pb-6">
+          <div className="relative bg-surface rounded-2xl overflow-hidden">
+            {isProcessing ? (
+              <div className="h-65 flex flex-col items-center justify-center gap-3">
+                <div className="w-12 h-12 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+                <p className="text-sm font-medium text-accent">
+                  {jobLabel ?? "Processing..."}
+                </p>
+                <p className="text-[11px] text-text-muted">
+                  Your document is being analyzed by AI
+                </p>
+              </div>
+            ) : loadingUrl ? (
+              <div className="h-65 flex items-center justify-center">
                 <div className="w-8 h-8 border-2 border-accent/40 border-t-accent rounded-full animate-spin" />
-                <p className="text-xs text-text-muted">Rendering document…</p>
+              </div>
+            ) : fileUrl && isPdf ? (
+              <div className="relative h-75">
+                <iframe
+                  src={`${fileUrl}#toolbar=0&navpanes=0&zoom=page-width`}
+                  className="w-full h-full border-0"
+                  title="Document preview"
+                />
+                <a
+                  href={fileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-bg/80 backdrop-blur-sm flex items-center justify-center"
+                >
+                  <Icon name="external-link" size={16} color="#F1F5F9" />
+                </a>
+              </div>
+            ) : fileUrl && isImage ? (
+              <div className="relative">
+                <img
+                  src={fileUrl}
+                  alt={doc.title}
+                  className="w-full max-h-75 object-contain"
+                />
+                <a
+                  href={fileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-bg/80 backdrop-blur-sm flex items-center justify-center"
+                >
+                  <Icon name="external-link" size={16} color="#F1F5F9" />
+                </a>
+              </div>
+            ) : fileUrl && isDocx ? (
+              <div className="relative">
+                {!docxReady && (
+                  <div className="h-65 flex flex-col items-center justify-center gap-2">
+                    <div className="w-8 h-8 border-2 border-accent/40 border-t-accent rounded-full animate-spin" />
+                    <p className="text-xs text-text-muted">
+                      Rendering document…
+                    </p>
+                  </div>
+                )}
+                <div
+                  ref={docxContainerRef}
+                  className={`max-h-87.5 overflow-auto bg-white rounded-2xl [&_.docx-wrapper]:bg-white! [&_.docx-wrapper]:p-4! [&_.docx-wrapper]:shadow-none! [&_.docx-wrapper]:w-full! [&_.docx-wrapper>section]:w-full! [&_.docx-wrapper>section]:max-w-full! [&_.docx-wrapper>section]:box-border! [&_.docx-wrapper>section]:overflow-hidden${docxReady ? "" : " hidden"}`}
+                />
+                <a
+                  href={fileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-bg/80 backdrop-blur-sm flex items-center justify-center z-10"
+                >
+                  <Icon name="external-link" size={16} color="#F1F5F9" />
+                </a>
+              </div>
+            ) : fileUrl && isText && textContent !== null ? (
+              <div className="relative">
+                <pre className="max-h-87.5 overflow-auto p-4 text-xs text-text-primary font-mono whitespace-pre-wrap break-words leading-relaxed">
+                  {textContent}
+                </pre>
+                <a
+                  href={fileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-bg/80 backdrop-blur-sm flex items-center justify-center"
+                >
+                  <Icon name="external-link" size={16} color="#F1F5F9" />
+                </a>
+              </div>
+            ) : (
+              <div className="h-50 flex flex-col items-center justify-center gap-3">
+                <div
+                  className="w-14 h-14 rounded-2xl flex items-center justify-center"
+                  style={{ backgroundColor: cat.bg }}
+                >
+                  <Icon name={cat.icon} size={28} color={cat.color} />
+                </div>
+                <div className="text-center">
+                  <p className="text-sm font-medium text-text-primary">
+                    {doc.fileType} Document
+                  </p>
+                  <p className="text-[11px] text-text-muted mt-0.5">
+                    {formatFileSize(doc.fileSize)}
+                  </p>
+                </div>
               </div>
             )}
-            <div
-              ref={docxContainerRef}
-              className={`max-h-[350px] overflow-auto bg-white rounded-2xl [&_.docx-wrapper]:!bg-white [&_.docx-wrapper]:!p-4 [&_.docx-wrapper]:!shadow-none [&_.docx-wrapper]:!w-full [&_.docx-wrapper>section]:!w-full [&_.docx-wrapper>section]:!max-w-full [&_.docx-wrapper>section]:!box-border [&_.docx-wrapper>section]:!overflow-hidden${docxReady ? "" : " hidden"}`}
-            />
-            <a
-              href={fileUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-bg/80 backdrop-blur-sm flex items-center justify-center z-10"
-            >
-              <Icon name="external-link" size={16} color="#F1F5F9" />
-            </a>
           </div>
-        ) : fileUrl && isText && textContent !== null ? (
-          <div className="relative">
-            <pre className="max-h-[350px] overflow-auto p-4 text-xs text-text-primary font-mono whitespace-pre-wrap break-words leading-relaxed">
-              {textContent}
-            </pre>
-            <a
-              href={fileUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-bg/80 backdrop-blur-sm flex items-center justify-center"
-            >
-              <Icon name="external-link" size={16} color="#F1F5F9" />
-            </a>
-          </div>
-        ) : (
-          <div className="h-[200px] flex flex-col items-center justify-center gap-3">
+
+          <div className="flex gap-3">
             <div
-              className="w-14 h-14 rounded-2xl flex items-center justify-center"
+              className="flex-1 flex items-center gap-3 rounded-2xl p-3.5"
               style={{ backgroundColor: cat.bg }}
             >
-              <Icon name={cat.icon} size={28} color={cat.color} />
-            </div>
-            <div className="text-center">
-              <p className="text-sm font-medium text-text-primary">
-                {doc.fileType} Document
-              </p>
-              <p className="text-[11px] text-text-muted mt-0.5">
-                {formatFileSize(doc.fileSize)}
-              </p>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ── Content ─── */}
-      <div className="flex-1 flex flex-col gap-5 px-4 pt-5 pb-8">
-        {/* Category + Confidence row */}
-        <div className="flex gap-3">
-          <div
-            className="flex-1 flex items-center gap-3 rounded-2xl p-3.5"
-            style={{ backgroundColor: cat.bg }}
-          >
-            <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-              style={{ backgroundColor: `${cat.color}20` }}
-            >
-              <Icon name={cat.icon} size={20} color={cat.color} />
-            </div>
-            <div>
-              <p className="text-[11px] text-text-secondary">Category</p>
-              <p className="text-sm font-bold" style={{ color: cat.color }}>
-                {doc.category}
-              </p>
-            </div>
-          </div>
-          {confidencePct !== null && (
-            <div className="w-[100px] flex flex-col items-center justify-center rounded-2xl bg-surface p-3.5">
-              <p className="text-[11px] text-text-secondary">Confidence</p>
-              <p
-                className="text-xl font-bold"
-                style={{
-                  color:
-                    confidencePct >= 80
-                      ? "#34D399"
-                      : confidencePct >= 50
-                        ? "#FBBF24"
-                        : "#F87171",
-                }}
-              >
-                {confidencePct}%
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* AI Summary */}
-        {doc.summary && (
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-2">
-              <Icon name="sparkles" size={14} color="#A78BFA" />
-              <span className="text-xs font-semibold text-accent-light">
-                AI Summary
-              </span>
-            </div>
-            <div className="bg-surface rounded-2xl p-4">
-              <p className="text-[13px] text-text-secondary leading-relaxed">
-                {doc.summary}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Tags */}
-        {doc.tags && doc.tags.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {doc.tags.map((tag) => (
-              <span
-                key={tag}
-                className="flex items-center gap-1.5 bg-surface rounded-full px-3 py-1.5 text-xs font-medium text-text-primary"
-              >
-                <Icon name="hash" size={11} color="#475569" />
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {/* Details Grid */}
-        <div className="flex flex-col gap-2">
-          <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">
-            Details
-          </span>
-          <div className="bg-surface rounded-2xl overflow-hidden divide-y divide-border/50">
-            {[
-              {
-                icon: "file-text",
-                label: "Filename",
-                value: doc.filename ?? "—",
-              },
-              {
-                icon: "tag",
-                label: "Type",
-                value: doc.documentType ?? doc.fileType,
-              },
-              {
-                icon: "hard-drive",
-                label: "Size",
-                value: formatFileSize(doc.fileSize),
-              },
-              {
-                icon: "cloud",
-                label: "Source",
-                value: doc.source,
-              },
-              {
-                icon: "calendar",
-                label: "Uploaded",
-                value: formatDate(new Date(doc.createdAt)),
-              },
-              ...(doc.documentDate
-                ? [
-                    {
-                      icon: "calendar",
-                      label: "Document Date",
-                      value: formatDate(new Date(doc.documentDate)),
-                    },
-                  ]
-                : []),
-              ...(doc.issuingOrg
-                ? [
-                    {
-                      icon: "building-2",
-                      label: "Issuing Org",
-                      value: doc.issuingOrg,
-                    },
-                  ]
-                : []),
-            ].map((field) => (
               <div
-                key={field.label}
-                className="flex items-center gap-3 px-4 py-3.5"
+                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                style={{ backgroundColor: `${cat.color}20` }}
               >
-                <Icon name={field.icon} size={15} color="#475569" />
-                <span className="text-[13px] text-text-secondary flex-1">
-                  {field.label}
-                </span>
-                <span className="text-[13px] font-medium text-text-primary text-right max-w-[55%] truncate">
-                  {field.value}
+                <Icon name={cat.icon} size={20} color={cat.color} />
+              </div>
+              <div>
+                <p className="text-[11px] text-text-secondary">Category</p>
+                <p className="text-sm font-bold" style={{ color: cat.color }}>
+                  {doc.category}
+                </p>
+              </div>
+            </div>
+            {confidence && (
+              <div
+                className={`w-31 rounded-2xl p-3.5 ${confidence.surfaceClass}`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-[11px] text-text-secondary">Confidence</p>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${confidence.badgeClass}`}
+                  >
+                    {confidence.label}
+                  </span>
+                </div>
+                <p
+                  className={`mt-2 text-xl font-bold ${confidence.valueClass}`}
+                >
+                  {confidence.pct}%
+                </p>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2/80">
+                  <div
+                    className={`h-full rounded-full ${confidence.barClass}`}
+                    style={{ width: `${confidence.pct}%` }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {doc.summary && (
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-2">
+                <Icon name="sparkles" size={14} color="#A78BFA" />
+                <span className="text-xs font-semibold text-accent-light">
+                  AI Summary
                 </span>
               </div>
-            ))}
-          </div>
-        </div>
+              <div className="bg-surface rounded-2xl p-4">
+                <p className="text-[13px] text-text-secondary leading-relaxed">
+                  {doc.summary}
+                </p>
+              </div>
+            </div>
+          )}
 
-        {/* Feedback Row */}
-        <div className="flex items-center justify-between bg-surface rounded-2xl px-4 py-3.5">
-          <span className="text-[13px] font-medium text-text-secondary">
-            Is this categorization correct?
-          </span>
-          <div className="flex items-center gap-3">
-            <button className="w-9 h-9 rounded-xl bg-[#34D39918] flex items-center justify-center active:scale-95 transition-transform">
-              <Icon name="thumbs-up" size={18} color="#34D399" />
-            </button>
-            <button
-              onClick={() => setShowRecatSheet(true)}
-              className="w-9 h-9 rounded-xl bg-[#F8717118] flex items-center justify-center active:scale-95 transition-transform"
-            >
-              <Icon name="thumbs-down" size={18} color="#F87171" />
-            </button>
-          </div>
-        </div>
+          {doc.tags && doc.tags.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {doc.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="flex items-center gap-1.5 bg-surface rounded-full px-3 py-1.5 text-xs font-medium text-text-primary"
+                >
+                  <Icon name="hash" size={11} color="#475569" />
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
 
-        {/* Actions */}
-        <div className="flex flex-col gap-2.5 pt-2">
-          {fileUrl && (
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">
+              Details
+            </span>
+            <div className="bg-surface rounded-2xl overflow-hidden divide-y divide-border/50">
+              {[
+                {
+                  icon: "file-text",
+                  label: "Filename",
+                  value: doc.filename ?? "—",
+                },
+                {
+                  icon: "tag",
+                  label: "Type",
+                  value: doc.documentType ?? doc.fileType,
+                },
+                {
+                  icon: "hard-drive",
+                  label: "Size",
+                  value: formatFileSize(doc.fileSize),
+                },
+                {
+                  icon: "cloud",
+                  label: "Source",
+                  value: doc.source,
+                },
+                {
+                  icon: "calendar",
+                  label: "Uploaded",
+                  value: formatDateTime(doc.createdAt),
+                },
+                ...(doc.documentDate
+                  ? [
+                      {
+                        icon: "calendar",
+                        label: "Document Date",
+                        value: formatDateTime(doc.documentDate),
+                      },
+                    ]
+                  : []),
+                ...(doc.issuingOrg
+                  ? [
+                      {
+                        icon: "building-2",
+                        label: "Issuing Org",
+                        value: doc.issuingOrg,
+                      },
+                    ]
+                  : []),
+              ].map((field) => (
+                <div
+                  key={field.label}
+                  className="flex items-center gap-3 px-4 py-3.5"
+                >
+                  <Icon name={field.icon} size={15} color="#475569" />
+                  <span className="text-[13px] text-text-secondary flex-1">
+                    {field.label}
+                  </span>
+                  <span className="text-[13px] font-medium text-text-primary text-right max-w-[55%] truncate">
+                    {field.value}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between bg-surface rounded-2xl px-4 py-3.5">
+            <span className="text-[13px] font-medium text-text-secondary">
+              Is this categorization correct?
+            </span>
+            <div className="flex items-center gap-3">
+              <button className="w-9 h-9 rounded-xl bg-[#34D39918] flex items-center justify-center active:scale-95 transition-transform">
+                <Icon name="thumbs-up" size={18} color="#34D399" />
+              </button>
+              <button
+                onClick={() => setShowRecatSheet(true)}
+                className="w-9 h-9 rounded-xl bg-[#F8717118] flex items-center justify-center active:scale-95 transition-transform"
+              >
+                <Icon name="thumbs-down" size={18} color="#F87171" />
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2.5 pt-2">
+            {fileUrl && (
+              <button
+                onClick={() => window.open(fileUrl, "_blank", "noopener")}
+                className="flex items-center justify-center gap-2.5 h-12.5 rounded-2xl bg-accent active:opacity-90 transition-opacity"
+              >
+                <Icon name="eye" size={18} color="#FFFFFF" />
+                <span className="text-[15px] font-semibold text-white">
+                  View Document
+                </span>
+              </button>
+            )}
             <button
-              onClick={() => window.open(fileUrl, "_blank", "noopener")}
-              className="flex items-center justify-center gap-2.5 h-[50px] rounded-2xl bg-accent active:opacity-90 transition-opacity"
+              onClick={handleDownload}
+              disabled={!fileUrl}
+              className="flex items-center justify-center gap-2.5 h-12.5 rounded-2xl border-[1.5px] border-accent disabled:opacity-40 active:opacity-80 transition-opacity"
             >
-              <Icon name="eye" size={18} color="#FFFFFF" />
-              <span className="text-[15px] font-semibold text-white">
-                View Document
+              <Icon name="download" size={18} color="#6366F1" />
+              <span className="text-[15px] font-semibold text-accent">
+                Download
               </span>
             </button>
-          )}
+          </div>
+        </div>
+      </div>
+
+      <div className="shrink-0 border-t border-border/50 bg-bg/95 px-4 pt-3 pb-28 backdrop-blur-sm">
+        <div className="flex gap-2.5">
           <button
-            onClick={handleDownload}
-            disabled={!fileUrl}
-            className="flex items-center justify-center gap-2.5 h-[50px] rounded-2xl border-[1.5px] border-accent disabled:opacity-40 active:opacity-80 transition-opacity"
+            onClick={handleShare}
+            disabled={!fileUrl || sharing}
+            className="flex-1 flex items-center justify-center gap-2 h-12.5 rounded-2xl border-[1.5px] border-border active:bg-surface transition-colors disabled:opacity-40"
           >
-            <Icon name="download" size={18} color="#6366F1" />
-            <span className="text-[15px] font-semibold text-accent">
-              Download
+            <Icon name="share" size={18} color="#94A3B8" />
+            <span className="text-[15px] font-semibold text-text-secondary">
+              {sharing
+                ? "Sharing..."
+                : shareCopied
+                  ? "Link Copied"
+                  : "Share Document"}
             </span>
           </button>
-          <div className="flex gap-2.5">
-            <button className="flex-1 flex items-center justify-center gap-2 h-[50px] rounded-2xl border-[1.5px] border-border active:bg-surface transition-colors">
-              <Icon name="share" size={18} color="#94A3B8" />
-              <span className="text-[15px] font-semibold text-text-secondary">
-                Share
-              </span>
-            </button>
-            <button
-              onClick={handleDelete}
-              disabled={deleting}
-              className="flex-1 flex items-center justify-center gap-2 h-[50px] rounded-2xl border-[1.5px] border-red-500/30 active:bg-red-500/10 transition-colors disabled:opacity-50"
-            >
-              <Icon name="trash-2" size={18} color="#F87171" />
-              <span className="text-[15px] font-semibold text-red-400">
-                {deleting ? "Deleting..." : "Delete"}
-              </span>
-            </button>
-          </div>
+          <button
+            onClick={handleDelete}
+            disabled={deleting}
+            className="flex-1 flex items-center justify-center gap-2 h-12.5 rounded-2xl border-[1.5px] border-red-500/30 active:bg-red-500/10 transition-colors disabled:opacity-50"
+          >
+            <Icon name="trash-2" size={18} color="#F87171" />
+            <span className="text-[15px] font-semibold text-red-400">
+              {deleting ? "Deleting..." : "Delete"}
+            </span>
+          </button>
         </div>
       </div>
 
@@ -681,7 +725,7 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
             <button
               onClick={handleRecategorize}
               disabled={!newCategory}
-              className="w-full h-[50px] rounded-2xl bg-accent flex items-center justify-center disabled:opacity-40 active:opacity-90 transition-opacity"
+              className="w-full h-12.5 rounded-2xl bg-accent flex items-center justify-center disabled:opacity-40 active:opacity-90 transition-opacity"
             >
               <span className="text-[15px] font-semibold text-white">
                 Update Category
