@@ -344,16 +344,31 @@ class SearchService:
             "embedding_model": embedding_model,
         }
         pool = _get_pool()
-        conn = pool.getconn()
-        try:
-            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
-                # Single round-trip for both HNSW parameters (was 2 separate)
-                cur.execute(_HNSW_SET_LOCAL)
-                cur.execute(VECTOR_SEARCH_SQL, params)
-                rows = cur.fetchall()
-            conn.commit()
-        finally:
-            pool.putconn(conn)
+        last_exc: Exception | None = None
+        for attempt in range(2):
+            conn = pool.getconn()
+            try:
+                with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+                    # Single round-trip for both HNSW parameters (was 2 separate)
+                    cur.execute(_HNSW_SET_LOCAL)
+                    cur.execute(VECTOR_SEARCH_SQL, params)
+                    rows = cur.fetchall()
+                conn.commit()
+                pool.putconn(conn)
+                break
+            except psycopg2.Error as exc:
+                # Close the broken connection so it is not reused by the pool.
+                try:
+                    pool.putconn(conn, close=True)
+                except Exception:
+                    pass
+                last_exc = exc
+                if attempt == 0:
+                    logger.warning("vector_search: connection error (attempt 1), retrying: %s", exc)
+                    continue
+                raise
+        else:
+            raise last_exc  # type: ignore[misc]
         ms = (time.perf_counter() - t) * 1000
         logger.info("vector_search: %d rows %.1fms", len(rows), ms)
         return rows
@@ -377,14 +392,29 @@ class SearchService:
             "kw_limit": limit * 2,
         }
         pool = _get_pool()
-        conn = pool.getconn()
-        try:
-            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
-                cur.execute(KEYWORD_SEARCH_SQL, params)
-                rows = cur.fetchall()
-            conn.commit()
-        finally:
-            pool.putconn(conn)
+        last_exc: Exception | None = None
+        for attempt in range(2):
+            conn = pool.getconn()
+            try:
+                with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+                    cur.execute(KEYWORD_SEARCH_SQL, params)
+                    rows = cur.fetchall()
+                conn.commit()
+                pool.putconn(conn)
+                break
+            except psycopg2.Error as exc:
+                # Close the broken connection so it is not reused by the pool.
+                try:
+                    pool.putconn(conn, close=True)
+                except Exception:
+                    pass
+                last_exc = exc
+                if attempt == 0:
+                    logger.warning("keyword_search: connection error (attempt 1), retrying: %s", exc)
+                    continue
+                raise
+        else:
+            raise last_exc  # type: ignore[misc]
         ms = (time.perf_counter() - t) * 1000
         logger.info("keyword_search: %d rows %.1fms", len(rows), ms)
         return rows
