@@ -30,7 +30,10 @@ def _get_model() -> CrossEncoder:
 
 def warmup_reranker() -> None:
     """Pre-load the cross-encoder model so the first search is fast."""
-    _get_model()
+    try:
+        _get_model()
+    except Exception as exc:
+        logger.warning("Reranker warmup failed (non-fatal): %s", exc)
 
 
 # ── Pre-warm at module import ────────────────────────────────────────────
