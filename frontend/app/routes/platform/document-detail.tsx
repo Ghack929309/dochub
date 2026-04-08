@@ -431,7 +431,7 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
               </div>
             ) : fileUrl && isText && textContent !== null ? (
               <div className="relative">
-                <pre className="max-h-87.5 overflow-auto p-4 text-xs text-text-primary font-mono whitespace-pre-wrap wrap-break-word leading-relaxed">
+                <pre className="max-h-87.5 overflow-auto p-4 text-xs text-text-primary font-mono whitespace-pre-wrap break-words leading-relaxed">
                   {textContent}
                 </pre>
                 <a
