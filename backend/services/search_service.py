@@ -254,15 +254,17 @@ class SearchService:
         )
 
         # ── Phase 2: Get query embedding (cache → async OpenAI API)
+        # Normalize once so the cache key and the embedding input are identical.
+        normalized_query = _EmbeddingCache._normalize(query)
         t_embed = time.perf_counter()
-        cached_vector = _embedding_cache.get(query)
+        cached_vector = _embedding_cache.get(normalized_query)
         if cached_vector is not None:
             query_vector = cached_vector
             embed_source = "cache"
         else:
             # Native async call — no thread pool, HTTP/2, TLS reuse
-            query_vector = await self._embed.embed_single_async(query)
-            _embedding_cache.put(query, query_vector)
+            query_vector = await self._embed.embed_single_async(normalized_query)
+            _embedding_cache.put(normalized_query, query_vector)
             embed_source = "api"
         embed_ms = (time.perf_counter() - t_embed) * 1000
         logger.info("embedding src=%s dim=%d %.1fms cache=%s",
