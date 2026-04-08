@@ -71,6 +71,8 @@ export function DocumentCard({ doc }: { doc: DocCardItem }) {
       </div>
       {doc.status === "PROCESSING" || doc.status === "PENDING_PROCESSING" ? (
         <span className="text-xs text-yellow-400 shrink-0">Processing</span>
+      ) : doc.status === "FAILED" ? (
+        <span className="text-xs text-red-400 shrink-0">Failed</span>
       ) : null}
       <Icon name="chevron-right" size={18} color="#94A3B8" />
     </Link>
@@ -113,6 +115,8 @@ export function DocumentRow({ doc }: { doc: DocCardItem }) {
       </div>
       {doc.status === "PROCESSING" || doc.status === "PENDING_PROCESSING" ? (
         <span className="text-xs text-yellow-400 shrink-0">Processing</span>
+      ) : doc.status === "FAILED" ? (
+        <span className="text-xs text-red-400 shrink-0">Failed</span>
       ) : null}
       <Icon name="chevron-right" size={18} color="#94A3B8" />
     </Link>

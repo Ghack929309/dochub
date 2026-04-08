@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router";
+import { BackButton } from "~/components/backButton";
 import { Icon } from "~/components/Icon";
 import { searchDocuments, type SearchResultItem } from "~/services/api";
 
@@ -265,9 +266,7 @@ export default function Search() {
     <div className="min-h-screen bg-bg">
       {/* Search Bar */}
       <div className="flex items-center gap-3 h-[72px] px-5">
-        <Link to="/dashboard">
-          <Icon name="arrow-left" size={24} color="#F1F5F9" />
-        </Link>
+        <BackButton />
         <div className="flex-1 flex items-center gap-2.5 h-11 rounded-xl bg-surface px-3.5">
           <Icon name="search" size={18} color="#475569" />
           <input
@@ -278,6 +277,15 @@ export default function Search() {
             className="flex-1 bg-transparent text-[15px] text-text-primary placeholder:text-text-muted outline-none"
             autoFocus
           />
+          {query && (
+            <button
+              onClick={() => handleInputChange("")}
+              className="flex items-center justify-center w-5 h-5 rounded-full bg-text-muted/20 shrink-0 transition-opacity hover:opacity-80 active:scale-95"
+              aria-label="Clear search"
+            >
+              <Icon name="x" size={12} color="#94A3B8" />
+            </button>
+          )}
           <span className="flex items-center gap-1 text-[10px] font-medium text-indigo-400 bg-indigo-500/10 rounded-full px-2 py-0.5">
             <Icon name="sparkles" size={12} color="#6366F1" />
             AI

@@ -170,6 +170,25 @@ export interface ReindexJobResponse {
   status: string;
 }
 
+export async function retryDocument(
+  token: string,
+  documentId: string,
+): Promise<{ job_id: string; status: string }> {
+  const res = await fetch(`${API_BASE}/jobs/${documentId}/retry`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+  if (!res.ok) {
+    let msg = "Failed to retry document";
+    try {
+      const err = await res.json();
+      if (err.detail) msg = err.detail;
+    } catch {}
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
 export async function triggerReindex(
   token: string,
 ): Promise<ReindexJobResponse> {

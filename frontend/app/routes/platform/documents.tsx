@@ -5,7 +5,7 @@ import { BottomSheet } from "~/components/BottomSheet";
 import { FilterSheet } from "~/components/FilterSheet";
 import { prisma } from "~/services/db.server";
 import { createSupabaseClient } from "~/services/supabase.server";
-import { fetchDocuments, deleteDocuments } from "~/services/api";
+import { fetchDocuments, deleteDocuments, retryDocument } from "~/services/api";
 import type { ApiDocument } from "~/services/api";
 import {
   type SortKey,
@@ -132,6 +132,7 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isDeleting, setIsDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [retryingIds, setRetryingIds] = useState<Set<string>>(new Set());
 
   // Notify layout when filter sheet opens/closes so FAB can hide
   useEffect(() => {
@@ -319,6 +320,26 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
     } finally {
       setIsDeleting(false);
       setConfirmDelete(false);
+    }
+  }
+
+  async function handleRetry(docId: string) {
+    if (!accessToken || retryingIds.has(docId)) return;
+    setRetryingIds((prev) => new Set(prev).add(docId));
+    try {
+      await retryDocument(accessToken, docId);
+      // Update local state to show processing
+      setAllDocs((prev) =>
+        prev.map((d) => (d.id === docId ? { ...d, status: "PROCESSING" } : d)),
+      );
+    } catch {
+      // keep failed state so user can retry again
+    } finally {
+      setRetryingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(docId);
+        return next;
+      });
     }
   }
 
@@ -636,6 +657,29 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
                   <span className="text-xs text-yellow-400 shrink-0">
                     Processing
                   </span>
+                )}
+                {doc.status === "FAILED" && !selectionMode && (
+                  <button
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleRetry(doc.id);
+                    }}
+                    disabled={retryingIds.has(doc.id)}
+                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-500/10 shrink-0 disabled:opacity-50"
+                  >
+                    <Icon
+                      name={retryingIds.has(doc.id) ? "loader" : "rotate-cw"}
+                      size={12}
+                      color="#EF4444"
+                    />
+                    <span className="text-xs font-medium text-red-400">
+                      {retryingIds.has(doc.id) ? "Retrying…" : "Failed · Retry"}
+                    </span>
+                  </button>
+                )}
+                {doc.status === "FAILED" && selectionMode && (
+                  <span className="text-xs text-red-400 shrink-0">Failed</span>
                 )}
                 {!selectionMode && (
                   <Icon name="chevron-right" size={18} color="#94A3B8" />

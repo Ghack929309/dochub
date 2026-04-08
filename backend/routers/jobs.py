@@ -43,6 +43,33 @@ async def get_job_history(
     return job_svc.get_by_document(document_id)
 
 
+@router.post("/{document_id}/retry")
+async def retry_document(
+    document_id: str,
+    request: Request,
+    user=Depends(get_current_user),
+    job_svc: JobService = Depends(_get_job_service),
+    doc_svc: DocumentService = Depends(_get_doc_service),
+):
+    """Re-enqueue ingestion for a failed document."""
+    doc = doc_svc.get_by_id(document_id, user.id)
+    if doc.get("status") not in ("FAILED",):
+        raise HTTPException(status_code=400, detail="Only failed documents can be retried")
+
+    # Reset document status
+    doc_svc.set_status(document_id, "PENDING_UPLOAD")
+
+    # Create a fresh ingestion job
+    job = job_svc.create_job(document_id)
+
+    # Enqueue the worker task
+    redis = getattr(request.app.state, "arq_pool", None)
+    if redis and job:
+        await redis.enqueue_job("process_document", document_id, job["id"])
+
+    return {"job_id": job.get("id"), "status": "queued"}
+
+
 @router.post("/reindex")
 async def trigger_reindex(request: Request):
     """Trigger re-indexing of all documents with current embedding model.
