@@ -84,6 +84,8 @@ const iconMap: Record<string, React.ComponentType<LucideProps>> = {
   "log-in": icons.LogIn,
   files: icons.Files,
   apple: icons.Apple,
+  chrome: icons.Chrome,
+  github: icons.Github,
 };
 
 interface IconProps extends LucideProps {
