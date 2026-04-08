@@ -70,6 +70,6 @@
       "matchCommandLine": true
     },
     "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/.venv/bin/python": true,
-    "npm --prefix /Users/jonathancalixte/Desktop/collab/document-organizer/frontend": true
+    "npm --prefix ./frontend": true
   }
 }
