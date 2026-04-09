@@ -179,3 +179,133 @@ async def get_sync_history(
         .execute()
     )
     return SyncHistoryResponse(history=result.data or [])
+
+
+# ── Webhook endpoints ────────────────────────────────────────────────────────
+
+
+class GmailPushPayload(BaseModel):
+    message: dict
+
+
+class DropboxWebhookPayload(BaseModel):
+    list_folder: dict | None = None
+
+
+@router.post("/webhooks/gmail")
+async def gmail_webhook(
+    body: GmailPushPayload,
+    request: Request,
+):
+    """Gmail push notification receiver — enqueues sync for the matching source."""
+    import base64
+    import json
+
+    # Decode Pub/Sub message data
+    raw = body.message.get("data", "")
+    try:
+        decoded = json.loads(base64.b64decode(raw))
+        email = decoded.get("emailAddress", "")
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid push data")
+
+    if not email:
+        raise HTTPException(status_code=400, detail="No emailAddress in notification")
+
+    db = get_supabase_client()
+    result = (
+        db.table("connected_sources")
+        .select("id")
+        .eq("provider", "GMAIL")
+        .execute()
+    )
+
+    # Find source matching this email in provider_metadata
+    source_id = None
+    for src in result.data or []:
+        # Look up full record with metadata
+        full = (
+            db.table("connected_sources")
+            .select("id, provider_metadata")
+            .eq("id", src["id"])
+            .single()
+            .execute()
+        )
+        meta = (full.data or {}).get("provider_metadata") or {}
+        if meta.get("email") == email:
+            source_id = full.data["id"]
+            break
+
+    if not source_id:
+        logger.warning("Gmail webhook — no source found for %s", email)
+        return {"status": "ignored"}
+
+    redis = getattr(request.app.state, "arq_pool", None)
+    if redis:
+        await redis.enqueue_job("sync_provider", source_id)
+
+    return {"status": "ok"}
+
+
+@router.get("/webhooks/dropbox")
+async def dropbox_webhook_verify(request: Request):
+    """Dropbox webhook challenge verification."""
+    challenge = request.query_params.get("challenge")
+    if challenge:
+        from fastapi.responses import PlainTextResponse
+        return PlainTextResponse(challenge)
+    raise HTTPException(status_code=400, detail="Missing challenge")
+
+
+@router.post("/webhooks/dropbox")
+async def dropbox_webhook(
+    request: Request,
+):
+    """Dropbox file change webhook — validates signature and enqueues sync."""
+    import hashlib
+    import hmac
+
+    from backend.config import get_settings
+
+    settings = get_settings()
+    body_bytes = await request.body()
+
+    # Validate X-Dropbox-Signature
+    signature = request.headers.get("X-Dropbox-Signature", "")
+    if settings.dropbox_app_secret:
+        expected = hmac.new(
+            settings.dropbox_app_secret.encode(),
+            body_bytes,
+            hashlib.sha256,
+        ).hexdigest()
+        if not hmac.compare_digest(signature, expected):
+            raise HTTPException(status_code=403, detail="Invalid signature")
+
+    import json
+    try:
+        payload = json.loads(body_bytes)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON")
+
+    accounts = (payload.get("list_folder") or {}).get("accounts", [])
+    if not accounts:
+        return {"status": "ignored"}
+
+    db = get_supabase_client()
+    redis = getattr(request.app.state, "arq_pool", None)
+
+    for account_id in accounts:
+        result = (
+            db.table("connected_sources")
+            .select("id, provider_metadata")
+            .eq("provider", "DROPBOX")
+            .execute()
+        )
+        for src in result.data or []:
+            meta = src.get("provider_metadata") or {}
+            if meta.get("account_id") == account_id:
+                if redis:
+                    await redis.enqueue_job("sync_provider", src["id"])
+                break
+
+    return {"status": "ok"}
