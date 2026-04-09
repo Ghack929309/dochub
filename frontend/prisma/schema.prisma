@@ -44,6 +44,7 @@ enum SourceProvider {
   DROPBOX
   ONEDRIVE
   GOOGLE_DRIVE
+  WHATSAPP
 }
 
 enum SourceStatus {
@@ -133,6 +134,7 @@ model Document {
   chunks           DocumentChunk[]
   ingestionJobs    IngestionJob[]
   notifications    Notification[]
+  syncedFileIds    SyncedFileId[]
   workspace        Workspace?        @relation(fields: [workspaceId], references: [id])
 
   @@index([userId])
@@ -196,11 +198,14 @@ model ConnectedSource {
   syncFrequency    SyncFrequency @default(DAILY) @map("sync_frequency")
   lastSyncAt       DateTime?     @map("last_sync_at")
   lastSyncDocCount Int           @default(0) @map("last_sync_doc_count")
+  syncCursor       String?       @map("sync_cursor")
+  providerMetadata Json?         @map("provider_metadata")
   createdAt        DateTime      @default(now()) @map("created_at")
   updatedAt        DateTime      @updatedAt @map("updated_at")
 
   // Relations
   syncHistory      SyncHistory[]
+  syncedFileIds    SyncedFileId[]
 
   @@unique([userId, provider])
   @@index([userId])
@@ -219,6 +224,22 @@ model SyncHistory {
 
   @@index([connectedSourceId])
   @@map("sync_history")
+}
+
+model SyncedFileId {
+  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  connectedSourceId String          @map("connected_source_id") @db.Uuid
+  providerFileId    String          @map("provider_file_id")
+  documentId        String?         @map("document_id") @db.Uuid
+  syncedAt          DateTime        @default(now()) @map("synced_at")
+
+  // Relations
+  connectedSource   ConnectedSource @relation(fields: [connectedSourceId], references: [id], onDelete: Cascade)
+  document          Document?       @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@unique([connectedSourceId, providerFileId])
+  @@index([connectedSourceId])
+  @@map("synced_file_ids")
 }
 
 model Workspace {
