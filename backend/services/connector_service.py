@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from supabase import Client
 
+import backend.services.connectors  # Ensure @register_connector decorators run
 from backend.services.connector_base import get_connector
 from backend.services.storage_service import StorageService
 from backend.services.token_encryption_service import TokenEncryptionService
