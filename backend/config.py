@@ -58,6 +58,11 @@ class Settings(BaseSettings):
     onedrive_client_id: str = ""
     onedrive_client_secret: str = ""
 
+    # Integration services (Phase 9)
+    oauth_encryption_key: str = ""
+    whatsapp_sidecar_url: str = "http://localhost:3001"
+    webhook_base_url: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:
