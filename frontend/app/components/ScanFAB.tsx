@@ -28,17 +28,21 @@ export function ScanFAB({ accessToken, onUpload, hidden }: ScanFABProps) {
     setError(null);
 
     try {
-      const { launchDocumentScanner, exportDocumentToPdf } =
-        await import("~/services/scanbot");
+      const {
+        prepareDocumentScanner,
+        launchDocumentScanner,
+        exportDocumentToPdf,
+      } = await import("~/services/scanner");
+
+      await prepareDocumentScanner();
+      setIsScanning(false);
 
       const result = await launchDocumentScanner();
 
       if (!result?.document || result.document.pages.length === 0) {
-        setIsScanning(false);
         return;
       }
 
-      setIsScanning(false);
       setIsUploading(true);
       setUploadProgress(0);
 
@@ -114,7 +118,7 @@ export function ScanFAB({ accessToken, onUpload, hidden }: ScanFABProps) {
       {error && (
         <div className="fixed bottom-36 left-6 right-6 z-50 bg-danger/10 border border-danger/20 px-4 py-3 rounded-xl flex items-start gap-3">
           <Icon
-            name="alert-circle"
+            name="alert-triangle"
             size={16}
             color="#F87171"
             className="shrink-0 mt-0.5"
