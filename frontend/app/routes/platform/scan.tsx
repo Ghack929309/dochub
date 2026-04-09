@@ -31,11 +31,13 @@ export default function Scan() {
         exportDocumentToPdf,
       } = await import("~/services/scanner");
 
-      await prepareDocumentScanner();
-      setIsLoading(false);
-
-      const result = await launchDocumentScanner();
-
+      let result;
+      try {
+        await prepareDocumentScanner();
+        result = await launchDocumentScanner();
+      } finally {
+        setIsLoading(false);
+      }
       if (!result || !result.document || result.document.pages.length === 0) {
         return;
       }
