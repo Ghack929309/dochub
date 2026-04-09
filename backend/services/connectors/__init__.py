@@ -2,3 +2,5 @@
 
 from backend.services.connectors import gmail  # noqa: F401
 from backend.services.connectors import google_drive  # noqa: F401
+from backend.services.connectors import outlook  # noqa: F401
+from backend.services.connectors import onedrive  # noqa: F401
