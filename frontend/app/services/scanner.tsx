@@ -782,6 +782,8 @@ function DocumentScannerModal({
   const stableCountRef = useRef(0);
   const isCapturingRef = useRef(false);
   const autoCapturedRef = useRef(false);
+  const autoCaptureRef = useRef(true);
+  const flashTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [runtimeError, setRuntimeError] = useState<string | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -798,6 +800,13 @@ function DocumentScannerModal({
   const [torchOn, setTorchOn] = useState(false);
   const [torchAvailable, setTorchAvailable] = useState(false);
   const [autoCapture, setAutoCapture] = useState(true);
+
+  // Keep ref in sync so the animation-frame loop reads the latest value
+  useEffect(() => {
+    autoCaptureRef.current = autoCapture;
+    // Reset latch so toggling auto-capture back on can re-trigger capture
+    autoCapturedRef.current = false;
+  }, [autoCapture]);
 
   // ── Runtime init ─────────────────────────────────────────────────────────
 
@@ -987,8 +996,9 @@ function DocumentScannerModal({
             setStabilityProgress(rounded);
           }
 
-          // Auto-capture when stable
+          // Auto-capture when stable (only when auto-capture is enabled)
           if (
+            autoCaptureRef.current &&
             localStableCount === STABLE_FRAMES_AUTOCAPTURE &&
             !isCapturingRef.current &&
             !autoCapturedRef.current
@@ -1030,6 +1040,9 @@ function DocumentScannerModal({
       if (animFrameRef.current !== null) {
         cancelAnimationFrame(animFrameRef.current);
       }
+      if (flashTimeoutRef.current !== null) {
+        clearTimeout(flashTimeoutRef.current);
+      }
       stopStream(streamRef.current);
     };
   }, []);
@@ -1047,7 +1060,13 @@ function DocumentScannerModal({
 
       try {
         setShowFlash(true);
-        setTimeout(() => setShowFlash(false), 300);
+        if (flashTimeoutRef.current !== null) {
+          clearTimeout(flashTimeoutRef.current);
+        }
+        flashTimeoutRef.current = setTimeout(() => {
+          flashTimeoutRef.current = null;
+          setShowFlash(false);
+        }, 300);
 
         try {
           navigator.vibrate?.(50);
