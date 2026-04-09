@@ -415,10 +415,14 @@ function ScanButton({
         exportDocumentToPdf,
       } = await import("~/services/scanner");
 
-      await prepareDocumentScanner();
-      setScanning(false);
+      let result;
+      try {
+        await prepareDocumentScanner();
+        result = await launchDocumentScanner();
+      } finally {
+        setScanning(false);
+      }
 
-      const result = await launchDocumentScanner();
       if (!result || !result.document || result.document.pages.length === 0) {
         return;
       }

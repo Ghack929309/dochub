@@ -34,10 +34,13 @@ export function ScanFAB({ accessToken, onUpload, hidden }: ScanFABProps) {
         exportDocumentToPdf,
       } = await import("~/services/scanner");
 
-      await prepareDocumentScanner();
-      setIsScanning(false);
-
-      const result = await launchDocumentScanner();
+      let result;
+      try {
+        await prepareDocumentScanner();
+        result = await launchDocumentScanner();
+      } finally {
+        setIsScanning(false);
+      }
 
       if (!result?.document || result.document.pages.length === 0) {
         return;
