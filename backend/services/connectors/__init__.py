@@ -1,0 +1,4 @@
+"""Connectors package — import all connector modules to trigger registration."""
+
+from backend.services.connectors import gmail  # noqa: F401
+from backend.services.connectors import google_drive  # noqa: F401
