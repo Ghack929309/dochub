@@ -1123,7 +1123,7 @@ function DocumentScannerModal({
   // ── Render ───────────────────────────────────────────────────────────────
 
   return (
-    <div className="fixed inset-0 z-120 bg-black">
+    <div className="fixed inset-0 z-[120] bg-black">
       {/* Hidden video source */}
       <video ref={videoRef} className="hidden" autoPlay muted playsInline />
 
