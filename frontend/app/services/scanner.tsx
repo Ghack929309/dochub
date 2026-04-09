@@ -589,35 +589,42 @@ function detectCorners(
 
     for (let i = 0; i < contours.size(); i++) {
       const contour = contours.get(i);
-      const area = cv.contourArea(contour);
-      const ratio = area / frameArea;
+      try {
+        const area = cv.contourArea(contour);
+        const ratio = area / frameArea;
 
-      // Filter by area
-      if (ratio < minAreaRatio || ratio > MAX_DOC_AREA_RATIO) continue;
-      if (area <= bestArea) continue;
+        // Filter by area
+        if (ratio < minAreaRatio || ratio > MAX_DOC_AREA_RATIO) continue;
+        if (area <= bestArea) continue;
 
-      // Approximate polygon
-      const peri = cv.arcLength(contour, true);
-      const approx = new (cv.Mat as unknown as new () => typeof img)();
-      cv.approxPolyDP(contour, approx, 0.02 * peri, true);
+        // Approximate polygon
+        const peri = cv.arcLength(contour, true);
+        const approx = new (cv.Mat as unknown as new () => typeof img)();
+        try {
+          cv.approxPolyDP(contour, approx, 0.02 * peri, true);
 
-      // Must be a quadrilateral
-      if (approx.rows === 4 && cv.isContourConvex(approx)) {
-        const pts: { x: number; y: number }[] = [];
-        for (let j = 0; j < 4; j++) {
-          pts.push({
-            x: approx.data32S[j * 2],
-            y: approx.data32S[j * 2 + 1],
-          });
+          // Must be a quadrilateral
+          if (approx.rows === 4 && cv.isContourConvex(approx)) {
+            const pts: { x: number; y: number }[] = [];
+            for (let j = 0; j < 4; j++) {
+              pts.push({
+                x: approx.data32S[j * 2],
+                y: approx.data32S[j * 2 + 1],
+              });
+            }
+
+            const ordered = orderCornerPoints(pts);
+            if (ordered && validateQuadAngles(ordered)) {
+              bestCorners = ordered;
+              bestArea = area;
+            }
+          }
+        } finally {
+          approx.delete();
         }
-
-        const ordered = orderCornerPoints(pts);
-        if (ordered && validateQuadAngles(ordered)) {
-          bestCorners = ordered;
-          bestArea = area;
-        }
+      } finally {
+        contour.delete();
       }
-      approx.delete();
     }
 
     return bestCorners;
