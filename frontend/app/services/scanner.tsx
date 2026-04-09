@@ -1,14 +1,27 @@
 import openCvScriptUrl from "@techstark/opencv-js/dist/opencv.js?url";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "~/components/Icon";
 
-const PREVIEW_INTERVAL_MS = 180;
+// ─── Constants ───────────────────────────────────────────────────────────────
+
 const SCAN_LONG_SIDE = 2200;
 const SCAN_SHORT_SIDE = Math.round(SCAN_LONG_SIDE / Math.SQRT2);
 const OPEN_CV_INIT_TIMEOUT_MS = 15_000;
 const OPEN_CV_SCRIPT_ID = "document-organizer-opencv-runtime";
 
+// Detection tuning
+const DETECT_WIDTH = 960;
+const DETECT_FRAME_INTERVAL = 3;
+const STABILITY_THRESHOLD_PX = 14;
+const STABLE_FRAMES_HIGHLIGHT = 4;
+const STABLE_FRAMES_AUTOCAPTURE = 24;
+const MIN_DOC_AREA_RATIO = 0.05;
+const MAX_DOC_AREA_RATIO = 0.98;
+const MIN_QUAD_ANGLE_DEG = 60;
+const MAX_QUAD_ANGLE_DEG = 135;
+
 type FacingMode = "environment" | "user";
+type DetectionStatus = "searching" | "detecting" | "stable";
 
 export interface ScannedPage {
   id: string;
@@ -25,10 +38,80 @@ export interface DocumentScannerResult {
   document: ScannedDocument;
 }
 
+interface CornerPoints {
+  topLeftCorner: { x: number; y: number };
+  topRightCorner: { x: number; y: number };
+  bottomLeftCorner: { x: number; y: number };
+  bottomRightCorner: { x: number; y: number };
+}
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
 interface OpenCvLike {
   Mat?: unknown;
+  imread?: (el: HTMLCanvasElement) => any;
+  MatVector?: new () => any;
+  Size?: new (w: number, h: number) => any;
+  Scalar?: new (...args: number[]) => any;
+  cvtColor?: (src: any, dst: any, code: number) => void;
+  GaussianBlur?: (
+    src: any,
+    dst: any,
+    ksize: any,
+    sigmaX: number,
+    sigmaY: number,
+    borderType: number,
+  ) => void;
+  bilateralFilter?: (
+    src: any,
+    dst: any,
+    d: number,
+    sigmaColor: number,
+    sigmaSpace: number,
+    borderType: number,
+  ) => void;
+  Canny?: (src: any, dst: any, threshold1: number, threshold2: number) => void;
+  dilate?: (
+    src: any,
+    dst: any,
+    kernel: any,
+    anchor: any,
+    iterations: number,
+  ) => void;
+  getStructuringElement?: (shape: number, ksize: any) => any;
+  threshold?: (
+    src: any,
+    dst: any,
+    thresh: number,
+    maxval: number,
+    type: number,
+  ) => void;
+  findContours?: (
+    image: any,
+    contours: any,
+    hierarchy: any,
+    mode: number,
+    method: number,
+  ) => void;
+  contourArea?: (contour: any) => number;
+  arcLength?: (curve: any, closed: boolean) => number;
+  approxPolyDP?: (
+    curve: any,
+    approxCurve: any,
+    epsilon: number,
+    closed: boolean,
+  ) => void;
+  isContourConvex?: (contour: any) => boolean;
+  COLOR_RGBA2GRAY?: number;
+  BORDER_DEFAULT?: number;
+  THRESH_BINARY?: number;
+  THRESH_OTSU?: number;
+  RETR_LIST?: number;
+  RETR_CCOMP?: number;
+  CHAIN_APPROX_SIMPLE?: number;
+  MORPH_RECT?: number;
   onRuntimeInitialized?: (() => void) | null;
 }
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 interface OpenCvModule extends OpenCvLike {
   calledRun?: boolean;
@@ -36,6 +119,8 @@ interface OpenCvModule extends OpenCvLike {
 }
 
 interface JscanifyInstance {
+  findPaperContour(img: unknown): { delete(): void } | null;
+  getCornerPoints(contour: unknown): CornerPoints;
   highlightPaper(
     image: HTMLCanvasElement | HTMLImageElement | HTMLVideoElement,
     options?: { color?: string; thickness?: number },
@@ -44,7 +129,7 @@ interface JscanifyInstance {
     image: HTMLCanvasElement | HTMLImageElement | HTMLVideoElement,
     resultWidth: number,
     resultHeight: number,
-    cornerPoints?: unknown,
+    cornerPoints?: CornerPoints,
   ): HTMLCanvasElement | null;
 }
 
@@ -311,6 +396,292 @@ function createPageId() {
   return `scan-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+// ─── Detection Engine ────────────────────────────────────────────────────────
+
+function pointDistance(
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+): number {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+function maxCornerShift(a: CornerPoints, b: CornerPoints): number {
+  return Math.max(
+    pointDistance(a.topLeftCorner, b.topLeftCorner),
+    pointDistance(a.topRightCorner, b.topRightCorner),
+    pointDistance(a.bottomLeftCorner, b.bottomLeftCorner),
+    pointDistance(a.bottomRightCorner, b.bottomRightCorner),
+  );
+}
+
+function scaleCorners(corners: CornerPoints, factor: number): CornerPoints {
+  return {
+    topLeftCorner: {
+      x: corners.topLeftCorner.x * factor,
+      y: corners.topLeftCorner.y * factor,
+    },
+    topRightCorner: {
+      x: corners.topRightCorner.x * factor,
+      y: corners.topRightCorner.y * factor,
+    },
+    bottomLeftCorner: {
+      x: corners.bottomLeftCorner.x * factor,
+      y: corners.bottomLeftCorner.y * factor,
+    },
+    bottomRightCorner: {
+      x: corners.bottomRightCorner.x * factor,
+      y: corners.bottomRightCorner.y * factor,
+    },
+  };
+}
+
+function quadArea(corners: CornerPoints): number {
+  const pts = [
+    corners.topLeftCorner,
+    corners.topRightCorner,
+    corners.bottomRightCorner,
+    corners.bottomLeftCorner,
+  ];
+  let area = 0;
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    area += pts[i].x * pts[j].y - pts[j].x * pts[i].y;
+  }
+  return Math.abs(area) / 2;
+}
+
+function angleBetween(
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  c: { x: number; y: number },
+): number {
+  const ab = { x: a.x - b.x, y: a.y - b.y };
+  const cb = { x: c.x - b.x, y: c.y - b.y };
+  const dot = ab.x * cb.x + ab.y * cb.y;
+  const cross = ab.x * cb.y - ab.y * cb.x;
+  return Math.abs(Math.atan2(cross, dot) * (180 / Math.PI));
+}
+
+function orderCornerPoints(
+  pts: { x: number; y: number }[],
+): CornerPoints | null {
+  if (pts.length !== 4) return null;
+
+  // Sort by y (top-to-bottom), break ties by x
+  const sorted = [...pts].sort((a, b) => a.y - b.y || a.x - b.x);
+  const [a, b, c, d] = sorted;
+  // Top two points: leftmost is topLeft, other is topRight
+  const topLeft = a.x <= b.x ? a : b;
+  const topRight = a.x <= b.x ? b : a;
+  // Bottom two points: leftmost is bottomLeft, other is bottomRight
+  const bottomLeft = c.x <= d.x ? c : d;
+  const bottomRight = c.x <= d.x ? d : c;
+
+  return {
+    topLeftCorner: topLeft,
+    topRightCorner: topRight,
+    bottomLeftCorner: bottomLeft,
+    bottomRightCorner: bottomRight,
+  };
+}
+
+function validateQuadAngles(corners: CornerPoints): boolean {
+  const pts = [
+    corners.topLeftCorner,
+    corners.topRightCorner,
+    corners.bottomRightCorner,
+    corners.bottomLeftCorner,
+  ];
+  for (let i = 0; i < 4; i++) {
+    const angle = angleBetween(pts[(i + 3) % 4], pts[i], pts[(i + 1) % 4]);
+    if (angle < MIN_QUAD_ANGLE_DEG || angle > MAX_QUAD_ANGLE_DEG) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function detectCorners(
+  _scanner: JscanifyInstance,
+  cv: OpenCvLike,
+  canvas: HTMLCanvasElement,
+  minAreaRatio: number,
+): CornerPoints | null {
+  if (
+    !cv.imread ||
+    !cv.cvtColor ||
+    !cv.GaussianBlur ||
+    !cv.Canny ||
+    !cv.dilate ||
+    !cv.findContours ||
+    !cv.contourArea ||
+    !cv.arcLength ||
+    !cv.approxPolyDP ||
+    !cv.isContourConvex ||
+    !cv.MatVector ||
+    !cv.Size ||
+    !cv.getStructuringElement
+  ) {
+    return null;
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const mats: any[] = [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const safeDelete = (m: any) => {
+    try {
+      m?.delete?.();
+    } catch {
+      /* noop */
+    }
+  };
+
+  try {
+    const img = cv.imread(canvas);
+    mats.push(img);
+
+    const gray = new (cv.Mat as unknown as new () => typeof img)();
+    mats.push(gray);
+    cv.cvtColor(img, gray, cv.COLOR_RGBA2GRAY!);
+
+    // Adaptive preprocessing: blur to reduce noise while keeping edges
+    const blurred = new (cv.Mat as unknown as new () => typeof img)();
+    mats.push(blurred);
+    cv.GaussianBlur(
+      gray,
+      blurred,
+      new cv.Size!(5, 5),
+      0,
+      0,
+      cv.BORDER_DEFAULT!,
+    );
+
+    // Canny edge detection with adaptive thresholds
+    const edges = new (cv.Mat as unknown as new () => typeof img)();
+    mats.push(edges);
+    cv.Canny(blurred, edges, 30, 120);
+
+    // Dilate edges to close gaps
+    const dilated = new (cv.Mat as unknown as new () => typeof img)();
+    mats.push(dilated);
+    const kernel = cv.getStructuringElement(cv.MORPH_RECT!, new cv.Size!(3, 3));
+    mats.push(kernel);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const anchor = { x: -1, y: -1 } as any;
+    cv.dilate(edges, dilated, kernel, anchor, 1);
+
+    // Find all contours
+    const contours = new cv.MatVector();
+    mats.push(contours);
+    const hierarchy = new (cv.Mat as unknown as new () => typeof img)();
+    mats.push(hierarchy);
+    cv.findContours(
+      dilated,
+      contours,
+      hierarchy,
+      cv.RETR_LIST!,
+      cv.CHAIN_APPROX_SIMPLE!,
+    );
+
+    const frameArea = canvas.width * canvas.height;
+    let bestCorners: CornerPoints | null = null;
+    let bestArea = 0;
+
+    for (let i = 0; i < contours.size(); i++) {
+      const contour = contours.get(i);
+      const area = cv.contourArea(contour);
+      const ratio = area / frameArea;
+
+      // Filter by area
+      if (ratio < minAreaRatio || ratio > MAX_DOC_AREA_RATIO) continue;
+      if (area <= bestArea) continue;
+
+      // Approximate polygon
+      const peri = cv.arcLength(contour, true);
+      const approx = new (cv.Mat as unknown as new () => typeof img)();
+      cv.approxPolyDP(contour, approx, 0.02 * peri, true);
+
+      // Must be a quadrilateral
+      if (approx.rows === 4 && cv.isContourConvex(approx)) {
+        const pts: { x: number; y: number }[] = [];
+        for (let j = 0; j < 4; j++) {
+          pts.push({
+            x: approx.data32S[j * 2],
+            y: approx.data32S[j * 2 + 1],
+          });
+        }
+
+        const ordered = orderCornerPoints(pts);
+        if (ordered && validateQuadAngles(ordered)) {
+          bestCorners = ordered;
+          bestArea = area;
+        }
+      }
+      approx.delete();
+    }
+
+    return bestCorners;
+  } catch {
+    return null;
+  } finally {
+    for (let i = mats.length - 1; i >= 0; i--) {
+      safeDelete(mats[i]);
+    }
+  }
+}
+
+function drawEdgeOverlay(
+  ctx: CanvasRenderingContext2D,
+  corners: CornerPoints,
+  stableFrames: number,
+): void {
+  const {
+    topLeftCorner: tl,
+    topRightCorner: tr,
+    bottomRightCorner: br,
+    bottomLeftCorner: bl,
+  } = corners;
+
+  const isStable = stableFrames >= STABLE_FRAMES_HIGHLIGHT;
+  const strokeColor = isStable ? "#34D399" : "#FBBF24";
+  const fillColor = isStable
+    ? "rgba(52,211,153,0.07)"
+    : "rgba(251,191,36,0.05)";
+
+  ctx.save();
+
+  ctx.beginPath();
+  ctx.moveTo(tl.x, tl.y);
+  ctx.lineTo(tr.x, tr.y);
+  ctx.lineTo(br.x, br.y);
+  ctx.lineTo(bl.x, bl.y);
+  ctx.closePath();
+  ctx.fillStyle = fillColor;
+  ctx.fill();
+
+  ctx.strokeStyle = strokeColor;
+  ctx.lineWidth = Math.max(3, ctx.canvas.width / 200);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.stroke();
+
+  const r = Math.max(6, ctx.canvas.width / 100);
+  for (const pt of [tl, tr, br, bl]) {
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = strokeColor;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, r * 0.4, 0, Math.PI * 2);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+// ─── Camera ──────────────────────────────────────────────────────────────────
+
 async function startCameraStream(
   videoEl: HTMLVideoElement,
   facingMode: FacingMode,
@@ -397,9 +768,14 @@ function DocumentScannerModal({
 }: DocumentScannerModalProps) {
   const runtimeRef = useRef<ScannerRuntime | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const displayCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const previewIntervalRef = useRef<number | null>(null);
+  const animFrameRef = useRef<number | null>(null);
+  const currentCornersRef = useRef<CornerPoints | null>(null);
+  const stableCountRef = useRef(0);
+  const isCapturingRef = useRef(false);
+  const autoCapturedRef = useRef(false);
+
   const [runtimeError, setRuntimeError] = useState<string | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [runtimeReady, setRuntimeReady] = useState(false);
@@ -408,6 +784,15 @@ function DocumentScannerModal({
   const [facingMode, setFacingMode] = useState<FacingMode>("environment");
   const [pages, setPages] = useState<ScannedPage[]>([]);
   const [cameraAttempt, setCameraAttempt] = useState(0);
+  const [detectionStatus, setDetectionStatus] =
+    useState<DetectionStatus>("searching");
+  const [stabilityProgress, setStabilityProgress] = useState(0);
+  const [showFlash, setShowFlash] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+  const [torchAvailable, setTorchAvailable] = useState(false);
+  const [autoCapture, setAutoCapture] = useState(true);
+
+  // ── Runtime init ─────────────────────────────────────────────────────────
 
   useEffect(() => {
     let cancelled = false;
@@ -420,11 +805,9 @@ function DocumentScannerModal({
       })
       .catch((error) => {
         if (cancelled) return;
-        const message = toError(
-          error,
-          "Unable to initialize the document scanner.",
-        ).message;
-        setRuntimeError(message);
+        setRuntimeError(
+          toError(error, "Unable to initialize the document scanner.").message,
+        );
       });
 
     return () => {
@@ -432,12 +815,16 @@ function DocumentScannerModal({
     };
   }, []);
 
+  // ── Camera stream ────────────────────────────────────────────────────────
+
   useEffect(() => {
     if (!runtimeReady || !videoRef.current) return;
 
     let cancelled = false;
     setCameraReady(false);
     setCameraError(null);
+    setTorchOn(false);
+    setTorchAvailable(false);
     stopStream(streamRef.current);
     streamRef.current = null;
 
@@ -450,6 +837,17 @@ function DocumentScannerModal({
 
         streamRef.current = stream;
         setCameraReady(true);
+
+        // Check torch support
+        const track = stream.getVideoTracks()[0];
+        if (track) {
+          try {
+            const caps = track.getCapabilities() as Record<string, unknown>;
+            if (caps.torch) setTorchAvailable(true);
+          } catch {
+            /* not supported */
+          }
+        }
       })
       .catch((error) => {
         if (cancelled) return;
@@ -463,103 +861,227 @@ function DocumentScannerModal({
     };
   }, [cameraAttempt, facingMode, runtimeReady]);
 
+  // ── Detection render loop ────────────────────────────────────────────────
+
   useEffect(() => {
     if (!runtimeReady || !cameraReady) return;
 
-    previewIntervalRef.current = window.setInterval(() => {
-      const runtime = runtimeRef.current;
-      const videoEl = videoRef.current;
-      const previewCanvas = previewCanvasRef.current;
+    const video = videoRef.current;
+    const displayCanvas = displayCanvasRef.current;
+    if (!video || !displayCanvas) return;
 
-      if (!runtime || !videoEl || !previewCanvas) return;
-      if (videoEl.videoWidth === 0 || videoEl.videoHeight === 0) return;
+    const detectCanvas = document.createElement("canvas");
+    let detectCtx: CanvasRenderingContext2D | null = null;
+    let displayCtx: CanvasRenderingContext2D | null = null;
+    let frameCount = 0;
+    let prevCorners: CornerPoints | null = null;
+    let localStableCount = 0;
+    let prevStatus: DetectionStatus = "searching";
+    let prevProgress = 0;
 
-      const previewContext = previewCanvas.getContext("2d");
-      if (!previewContext) return;
-
-      try {
-        const frameCanvas = getFrameCanvas(videoEl);
-        const highlightedCanvas = runtime.scanner.highlightPaper(frameCanvas, {
-          color: "#34D399",
-          thickness: 8,
-        });
-
-        previewCanvas.width = highlightedCanvas.width;
-        previewCanvas.height = highlightedCanvas.height;
-        previewContext.clearRect(
-          0,
-          0,
-          previewCanvas.width,
-          previewCanvas.height,
-        );
-        previewContext.drawImage(highlightedCanvas, 0, 0);
-      } catch {
-        previewCanvas.width = videoEl.videoWidth;
-        previewCanvas.height = videoEl.videoHeight;
-        previewContext.drawImage(
-          videoEl,
-          0,
-          0,
-          previewCanvas.width,
-          previewCanvas.height,
-        );
+    const loop = () => {
+      if (!video || video.videoWidth === 0 || video.videoHeight === 0) {
+        animFrameRef.current = requestAnimationFrame(loop);
+        return;
       }
-    }, PREVIEW_INTERVAL_MS);
+
+      // Lazily init detection canvas on first valid frame
+      if (!detectCtx) {
+        const scale = DETECT_WIDTH / video.videoWidth;
+        detectCanvas.width = DETECT_WIDTH;
+        detectCanvas.height = Math.round(video.videoHeight * scale);
+        detectCtx = detectCanvas.getContext("2d", {
+          willReadFrequently: true,
+        });
+      }
+
+      if (!displayCtx) {
+        displayCtx = displayCanvas.getContext("2d");
+      }
+
+      if (!detectCtx || !displayCtx) {
+        animFrameRef.current = requestAnimationFrame(loop);
+        return;
+      }
+
+      // Match display canvas to video resolution
+      if (
+        displayCanvas.width !== video.videoWidth ||
+        displayCanvas.height !== video.videoHeight
+      ) {
+        displayCanvas.width = video.videoWidth;
+        displayCanvas.height = video.videoHeight;
+      }
+
+      // Draw video feed
+      displayCtx.drawImage(video, 0, 0);
+
+      // Run detection at reduced frame rate
+      frameCount++;
+      if (frameCount % DETECT_FRAME_INTERVAL === 0) {
+        const runtime = runtimeRef.current;
+        if (runtime) {
+          const scaleFactor = DETECT_WIDTH / video.videoWidth;
+          detectCtx.drawImage(
+            video,
+            0,
+            0,
+            detectCanvas.width,
+            detectCanvas.height,
+          );
+
+          const corners = detectCorners(
+            runtime.scanner,
+            runtime.cv,
+            detectCanvas,
+            MIN_DOC_AREA_RATIO,
+          );
+
+          if (corners) {
+            const scaled = scaleCorners(corners, 1 / scaleFactor);
+
+            if (
+              prevCorners &&
+              maxCornerShift(scaled, prevCorners) < STABILITY_THRESHOLD_PX
+            ) {
+              localStableCount++;
+            } else {
+              localStableCount = 1;
+            }
+            prevCorners = scaled;
+            currentCornersRef.current = scaled;
+          } else {
+            localStableCount = 0;
+            prevCorners = null;
+            currentCornersRef.current = null;
+          }
+
+          stableCountRef.current = localStableCount;
+
+          // Update React state only when values change
+          const newStatus: DetectionStatus = !prevCorners
+            ? "searching"
+            : localStableCount >= STABLE_FRAMES_AUTOCAPTURE
+              ? "stable"
+              : "detecting";
+
+          if (newStatus !== prevStatus) {
+            prevStatus = newStatus;
+            setDetectionStatus(newStatus);
+          }
+
+          const newProgress = Math.min(
+            localStableCount / STABLE_FRAMES_AUTOCAPTURE,
+            1,
+          );
+          const rounded = Math.round(newProgress * 100) / 100;
+          if (rounded !== prevProgress) {
+            prevProgress = rounded;
+            setStabilityProgress(rounded);
+          }
+
+          // Auto-capture when stable
+          if (
+            localStableCount === STABLE_FRAMES_AUTOCAPTURE &&
+            !isCapturingRef.current &&
+            !autoCapturedRef.current
+          ) {
+            autoCapturedRef.current = true;
+            doCapture(prevCorners);
+          }
+
+          // Reset auto-capture lock when stability breaks
+          if (localStableCount < STABLE_FRAMES_HIGHLIGHT) {
+            autoCapturedRef.current = false;
+          }
+        }
+      }
+
+      // Draw edge overlay
+      if (prevCorners) {
+        drawEdgeOverlay(displayCtx, prevCorners, localStableCount);
+      }
+
+      animFrameRef.current = requestAnimationFrame(loop);
+    };
+
+    animFrameRef.current = requestAnimationFrame(loop);
 
     return () => {
-      if (previewIntervalRef.current !== null) {
-        window.clearInterval(previewIntervalRef.current);
-        previewIntervalRef.current = null;
+      if (animFrameRef.current !== null) {
+        cancelAnimationFrame(animFrameRef.current);
+        animFrameRef.current = null;
       }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cameraReady, runtimeReady]);
+
+  // ── Cleanup ──────────────────────────────────────────────────────────────
 
   useEffect(() => {
     return () => {
-      if (previewIntervalRef.current !== null) {
-        window.clearInterval(previewIntervalRef.current);
+      if (animFrameRef.current !== null) {
+        cancelAnimationFrame(animFrameRef.current);
       }
       stopStream(streamRef.current);
     };
   }, []);
 
-  const handleCapture = async () => {
-    const runtime = runtimeRef.current;
-    const videoEl = videoRef.current;
+  // ── Capture logic ────────────────────────────────────────────────────────
 
-    if (!runtime || !videoEl || !cameraReady) return;
+  const doCapture = useCallback(
+    (corners: CornerPoints | null) => {
+      const runtime = runtimeRef.current;
+      const video = videoRef.current;
+      if (!runtime || !video || !cameraReady || isCapturingRef.current) return;
 
-    setIsCapturing(true);
-    setCameraError(null);
+      isCapturingRef.current = true;
+      setIsCapturing(true);
 
-    try {
-      const frameCanvas = getFrameCanvas(videoEl);
-      const { width, height } = getScanDimensions(
-        frameCanvas.width,
-        frameCanvas.height,
-      );
+      try {
+        setShowFlash(true);
+        setTimeout(() => setShowFlash(false), 300);
 
-      const extractedCanvas =
-        runtime.scanner.extractPaper(frameCanvas, width, height) ?? frameCanvas;
-      const flattenedCanvas = flattenCanvas(extractedCanvas);
+        try {
+          navigator.vibrate?.(50);
+        } catch {
+          /* not supported */
+        }
 
-      setPages((currentPages) => [
-        ...currentPages,
-        {
-          id: createPageId(),
-          imageDataUrl: flattenedCanvas.toDataURL("image/jpeg", 0.92),
-          width: flattenedCanvas.width,
-          height: flattenedCanvas.height,
-        },
-      ]);
-    } catch (error) {
-      setCameraError(
-        toError(error, "Unable to capture the current document frame.").message,
-      );
-    } finally {
-      setIsCapturing(false);
-    }
-  };
+        const frameCanvas = getFrameCanvas(video);
+        const { width, height } = getScanDimensions(
+          frameCanvas.width,
+          frameCanvas.height,
+        );
+
+        const extracted = corners
+          ? runtime.scanner.extractPaper(frameCanvas, width, height, corners)
+          : runtime.scanner.extractPaper(frameCanvas, width, height);
+
+        const result = extracted ?? frameCanvas;
+        const flat = flattenCanvas(result);
+
+        setPages((curr) => [
+          ...curr,
+          {
+            id: createPageId(),
+            imageDataUrl: flat.toDataURL("image/jpeg", 0.92),
+            width: flat.width,
+            height: flat.height,
+          },
+        ]);
+      } catch {
+        setCameraError("Failed to capture. Please try again.");
+      } finally {
+        isCapturingRef.current = false;
+        setIsCapturing(false);
+        stableCountRef.current = 0;
+      }
+    },
+    [cameraReady],
+  );
+
+  const handleCapture = () => doCapture(currentCornersRef.current);
 
   const handleFinish = () => {
     if (pages.length === 0) return;
@@ -567,17 +1089,29 @@ function DocumentScannerModal({
   };
 
   const handleRetryCamera = () => {
-    setCameraAttempt((value) => value + 1);
+    setCameraAttempt((v) => v + 1);
   };
 
   const handleToggleCamera = () => {
-    setFacingMode((mode) => (mode === "environment" ? "user" : "environment"));
+    setFacingMode((m) => (m === "environment" ? "user" : "environment"));
   };
 
   const handleRemovePage = (pageId: string) => {
-    setPages((currentPages) =>
-      currentPages.filter((page) => page.id !== pageId),
-    );
+    setPages((curr) => curr.filter((p) => p.id !== pageId));
+  };
+
+  const handleToggleTorch = async () => {
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!track) return;
+    try {
+      const next = !torchOn;
+      await track.applyConstraints({
+        advanced: [{ torch: next } as MediaTrackConstraintSet],
+      });
+      setTorchOn(next);
+    } catch {
+      /* not supported */
+    }
   };
 
   useEffect(() => {
@@ -586,187 +1120,257 @@ function DocumentScannerModal({
     }
   }, [onError, runtimeError]);
 
+  // ── Render ───────────────────────────────────────────────────────────────
+
   return (
-    <div className="fixed inset-0 z-120 bg-bg/95 backdrop-blur-sm">
-      <div className="flex h-dvh flex-col bg-bg text-text-primary">
-        <div className="flex items-center justify-between border-b border-border px-4 py-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-accent">
-              Smart Scan
-            </p>
-            <h2 className="mt-1 text-lg font-semibold">Capture document</h2>
-            <p className="text-xs text-text-secondary">
-              Powered by jscanify with local OpenCV processing.
-            </p>
-          </div>
+    <div className="fixed inset-0 z-120 bg-black">
+      {/* Hidden video source */}
+      <video ref={videoRef} className="hidden" autoPlay muted playsInline />
+
+      {/* Display canvas fills the screen */}
+      <canvas
+        ref={displayCanvasRef}
+        className="absolute inset-0 h-full w-full object-contain"
+      />
+
+      {/* Capture flash */}
+      {showFlash && (
+        <div
+          className="pointer-events-none absolute inset-0 z-30 bg-white"
+          style={{ animation: "scanFlash 300ms ease-out forwards" }}
+        />
+      )}
+
+      {/* ── Top floating controls ──────────────────────────────────────── */}
+      <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-black/50 backdrop-blur-md"
+          aria-label="Close scanner"
+        >
+          <Icon name="x" size={20} color="#FFFFFF" />
+        </button>
+
+        <div className="flex items-center gap-2">
+          {/* Auto-capture toggle */}
           <button
             type="button"
-            onClick={onCancel}
-            className="flex h-11 w-11 items-center justify-center rounded-2xl border border-border bg-surface"
-            aria-label="Close scanner"
+            onClick={() => setAutoCapture((v) => !v)}
+            className={`flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium backdrop-blur-md ${
+              autoCapture
+                ? "bg-emerald-500/30 text-emerald-300"
+                : "bg-black/50 text-white/70"
+            }`}
           >
-            <Icon name="x" size={18} color="#F8FAFC" />
+            <Icon
+              name={autoCapture ? "zap" : "zap-off"}
+              size={14}
+              color="currentColor"
+            />
+            Auto
+          </button>
+
+          {/* Torch toggle */}
+          {torchAvailable && (
+            <button
+              type="button"
+              onClick={handleToggleTorch}
+              className={`flex h-10 w-10 items-center justify-center rounded-full backdrop-blur-md ${
+                torchOn ? "bg-yellow-400/30" : "bg-black/50"
+              }`}
+              aria-label={torchOn ? "Turn off flash" : "Turn on flash"}
+            >
+              <Icon
+                name="sun"
+                size={18}
+                color={torchOn ? "#FBBF24" : "#FFFFFF"}
+              />
+            </button>
+          )}
+
+          {/* Camera switch */}
+          <button
+            type="button"
+            onClick={handleToggleCamera}
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-black/50 backdrop-blur-md"
+            aria-label="Switch camera"
+          >
+            <Icon name="refresh-cw" size={18} color="#FFFFFF" />
           </button>
         </div>
+      </div>
 
-        <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 touch-scroll">
-          <div className="relative overflow-hidden rounded-[28px] border border-border bg-black shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
-            <div className="aspect-3/4 max-h-[68dvh] min-h-88 w-full bg-black">
-              <video
-                ref={videoRef}
-                className="hidden"
-                autoPlay
-                muted
-                playsInline
-              />
-              <canvas
-                ref={previewCanvasRef}
-                className="h-full w-full object-contain"
-              />
-            </div>
-
-            <div className="pointer-events-none absolute inset-0 border-[1.5px] border-white/10" />
-            <div className="pointer-events-none absolute inset-x-6 top-6 rounded-2xl border border-white/12 bg-black/35 px-4 py-3 backdrop-blur-sm">
-              <p className="text-sm font-medium text-white">
-                Align the page on a flat, contrasting surface.
-              </p>
-              <p className="mt-1 text-xs text-slate-300">
-                Multi-page capture is supported. Each tap adds another page.
-              </p>
-            </div>
-            <div className="pointer-events-none absolute inset-x-6 bottom-6 flex items-center justify-between rounded-2xl border border-white/12 bg-black/35 px-4 py-3 text-xs text-slate-200 backdrop-blur-sm">
-              <span>Perspective correction</span>
-              <span>Edge highlighting</span>
-              <span>
-                {pages.length} page{pages.length === 1 ? "" : "s"}
-              </span>
-            </div>
-          </div>
-
-          {!runtimeReady && (
-            <div className="rounded-2xl border border-border bg-surface px-4 py-4 text-sm text-text-secondary">
-              Preparing the scanner runtime...
-            </div>
-          )}
-
-          {cameraError && (
-            <div className="rounded-2xl border border-danger/25 bg-danger/10 px-4 py-4">
-              <div className="flex items-start gap-3">
-                <Icon
-                  name="alert-triangle"
-                  size={16}
-                  color="#F87171"
-                  className="mt-0.5 shrink-0"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm text-danger">{cameraError}</p>
-                  <div className="mt-3 flex gap-2">
-                    <button
-                      type="button"
-                      onClick={handleRetryCamera}
-                      className="rounded-xl border border-border bg-surface px-3 py-2 text-xs font-medium text-text-primary"
-                    >
-                      Retry camera
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleToggleCamera}
-                      className="rounded-xl border border-border bg-surface px-3 py-2 text-xs font-medium text-text-primary"
-                    >
-                      Switch camera
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {pages.length > 0 && (
-            <div className="rounded-3xl border border-border bg-surface px-4 py-4">
-              <div className="mb-3 flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-semibold text-text-primary">
-                    Captured pages
-                  </p>
-                  <p className="text-xs text-text-secondary">
-                    Remove any page before creating the PDF.
-                  </p>
-                </div>
-                <span className="rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent">
-                  {pages.length} page{pages.length === 1 ? "" : "s"}
-                </span>
-              </div>
-
-              <div className="flex gap-3 overflow-x-auto pb-1 touch-scroll">
-                {pages.map((page, index) => (
-                  <div
-                    key={page.id}
-                    className="relative min-w-34 overflow-hidden rounded-2xl border border-border bg-bg"
-                  >
-                    <img
-                      src={page.imageDataUrl}
-                      alt={`Scanned page ${index + 1}`}
-                      className="aspect-3/4 h-40 w-full object-cover"
-                    />
-                    <div className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-1 text-[11px] font-semibold text-white">
-                      Page {index + 1}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleRemovePage(page.id)}
-                      className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/70"
-                      aria-label={`Remove page ${index + 1}`}
-                    >
-                      <Icon name="trash-2" size={14} color="#F8FAFC" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+      {/* ── Status guidance ────────────────────────────────────────────── */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-52 z-20 flex flex-col items-center gap-2">
+        <div className="flex items-center gap-2 rounded-full bg-black/60 px-4 py-2 backdrop-blur-md">
+          <div
+            className={`h-2 w-2 rounded-full ${
+              detectionStatus === "searching"
+                ? "bg-white/40"
+                : detectionStatus === "detecting"
+                  ? "animate-pulse bg-amber-400"
+                  : "bg-emerald-400"
+            }`}
+          />
+          <span className="text-sm font-medium text-white/90">
+            {detectionStatus === "searching" && "Point at a document"}
+            {detectionStatus === "detecting" && "Hold steady\u2026"}
+            {detectionStatus === "stable" &&
+              (autoCapture ? "Capturing\u2026" : "Ready \u2014 tap to capture")}
+          </span>
         </div>
 
-        <div className="border-t border-border bg-bg/95 px-4 py-4">
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-            <div className="flex flex-wrap items-center gap-2">
+        {/* Stability progress bar */}
+        {detectionStatus !== "searching" && (
+          <div className="h-1 w-40 overflow-hidden rounded-full bg-white/10">
+            <div
+              className={`h-full rounded-full transition-all duration-150 ${
+                stabilityProgress >= 1 ? "bg-emerald-400" : "bg-amber-400"
+              }`}
+              style={{ width: `${stabilityProgress * 100}%` }}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* ── Runtime loading overlay ────────────────────────────────────── */}
+      {!runtimeReady && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/80">
+          <div className="flex flex-col items-center gap-4">
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-white" />
+            <p className="text-sm font-medium text-white/80">
+              Preparing scanner\u2026
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* ── Camera error overlay ───────────────────────────────────────── */}
+      {cameraError && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/80 p-6">
+          <div className="max-w-sm rounded-2xl border border-white/10 bg-black/90 p-6 text-center">
+            <div className="mb-4 flex justify-center">
+              <Icon name="alert-triangle" size={32} color="#F87171" />
+            </div>
+            <p className="mb-4 text-sm text-white/80">{cameraError}</p>
+            <div className="flex justify-center gap-3">
               <button
                 type="button"
-                onClick={onCancel}
-                className="rounded-2xl border border-border bg-surface px-4 py-3 text-sm font-medium text-text-primary"
+                onClick={handleRetryCamera}
+                className="rounded-xl bg-white/10 px-4 py-2.5 text-sm font-medium text-white"
               >
-                Cancel
+                Retry
               </button>
               <button
                 type="button"
                 onClick={handleToggleCamera}
-                className="flex items-center gap-2 rounded-2xl border border-border bg-surface px-4 py-3 text-sm font-medium text-text-primary"
+                className="rounded-xl bg-white/10 px-4 py-2.5 text-sm font-medium text-white"
               >
-                <Icon name="refresh-cw" size={14} color="#94A3B8" />
-                Switch
+                Switch camera
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Bottom bar ─────────────────────────────────────────────────── */}
+      <div className="absolute inset-x-0 bottom-0 z-20">
+        {/* Page thumbnails strip */}
+        {pages.length > 0 && (
+          <div className="touch-scroll flex items-center gap-2 overflow-x-auto px-4 pb-3">
+            {pages.map((page, i) => (
+              <div key={page.id} className="relative shrink-0">
+                <img
+                  src={page.imageDataUrl}
+                  alt={`Page ${i + 1}`}
+                  className="h-14 w-10 rounded-lg border border-white/15 object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleRemovePage(page.id)}
+                  className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 shadow-lg"
+                  aria-label={`Remove page ${i + 1}`}
+                >
+                  <Icon name="x" size={10} color="#FFFFFF" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Controls row */}
+        <div className="flex items-center justify-between bg-black/70 px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 backdrop-blur-xl">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="w-20 text-left text-sm font-medium text-white/70"
+          >
+            Cancel
+          </button>
+
+          {/* Shutter button with progress ring */}
+          <div className="relative flex items-center justify-center">
+            <svg className="absolute h-[76px] w-[76px]" viewBox="0 0 76 76">
+              <circle
+                cx="38"
+                cy="38"
+                r="35"
+                fill="none"
+                stroke="rgba(255,255,255,0.08)"
+                strokeWidth="3"
+              />
+              {stabilityProgress > 0 && autoCapture && (
+                <circle
+                  cx="38"
+                  cy="38"
+                  r="35"
+                  fill="none"
+                  stroke={stabilityProgress >= 1 ? "#34D399" : "#FBBF24"}
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeDasharray={`${stabilityProgress * 220} 220`}
+                  transform="rotate(-90 38 38)"
+                  style={{ transition: "stroke-dasharray 150ms" }}
+                />
+              )}
+            </svg>
 
             <button
               type="button"
               onClick={handleCapture}
               disabled={!cameraReady || isCapturing || !runtimeReady}
-              className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white/15 bg-accent shadow-[0_20px_50px_rgba(99,102,241,0.35)] transition-transform active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-55"
+              className="relative flex h-16 w-16 items-center justify-center rounded-full border-[3px] border-white/90 bg-transparent transition-transform active:scale-95 disabled:opacity-40"
               aria-label="Capture page"
             >
-              <Icon name="camera" size={30} color="#FFFFFF" />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleFinish}
-              disabled={pages.length === 0}
-              className="justify-self-end rounded-2xl bg-accent px-4 py-3 text-sm font-semibold text-white shadow-[0_16px_40px_rgba(99,102,241,0.28)] disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              Use {pages.length || ""} scan{pages.length === 1 ? "" : "s"}
+              <div className="h-[52px] w-[52px] rounded-full bg-white" />
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={handleFinish}
+            disabled={pages.length === 0}
+            className="w-20 text-right"
+          >
+            <span
+              className={`text-sm font-semibold ${
+                pages.length > 0 ? "text-emerald-400" : "text-white/30"
+              }`}
+            >
+              Done{pages.length > 0 ? ` (${pages.length})` : ""}
+            </span>
+          </button>
         </div>
       </div>
+
+      {/* CSS animation for capture flash */}
+      <style>{`
+        @keyframes scanFlash {
+          0% { opacity: 0.7; }
+          100% { opacity: 0; }
+        }
+      `}</style>
     </div>
   );
 }

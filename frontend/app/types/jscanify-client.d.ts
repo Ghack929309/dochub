@@ -13,6 +13,8 @@ declare module "jscanify/client" {
 
   export default class Jscanify {
     constructor();
+    findPaperContour(img: unknown): unknown | null;
+    getCornerPoints(contour: unknown): JscanifyCornerPoints;
     highlightPaper(
       image: HTMLCanvasElement | HTMLImageElement | HTMLVideoElement,
       options?: { color?: string; thickness?: number },
