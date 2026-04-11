@@ -1,8 +1,8 @@
 """Outlook connector — fetch email attachments via MS Graph delta API."""
 
+import asyncio
 import base64
 import logging
-import time
 from uuid import uuid4
 
 import httpx
@@ -86,7 +86,7 @@ async def _graph_get(client: httpx.AsyncClient, url: str, access_token: str) -> 
         if resp.status_code == 429 or resp.status_code == 503:
             retry_after = int(resp.headers.get("Retry-After", 2 ** attempt))
             logger.warning("MS Graph %d — retrying in %ds", resp.status_code, retry_after)
-            time.sleep(retry_after)
+            await asyncio.sleep(retry_after)
             continue
         resp.raise_for_status()
         return resp.json()

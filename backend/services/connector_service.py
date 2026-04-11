@@ -159,6 +159,28 @@ class ConnectorService:
         try:
             updated_tokens = await connector.authenticate(source)
             if updated_tokens:
+                # Detect "connection pending" responses (e.g. WhatsApp QR scan).
+                # authenticate() may return {"status": "qr_pending", ...} when the
+                # provider is not yet fully connected.  In that case we must NOT
+                # proceed to fetch_documents — instead persist any provider_metadata
+                # (e.g. the QR payload) and return early without marking ERROR.
+                connection_status = updated_tokens.get("status")
+                if connection_status and connection_status != "connected":
+                    db_update: dict = {"status": "PENDING"}
+                    if "_provider_metadata" in updated_tokens:
+                        db_update["provider_metadata"] = updated_tokens[
+                            "_provider_metadata"
+                        ]
+                    self._db.table("connected_sources").update(db_update).eq(
+                        "id", connected_source_id
+                    ).execute()
+                    return {
+                        "documents_synced": 0,
+                        "pending": True,
+                        "connection_status": connection_status,
+                    }
+
+                # Normal token refresh — only process standard token fields.
                 encrypted_updates = {}
                 if "access_token" in updated_tokens:
                     source["access_token"] = updated_tokens["access_token"]
