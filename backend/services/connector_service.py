@@ -227,15 +227,20 @@ class ConnectorService:
             raise
 
         # ── Record synced file IDs ────────────────────────────────────
-        for doc in new_docs:
-            if doc.get("provider_file_id"):
-                self._db.table("synced_file_ids").insert(
-                    {
-                        "connected_source_id": connected_source_id,
-                        "provider_file_id": doc["provider_file_id"],
-                        "document_id": doc.get("id"),
-                    }
-                ).execute()
+        synced_file_rows = [
+            {
+                "connected_source_id": connected_source_id,
+                "provider_file_id": doc["provider_file_id"],
+                "document_id": doc.get("id"),
+            }
+            for doc in new_docs
+            if doc.get("provider_file_id")
+        ]
+        if synced_file_rows:
+            self._db.table("synced_file_ids").upsert(
+                synced_file_rows,
+                on_conflict="connected_source_id,provider_file_id",
+            ).execute()
 
         # ── Enqueue ingestion jobs ────────────────────────────────────
         if self._redis and new_docs:
