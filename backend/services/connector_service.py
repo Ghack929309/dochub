@@ -104,10 +104,10 @@ class ConnectorService:
         except Exception:
             logger.warning("Token revocation failed for %s — continuing disconnect", provider)
 
-        # Clear tokens and mark disconnected
+        # Clear tokens and mark disconnected (NULL so decrypt is never attempted)
         self._db.table("connected_sources").update(
             {
-                "access_token": "",
+                "access_token": None,
                 "refresh_token": None,
                 "status": "DISCONNECTED",
             }
@@ -139,6 +139,12 @@ class ConnectorService:
             raise ValueError(f"ConnectedSource {connected_source_id} not found")
 
         source = result.data[0]
+
+        # Guard: refuse to sync a source that is not CONNECTED or has no token
+        if source.get("status") != "CONNECTED" or not source.get("access_token"):
+            raise ValueError(
+                f"ConnectedSource {connected_source_id} is not available for sync"
+            )
 
         # Decrypt tokens
         source["access_token"] = self._encryption.decrypt(source["access_token"])
