@@ -25,17 +25,23 @@ export default function Scan() {
     setError(null);
 
     try {
-      const { launchDocumentScanner, exportDocumentToPdf } =
-        await import("~/services/scanbot");
+      const {
+        prepareDocumentScanner,
+        launchDocumentScanner,
+        exportDocumentToPdf,
+      } = await import("~/services/scanner");
 
-      const result = await launchDocumentScanner();
-
-      if (!result || !result.document || result.document.pages.length === 0) {
+      let result;
+      try {
+        await prepareDocumentScanner();
+        result = await launchDocumentScanner();
+      } finally {
         setIsLoading(false);
+      }
+      if (!result || !result.document || result.document.pages.length === 0) {
         return;
       }
 
-      setIsLoading(false);
       setIsUploading(true);
       setUploadProgress(0);
 
@@ -94,7 +100,7 @@ export default function Scan() {
           disabled={isLoading || isUploading}
           className="group relative overflow-hidden rounded-2xl bg-surface border border-border p-6 text-left transition-all active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          <div className="absolute inset-0 bg-gradient-to-br from-accent/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+          <div className="absolute inset-0 bg-linear-to-br from-accent/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
           <div className="relative flex items-start gap-4">
             <div className="w-14 h-14 rounded-2xl bg-accent/15 flex items-center justify-center shrink-0">
               <Icon name="camera" size={24} color="#6366F1" />
@@ -107,22 +113,24 @@ export default function Scan() {
                 <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent/15">
                   <Icon name="sparkles" size={10} color="#6366F1" />
                   <span className="text-[10px] font-medium text-accent">
-                    AI
+                    Smart
                   </span>
                 </div>
               </div>
               <p className="text-sm text-text-secondary mt-1 leading-snug">
-                Auto-detect, crop, and enhance documents with your camera
+                Detect edges, correct perspective, and build a multi-page PDF
               </p>
               <div className="flex flex-wrap gap-2 mt-3">
-                {["Auto-capture", "Edge detection", "Multi-page"].map((tag) => (
-                  <span
-                    key={tag}
-                    className="text-[10px] font-medium text-text-secondary bg-border/50 px-2 py-0.5 rounded-full"
-                  >
-                    {tag}
-                  </span>
-                ))}
+                {["Edge detection", "Perspective correction", "Multi-page"].map(
+                  (tag) => (
+                    <span
+                      key={tag}
+                      className="text-[10px] font-medium text-text-secondary bg-border/50 px-2 py-0.5 rounded-full"
+                    >
+                      {tag}
+                    </span>
+                  ),
+                )}
               </div>
             </div>
             <Icon
@@ -172,7 +180,7 @@ export default function Scan() {
         {error && (
           <div className="bg-danger/10 border border-danger/20 px-4 py-3 rounded-xl flex items-start gap-3">
             <Icon
-              name="alert-circle"
+              name="alert-triangle"
               size={16}
               color="#F87171"
               className="shrink-0 mt-0.5"
@@ -202,9 +210,7 @@ export default function Scan() {
               )}
             </div>
             <p className="text-base font-semibold text-text-primary">
-              {isUploading
-                ? "Uploading document..."
-                : "Initializing scanner..."}
+              {isUploading ? "Uploading document..." : "Preparing scanner..."}
             </p>
             {isUploading && (
               <>

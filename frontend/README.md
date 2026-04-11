@@ -1,22 +1,22 @@
 # DocOrganizer Frontend
 
-Full-stack React Router 7 application that serves as the web interface for DocOrganizer. Features server-side rendering, Supabase authentication, document management UI, camera scanning via Scanbot SDK, and AI-powered semantic search.
+Full-stack React Router 7 application that serves as the web interface for DocOrganizer. Features server-side rendering, Supabase authentication, document management UI, camera scanning via jscanify and OpenCV.js, and AI-powered semantic search.
 
 ## Tech Stack
 
-| Component | Technology | Purpose |
-|-----------|-----------|---------|
-| Framework | React Router 7 (SSR) | Full-stack routing, loaders, actions |
-| UI Library | React 19 | Component rendering |
-| Language | TypeScript 5.9 | Static typing |
-| Styling | Tailwind CSS 4 | Utility-first CSS (dark theme) |
-| Build Tool | Vite 7 | Fast bundling with HMR |
-| Database ORM | Prisma 7.6 | PostgreSQL queries in server loaders |
-| Auth | Supabase (@supabase/ssr) | Email, Google, Apple OAuth |
-| Icons | Lucide React | 70+ icon components |
-| Validation | Zod 4 | Form schema validation |
-| Scanning | Scanbot Web SDK 8.1 | Camera document scanning (WASM) |
-| Doc Preview | docx-preview | DOCX file rendering |
+| Component    | Technology                   | Purpose                                 |
+| ------------ | ---------------------------- | --------------------------------------- |
+| Framework    | React Router 7 (SSR)         | Full-stack routing, loaders, actions    |
+| UI Library   | React 19                     | Component rendering                     |
+| Language     | TypeScript 5.9               | Static typing                           |
+| Styling      | Tailwind CSS 4               | Utility-first CSS (dark theme)          |
+| Build Tool   | Vite 7                       | Fast bundling with HMR                  |
+| Database ORM | Prisma 7.6                   | PostgreSQL queries in server loaders    |
+| Auth         | Supabase (@supabase/ssr)     | Email, Google, Apple OAuth              |
+| Icons        | Lucide React                 | 70+ icon components                     |
+| Validation   | Zod 4                        | Form schema validation                  |
+| Scanning     | jscanify + OpenCV.js + jsPDF | Camera document scanning and PDF export |
+| Doc Preview  | docx-preview                 | DOCX file rendering                     |
 
 ## Directory Structure
 
@@ -55,7 +55,7 @@ frontend/
 │   │   ├── supabase.server.ts   # Supabase auth client (server-side, cookie-based)
 │   │   ├── db.server.ts         # Prisma database client singleton
 │   │   ├── upload.ts            # File upload logic (SHA-256 hash, presigned URLs, progress)
-│   │   └── scanbot.ts           # Scanbot SDK initialization and scanner launch
+│   │   └── scanner.tsx          # jscanify scanner runtime, modal, and PDF export
 │   │
 │   ├── schemas/
 │   │   └── auth.ts              # Zod schemas for login/signup forms
@@ -81,7 +81,6 @@ frontend/
 ├── public/
 │   ├── favicon.ico
 │   ├── sw.js                    # Service worker (PWA support)
-│   └── wasm/                    # Scanbot SDK WASM binaries
 │
 ├── package.json                 # Dependencies and scripts
 ├── tsconfig.json                # TypeScript configuration
@@ -125,8 +124,7 @@ DIRECT_URL=postgresql://user:pass@host:5432/postgres
 APP_URL=http://localhost:5173
 API_URL=http://localhost:8000
 
-# Optional
-VITE_SCANBOT_LICENSE_KEY=your-scanbot-license-key
+# No additional scanner license key is required
 ```
 
 ### Run Database Migrations
@@ -168,28 +166,28 @@ docker run -p 3000:3000 docorganizer-frontend
 
 ### Public Routes
 
-| Path | Component | Description |
-|------|-----------|-------------|
-| `/` | `home.tsx` | Landing page with feature overview and CTA |
-| `/auth/login` | `login.tsx` | Login/signup form with email + Google/Apple OAuth |
-| `/auth/callback` | `callback.tsx` | OAuth callback handler (exchanges code for session) |
-| `/auth/logout` | `logout.tsx` | Signs out and redirects to home |
-| `/auth/reset-password` | `reset-password.tsx` | Password reset via email |
+| Path                   | Component            | Description                                         |
+| ---------------------- | -------------------- | --------------------------------------------------- |
+| `/`                    | `home.tsx`           | Landing page with feature overview and CTA          |
+| `/auth/login`          | `login.tsx`          | Login/signup form with email + Google/Apple OAuth   |
+| `/auth/callback`       | `callback.tsx`       | OAuth callback handler (exchanges code for session) |
+| `/auth/logout`         | `logout.tsx`         | Signs out and redirects to home                     |
+| `/auth/reset-password` | `reset-password.tsx` | Password reset via email                            |
 
 ### Protected Routes (require authentication)
 
 All wrapped by `auth-guard.tsx` layout which checks Supabase session and redirects to `/auth/login` if unauthenticated.
 
-| Path | Component | Description |
-|------|-----------|-------------|
-| `/dashboard` | `dashboard.tsx` | Overview with document stats, recent uploads, category breakdown |
-| `/documents` | `documents.tsx` | Full document list with category filter tabs |
-| `/documents/:id` | `document-detail.tsx` | Single document view with metadata, preview, edit, download, delete |
-| `/upload` | `upload.tsx` | Drag-and-drop multi-file upload with duplicate detection and progress |
-| `/scan` | `scan.tsx` | Camera-based document scanning (Scanbot SDK) |
-| `/search` | `search.tsx` | AI semantic search with search history (localStorage) |
-| `/notifications` | `notifications.tsx` | Ingestion job status and activity feed |
-| `/settings` | `settings.tsx` | Profile, appearance, connected sources, data management |
+| Path             | Component             | Description                                                           |
+| ---------------- | --------------------- | --------------------------------------------------------------------- |
+| `/dashboard`     | `dashboard.tsx`       | Overview with document stats, recent uploads, category breakdown      |
+| `/documents`     | `documents.tsx`       | Full document list with category filter tabs                          |
+| `/documents/:id` | `document-detail.tsx` | Single document view with metadata, preview, edit, download, delete   |
+| `/upload`        | `upload.tsx`          | Drag-and-drop multi-file upload with duplicate detection and progress |
+| `/scan`          | `scan.tsx`            | Camera-based document scanning with jscanify                          |
+| `/search`        | `search.tsx`          | AI semantic search with search history (localStorage)                 |
+| `/notifications` | `notifications.tsx`   | Ingestion job status and activity feed                                |
+| `/settings`      | `settings.tsx`        | Profile, appearance, connected sources, data management               |
 
 ## Authentication Flow
 
@@ -214,76 +212,82 @@ All wrapped by `auth-guard.tsx` layout which checks Supabase session and redirec
 
 Communicates with the Python backend:
 
-| Function | Endpoint | Description |
-|----------|----------|-------------|
-| `fetchDocuments(token, params)` | `GET /api/documents` | List documents with filters |
-| `fetchDocument(token, id)` | `GET /api/documents/:id` | Get single document |
-| `updateDocument(token, id, data)` | `PATCH /api/documents/:id` | Update title/category/tags |
-| `deleteDocument(token, id)` | `DELETE /api/documents/:id` | Delete document |
-| `fetchDocumentUrl(token, id)` | `GET /api/documents/:id/url` | Get presigned download URL |
-| `fetchJobStatus(token, id)` | `GET /api/jobs/:id/status` | Check ingestion status |
-| `searchDocuments(token, query)` | `POST /api/search` | Semantic search |
+| Function                          | Endpoint                     | Description                 |
+| --------------------------------- | ---------------------------- | --------------------------- |
+| `fetchDocuments(token, params)`   | `GET /api/documents`         | List documents with filters |
+| `fetchDocument(token, id)`        | `GET /api/documents/:id`     | Get single document         |
+| `updateDocument(token, id, data)` | `PATCH /api/documents/:id`   | Update title/category/tags  |
+| `deleteDocument(token, id)`       | `DELETE /api/documents/:id`  | Delete document             |
+| `fetchDocumentUrl(token, id)`     | `GET /api/documents/:id/url` | Get presigned download URL  |
+| `fetchJobStatus(token, id)`       | `GET /api/jobs/:id/status`   | Check ingestion status      |
+| `searchDocuments(token, query)`   | `POST /api/search`           | Semantic search             |
 
 ### Upload Service (`services/upload.ts`)
 
-| Function | Description |
-|----------|-------------|
-| `computeSHA256(file)` | SHA-256 hash using Web Crypto API |
-| `checkDuplicates(token, hashes)` | Batch duplicate check against existing docs |
-| `requestPresignedUrl(token, params)` | Get Tigris S3 presigned PUT URL |
+| Function                                    | Description                                  |
+| ------------------------------------------- | -------------------------------------------- |
+| `computeSHA256(file)`                       | SHA-256 hash using Web Crypto API            |
+| `checkDuplicates(token, hashes)`            | Batch duplicate check against existing docs  |
+| `requestPresignedUrl(token, params)`        | Get Tigris S3 presigned PUT URL              |
 | `uploadFileToTigris(url, file, onProgress)` | Direct upload via XHR with progress callback |
-| `confirmUpload(token, params)` | Finalize upload and trigger ingestion |
+| `confirmUpload(token, params)`              | Finalize upload and trigger ingestion        |
 
 ### Supabase Client (`services/supabase.server.ts`)
 
 Server-side only. Creates per-request Supabase client with cookie-based session management.
 
-| Export | Description |
-|--------|-------------|
+| Export                                   | Description                               |
+| ---------------------------------------- | ----------------------------------------- |
 | `createSupabaseClient(request, headers)` | Request-scoped client with cookie parsing |
-| `supabaseAdmin` | Admin client using service role key |
+| `supabaseAdmin`                          | Admin client using service role key       |
 
 ### Database Client (`services/db.server.ts`)
 
 Prisma singleton for direct database reads in React Router loaders.
 
-### Scanbot Scanner (`services/scanbot.ts`)
+### Scanner Service (`services/scanner.tsx`)
 
-| Function | Description |
-|----------|-------------|
-| `launchDocumentScanner()` | Opens camera UI with dark theme, edge detection |
-| `exportDocumentToPdf(document)` | Converts scanned pages to PDF blob |
+| Function                        | Description                                                   |
+| ------------------------------- | ------------------------------------------------------------- |
+| `prepareDocumentScanner()`      | Preloads OpenCV.js and jscanify before opening the camera UI  |
+| `launchDocumentScanner()`       | Opens camera UI with edge highlighting and multi-page capture |
+| `exportDocumentToPdf(document)` | Converts scanned pages to PDF blob                            |
 
 ## Components
 
 ### TabBar
+
 Fixed bottom navigation with 5 tabs: Home, Documents, Search, Activity, Settings. Active tab highlighted with accent color. Renders on all platform routes.
 
 ### DocumentCard
+
 Linked card showing document title, category badge, date, and processing status indicator. Used in document list and dashboard.
 
 ### CategoryCard
+
 Displays document category with icon, color coding, and document count. Used on dashboard for category overview.
 
 ### FAB (Floating Action Button)
+
 Bottom-right button that expands to show Upload and Scan options with animated appearance. Visible on dashboard and documents pages.
 
 ### Icon
+
 Wrapper around Lucide React that maps 70+ icon names to components. Provides consistent sizing and styling.
 
 ## Styling
 
 Dark theme with custom color system defined in CSS variables:
 
-| Token | Value | Usage |
-|-------|-------|-------|
-| Background | `#0A0A0F` | Page background |
-| Surface | `#111118` | Cards, panels |
-| Accent | `#6366F1` | Primary actions, links (indigo) |
-| Accent Light | `#A78BFA` | Secondary accent (purple) |
-| Success | `#34D399` | Success states (green) |
-| Warning | `#FBBF24` | Warning states (yellow) |
-| Danger | `#F87171` | Error states, delete actions (red) |
+| Token        | Value     | Usage                              |
+| ------------ | --------- | ---------------------------------- |
+| Background   | `#0A0A0F` | Page background                    |
+| Surface      | `#111118` | Cards, panels                      |
+| Accent       | `#6366F1` | Primary actions, links (indigo)    |
+| Accent Light | `#A78BFA` | Secondary accent (purple)          |
+| Success      | `#34D399` | Success states (green)             |
+| Warning      | `#FBBF24` | Warning states (yellow)            |
+| Danger       | `#F87171` | Error states, delete actions (red) |
 
 Mobile-first responsive design with bottom tab navigation for smaller screens.
 
@@ -310,22 +314,21 @@ Mobile-first responsive design with bottom tab navigation for smaller screens.
 
 ## Document Categories
 
-| Category | Icon | Color |
-|----------|------|-------|
-| Tax | Receipt | Emerald |
-| Banking | Landmark | Blue |
-| Legal | Scale | Purple |
-| Medical | Heart Pulse | Rose |
-| Employment | Briefcase | Amber |
-| Government | Building | Slate |
-| Receipts | Shopping Cart | Orange |
-| Other | File Text | Gray |
+| Category   | Icon          | Color   |
+| ---------- | ------------- | ------- |
+| Tax        | Receipt       | Emerald |
+| Banking    | Landmark      | Blue    |
+| Legal      | Scale         | Purple  |
+| Medical    | Heart Pulse   | Rose    |
+| Employment | Briefcase     | Amber   |
+| Government | Building      | Slate   |
+| Receipts   | Shopping Cart | Orange  |
+| Other      | File Text     | Gray    |
 
 ## Vite Configuration
 
 - **React Router Plugin** — SSR, file-based routing, type-safe route generation
 - **Tailwind CSS Plugin** — Build-time CSS processing
-- **Static Copy Plugin** — Copies Scanbot WASM files to `public/wasm/`
 - **Dev Proxy** — `/api` requests proxied to `http://localhost:8000`
 - **Allowed Hosts** — localhost, ngrok tunnels for mobile testing
 

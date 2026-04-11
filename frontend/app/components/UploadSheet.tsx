@@ -205,7 +205,8 @@ export function UploadSheet({ accessToken, onClose }: UploadSheetProps) {
 
   const pendingCount = files.filter((f) => f.status === "pending").length;
   const allDone =
-    files.length > 0 && files.every((f) => f.status === "done" || f.status === "skipped");
+    files.length > 0 &&
+    files.every((f) => f.status === "done" || f.status === "skipped");
 
   const onDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -393,7 +394,13 @@ export function UploadSheet({ accessToken, onClose }: UploadSheetProps) {
   );
 }
 
-function ScanButton({ accessToken, onClose }: { accessToken: string | null; onClose: () => void }) {
+function ScanButton({
+  accessToken,
+  onClose,
+}: {
+  accessToken: string | null;
+  onClose: () => void;
+}) {
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
 
@@ -402,12 +409,21 @@ function ScanButton({ accessToken, onClose }: { accessToken: string | null; onCl
     setScanning(true);
     setScanError(null);
     try {
-      const { launchDocumentScanner, exportDocumentToPdf } =
-        await import("~/services/scanbot");
+      const {
+        prepareDocumentScanner,
+        launchDocumentScanner,
+        exportDocumentToPdf,
+      } = await import("~/services/scanner");
 
-      const result = await launchDocumentScanner();
-      if (!result || !result.document || result.document.pages.length === 0) {
+      let result;
+      try {
+        await prepareDocumentScanner();
+        result = await launchDocumentScanner();
+      } finally {
         setScanning(false);
+      }
+
+      if (!result || !result.document || result.document.pages.length === 0) {
         return;
       }
 
@@ -450,9 +466,7 @@ function ScanButton({ accessToken, onClose }: { accessToken: string | null; onCl
           {scanning ? "Scanning..." : "Scan Document"}
         </span>
       </button>
-      {scanError && (
-        <span className="text-xs text-danger">{scanError}</span>
-      )}
+      {scanError && <span className="text-xs text-danger">{scanError}</span>}
     </div>
   );
 }

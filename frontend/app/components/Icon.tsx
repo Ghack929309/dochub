@@ -40,6 +40,7 @@ const iconMap: Record<string, React.ComponentType<LucideProps>> = {
   "check-square": icons.SquareCheck,
   x: icons.X,
   zap: icons.Zap,
+  "zap-off": icons.ZapOff,
   "refresh-cw": icons.RefreshCw,
   "rotate-cw": icons.RotateCw,
   loader: icons.Loader,
