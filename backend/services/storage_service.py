@@ -113,6 +113,20 @@ class StorageService:
         tmp.close()
         return Path(tmp.name)
 
+    def upload_bytes(
+        self,
+        object_key: str,
+        data: bytes,
+        content_type: str = "application/octet-stream",
+    ) -> None:
+        """Upload raw bytes to object storage at *object_key*."""
+        self._client.put_object(
+            Bucket=self._bucket,
+            Key=object_key,
+            Body=data,
+            ContentType=content_type,
+        )
+
     def delete_object(self, object_key: str) -> None:
         self._client.delete_object(Bucket=self._bucket, Key=object_key)
 

@@ -1,5 +1,6 @@
 """Google Drive connector — fetch files from watched folder via Changes API."""
 
+import asyncio
 import io
 import logging
 import time
@@ -57,18 +58,44 @@ def _refresh_if_needed(creds: Credentials) -> dict:
     return {}
 
 
-def _retry(fn, *args, max_retries=_MAX_RETRIES, **kwargs):
+async def _retry(fn, *args, max_retries=_MAX_RETRIES, **kwargs):
+    """Execute a Google API call in a thread with exponential backoff on 429.
+
+    ``fn(*args, **kwargs)`` must return an HttpRequest; ``.execute()`` is
+    called inside a thread so the event loop is never blocked.
+    """
     for attempt in range(max_retries):
         try:
-            return fn(*args, **kwargs).execute()
+            req = fn(*args, **kwargs)
+            return await asyncio.to_thread(req.execute)
         except Exception as exc:
             if "429" in str(exc) or "rateLimitExceeded" in str(exc):
                 wait = 2 ** attempt
                 logger.warning("Google API 429 — retrying in %ds (attempt %d)", wait, attempt + 1)
-                time.sleep(wait)
+                await asyncio.sleep(wait)
                 continue
             raise
     raise RuntimeError(f"Google API call failed after {max_retries} retries")
+
+
+def _download_media(request) -> bytes:
+    """Download a Drive file using MediaIoBaseDownload (blocking — run in thread)."""
+    buffer = io.BytesIO()
+    downloader = MediaIoBaseDownload(buffer, request)
+    done = False
+    while not done:
+        _, done = downloader.next_chunk()
+    return buffer.getvalue()
+
+
+def _mime_to_doc_type(mime: str) -> str:
+    if "image" in mime:
+        return "image"
+    if "wordprocessing" in mime:
+        return "docx"
+    if "spreadsheet" in mime:
+        return "xlsx"
+    return "pdf"
 
 
 @register_connector("GOOGLE_DRIVE")
@@ -93,7 +120,7 @@ class GoogleDriveConnector(AbstractConnector):
         if cursor:
             # Incremental sync via changes API
             try:
-                result = _retry(
+                result = await _retry(
                     service.changes().list,
                     pageToken=cursor,
                     fields="changes(file(id,name,mimeType,size)),newStartPageToken,nextPageToken",
@@ -107,7 +134,7 @@ class GoogleDriveConnector(AbstractConnector):
 
                 # Handle pagination
                 while result.get("nextPageToken"):
-                    result = _retry(
+                    result = await _retry(
                         service.changes().list,
                         pageToken=result["nextPageToken"],
                         fields="changes(file(id,name,mimeType,size)),newStartPageToken,nextPageToken",
@@ -132,7 +159,7 @@ class GoogleDriveConnector(AbstractConnector):
         if not cursor:
             # Initial sync — list files in watched folder
             q = f"'{folder_id}' in parents and trashed=false"
-            result = _retry(
+            result = await _retry(
                 service.files().list,
                 q=q,
                 fields="files(id,name,mimeType,size),nextPageToken",
@@ -141,7 +168,7 @@ class GoogleDriveConnector(AbstractConnector):
             files_to_process = result.get("files", [])
 
             while result.get("nextPageToken"):
-                result = _retry(
+                result = await _retry(
                     service.files().list,
                     q=q,
                     fields="files(id,name,mimeType,size),nextPageToken",
@@ -151,7 +178,7 @@ class GoogleDriveConnector(AbstractConnector):
                 files_to_process.extend(result.get("files", []))
 
             # Get start page token for future incremental syncs
-            token_result = _retry(service.changes().getStartPageToken)
+            token_result = await _retry(service.changes().getStartPageToken)
             connected_source["_new_sync_cursor"] = token_result.get("startPageToken", "")
 
         # Process each file
@@ -202,7 +229,7 @@ class GoogleDriveConnector(AbstractConnector):
         if existing.data:
             return None
 
-        # Download file content
+        # Download file content in a thread (MediaIoBaseDownload is blocking)
         if is_exportable:
             # Export Google-native docs as PDF
             request = service.files().export_media(fileId=file_id, mimeType="application/pdf")
@@ -212,21 +239,12 @@ class GoogleDriveConnector(AbstractConnector):
             request = service.files().get_media(fileId=file_id)
             content_type = mime
 
-        buffer = io.BytesIO()
-        downloader = MediaIoBaseDownload(buffer, request)
-        done = False
-        while not done:
-            _, done = downloader.next_chunk()
-        data = buffer.getvalue()
+        data = await asyncio.to_thread(_download_media, request)
 
-        # Upload to Tigris
-        object_key = f"integrations/{user_id}/{uuid4()}/{name}"
-        storage._client.put_object(
-            Bucket=storage._bucket,
-            Key=object_key,
-            Body=data,
-            ContentType=content_type,
-        )
+        # Upload to Tigris using structured path: {user_id}/google_drive/{doc_type}/{uuid}/{filename}
+        doc_type = _mime_to_doc_type(content_type)
+        object_key = f"{user_id}/google_drive/{doc_type}/{uuid4()}/{name}"
+        storage.upload_bytes(object_key, data, content_type)
 
         # Determine file type
         file_type = "PDF"

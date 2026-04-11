@@ -1,8 +1,8 @@
 """Dropbox connector — fetch files from watched folder via list_folder cursor."""
 
+import asyncio
 import logging
 import mimetypes
-import time
 from uuid import uuid4
 
 import dropbox
@@ -85,7 +85,7 @@ class DropboxConnector(AbstractConnector):
         if cursor:
             # Incremental sync
             try:
-                result = self._retry_call(dbx.files_list_folder_continue, cursor)
+                result = await self._retry_call(dbx.files_list_folder_continue, cursor)
             except ApiError as e:
                 if isinstance(e.error, ListFolderError) or "reset" in str(e):
                     logger.warning("Dropbox cursor expired, falling back to full scan")
@@ -95,13 +95,13 @@ class DropboxConnector(AbstractConnector):
 
         if not cursor:
             # Initial sync
-            result = self._retry_call(
+            result = await self._retry_call(
                 dbx.files_list_folder, watched_folder, recursive=False, limit=100
             )
 
         entries.extend(result.entries)
         while result.has_more:
-            result = self._retry_call(dbx.files_list_folder_continue, result.cursor)
+            result = await self._retry_call(dbx.files_list_folder_continue, result.cursor)
             entries.extend(result.entries)
 
         connected_source["_new_sync_cursor"] = result.cursor
@@ -149,21 +149,17 @@ class DropboxConnector(AbstractConnector):
             return None
 
         # Download file
-        _, response = self._retry_call(dbx.files_download, entry.path_lower)
+        _, response = await self._retry_call(dbx.files_download, entry.path_lower)
         data = response.content
 
         content_type = _EXT_TO_MIME.get(ext, "application/octet-stream")
         file_type = _EXT_TO_FILE_TYPE.get(ext, "PDF")
         name = entry.name
-        object_key = f"integrations/{user_id}/{uuid4()}/{name}"
 
-        # Upload to Tigris
-        storage._client.put_object(
-            Bucket=storage._bucket,
-            Key=object_key,
-            Body=data,
-            ContentType=content_type,
-        )
+        # Upload to Tigris using structured path: {user_id}/dropbox/{doc_type}/{uuid}/{filename}
+        doc_type = file_type.lower()
+        object_key = f"{user_id}/dropbox/{doc_type}/{uuid4()}/{name}"
+        storage.upload_bytes(object_key, data, content_type)
 
         doc_result = (
             supabase.table("documents")
@@ -205,13 +201,13 @@ class DropboxConnector(AbstractConnector):
     def get_provider_name(self) -> str:
         return "DROPBOX"
 
-    def _retry_call(self, fn, *args, **kwargs):
-        """Retry Dropbox API calls on rate limit."""
+    async def _retry_call(self, fn, *args, **kwargs):
+        """Retry Dropbox SDK calls (in a thread) on rate limit with async backoff."""
         for attempt in range(_MAX_RETRIES):
             try:
-                return fn(*args, **kwargs)
+                return await asyncio.to_thread(fn, *args, **kwargs)
             except RateLimitError as e:
                 wait = e.backoff if hasattr(e, "backoff") else 2 ** attempt
                 logger.warning("Dropbox rate limit — retrying in %ds", wait)
-                time.sleep(wait)
-        return fn(*args, **kwargs)  # Final attempt without catching
+                await asyncio.sleep(wait)
+        return await asyncio.to_thread(fn, *args, **kwargs)  # Final attempt without catching

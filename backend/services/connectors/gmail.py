@@ -1,5 +1,6 @@
 """Gmail connector — fetch email attachments via Gmail API."""
 
+import asyncio
 import base64
 import logging
 import time
@@ -55,19 +56,34 @@ def _refresh_if_needed(creds: Credentials) -> dict:
     return {}
 
 
-def _retry_on_rate_limit(fn, *args, max_retries=_MAX_RETRIES, **kwargs):
-    """Execute a Google API call with exponential backoff on 429."""
+async def _retry_on_rate_limit(fn, *args, max_retries=_MAX_RETRIES, **kwargs):
+    """Execute a Google API call in a thread with exponential backoff on 429.
+
+    ``fn(*args, **kwargs)`` must return an HttpRequest; ``.execute()`` is
+    called inside a thread so the event loop is never blocked.
+    """
     for attempt in range(max_retries):
         try:
-            return fn(*args, **kwargs).execute()
+            req = fn(*args, **kwargs)
+            return await asyncio.to_thread(req.execute)
         except Exception as exc:
             if "429" in str(exc) or "rateLimitExceeded" in str(exc):
                 wait = 2 ** attempt
                 logger.warning("Google API 429 — retrying in %ds (attempt %d)", wait, attempt + 1)
-                time.sleep(wait)
+                await asyncio.sleep(wait)
                 continue
             raise
     raise RuntimeError(f"Google API call failed after {max_retries} retries")
+
+
+def _mime_to_doc_type(mime: str) -> str:
+    if "image" in mime:
+        return "image"
+    if "wordprocessing" in mime:
+        return "docx"
+    if "spreadsheet" in mime:
+        return "xlsx"
+    return "pdf"
 
 
 @register_connector("GMAIL")
@@ -91,7 +107,7 @@ class GmailConnector(AbstractConnector):
         if cursor:
             # Incremental sync via history API
             try:
-                history = _retry_on_rate_limit(
+                history = await _retry_on_rate_limit(
                     service.users().history().list,
                     userId="me",
                     startHistoryId=cursor,
@@ -113,7 +129,7 @@ class GmailConnector(AbstractConnector):
 
         if not cursor:
             # Initial sync — get recent messages with attachments
-            result = _retry_on_rate_limit(
+            result = await _retry_on_rate_limit(
                 service.users().messages().list,
                 userId="me",
                 q="has:attachment",
@@ -121,13 +137,13 @@ class GmailConnector(AbstractConnector):
             )
             message_ids = [m["id"] for m in result.get("messages", [])]
             # Set initial cursor
-            profile = _retry_on_rate_limit(service.users().getProfile, userId="me")
+            profile = await _retry_on_rate_limit(service.users().getProfile, userId="me")
             connected_source["_new_sync_cursor"] = profile.get("historyId", "")
 
         # Process each message
         for msg_id in message_ids:
             try:
-                msg = _retry_on_rate_limit(
+                msg = await _retry_on_rate_limit(
                     service.users().messages().get,
                     userId="me",
                     id=msg_id,
@@ -171,7 +187,7 @@ class GmailConnector(AbstractConnector):
                 continue
 
             # Download attachment
-            att = _retry_on_rate_limit(
+            att = await _retry_on_rate_limit(
                 service.users().messages().attachments().get,
                 userId="me",
                 messageId=msg["id"],
@@ -179,23 +195,22 @@ class GmailConnector(AbstractConnector):
             )
             data = base64.urlsafe_b64decode(att["data"])
 
-            # Upload to Tigris
-            object_key = f"integrations/{user_id}/{uuid4()}/{filename}"
-            storage._client.put_object(
-                Bucket=storage._bucket,
-                Key=object_key,
-                Body=data,
-                ContentType=mime,
-            )
+            # Upload to Tigris using structured path: {user_id}/gmail/{doc_type}/{uuid}/{filename}
+            doc_type = _mime_to_doc_type(mime)
+            object_key = f"{user_id}/gmail/{doc_type}/{uuid4()}/{filename}"
+            storage.upload_bytes(object_key, data, mime)
 
             # Determine file type
-            file_type = "PDF"
-            if "image" in mime:
+            if doc_type == "pdf":
+                file_type = "PDF"
+            elif doc_type == "image":
                 file_type = "IMAGE"
-            elif "wordprocessing" in mime:
+            elif doc_type == "docx":
                 file_type = "DOCX"
-            elif "spreadsheet" in mime:
+            elif doc_type == "xlsx":
                 file_type = "XLSX"
+            else:
+                file_type = "PDF"
 
             # Create document row
             subject = ""

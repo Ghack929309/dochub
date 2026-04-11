@@ -140,24 +140,23 @@ class WhatsAppConnector(AbstractConnector):
         data = base64.b64decode(data_b64)
 
         name = msg.get("fileName", f"whatsapp-{msg_id}")
-        object_key = f"integrations/{user_id}/{uuid4()}/{name}"
 
-        # Upload to Tigris
-        storage._client.put_object(
-            Bucket=storage._bucket,
-            Key=object_key,
-            Body=data,
-            ContentType=mime,
-        )
-
-        # Determine file type
+        # Determine file type and doc_type for path
         file_type = "PDF"
+        doc_type = "pdf"
         if "image" in mime:
             file_type = "IMAGE"
+            doc_type = "image"
         elif "wordprocessing" in mime:
             file_type = "DOCX"
+            doc_type = "docx"
         elif "spreadsheet" in mime:
             file_type = "XLSX"
+            doc_type = "xlsx"
+
+        # Upload to Tigris using structured path: {user_id}/whatsapp/{doc_type}/{uuid}/{filename}
+        object_key = f"{user_id}/whatsapp/{doc_type}/{uuid4()}/{name}"
+        storage.upload_bytes(object_key, data, mime)
 
         doc_result = (
             supabase.table("documents")

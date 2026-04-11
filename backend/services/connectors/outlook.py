@@ -180,24 +180,23 @@ class OutlookConnector(AbstractConnector):
             data = base64.b64decode(content_bytes)
 
             name = att.get("name", f"attachment-{att_id}")
-            object_key = f"integrations/{user_id}/{uuid4()}/{name}"
 
-            # Upload to Tigris
-            storage._client.put_object(
-                Bucket=storage._bucket,
-                Key=object_key,
-                Body=data,
-                ContentType=content_type,
-            )
-
-            # Determine file type
+            # Determine file type and doc_type for path
             file_type = "PDF"
+            doc_type = "pdf"
             if "image" in content_type:
                 file_type = "IMAGE"
+                doc_type = "image"
             elif "wordprocessing" in content_type:
                 file_type = "DOCX"
+                doc_type = "docx"
             elif "spreadsheet" in content_type:
                 file_type = "XLSX"
+                doc_type = "xlsx"
+
+            # Upload to Tigris using structured path: {user_id}/outlook/{doc_type}/{uuid}/{filename}
+            object_key = f"{user_id}/outlook/{doc_type}/{uuid4()}/{name}"
+            storage.upload_bytes(object_key, data, content_type)
 
             doc_result = (
                 supabase.table("documents")
