@@ -1,6 +1,7 @@
 """REST router for integration management — connect / disconnect / sync providers."""
 
 import logging
+import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
@@ -88,7 +89,7 @@ async def connect_provider(
 ):
     source = await svc.connect_provider(
         user_id=user.id,
-        provider=body.provider,
+        provider=body.provider.upper(),
         access_token=body.access_token,
         refresh_token=body.refresh_token,
         expires_at=body.expires_at,
@@ -107,7 +108,7 @@ async def disconnect_provider(
     user=Depends(get_current_user),
     svc: ConnectorService = Depends(_get_connector_service),
 ):
-    ok = await svc.disconnect_provider(user.id, provider)
+    ok = await svc.disconnect_provider(user.id, provider.upper())
     if not ok:
         raise HTTPException(status_code=404, detail="Source not found")
     return {"status": "disconnected"}
@@ -200,6 +201,19 @@ async def gmail_webhook(
     """Gmail push notification receiver — enqueues sync for the matching source."""
     import base64
     import json
+
+    from backend.config import get_settings
+
+    settings = get_settings()
+
+    # Verify shared secret token appended to the push subscription URL
+    # (configure push endpoint as <base_url>/webhooks/gmail?token=<secret>)
+    if settings.pubsub_verification_token:
+        provided = request.query_params.get("token", "")
+        if not provided or not secrets.compare_digest(
+            provided, settings.pubsub_verification_token
+        ):
+            raise HTTPException(status_code=403, detail="Invalid verification token")
 
     # Decode Pub/Sub message data
     raw = body.message.get("data", "")
