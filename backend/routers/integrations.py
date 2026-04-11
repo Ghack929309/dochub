@@ -217,24 +217,13 @@ async def gmail_webhook(
         db.table("connected_sources")
         .select("id")
         .eq("provider", "GMAIL")
+        .eq("provider_metadata->>email", email)
+        .limit(1)
         .execute()
     )
 
-    # Find source matching this email in provider_metadata
-    source_id = None
-    for src in result.data or []:
-        # Look up full record with metadata
-        full = (
-            db.table("connected_sources")
-            .select("id, provider_metadata")
-            .eq("id", src["id"])
-            .single()
-            .execute()
-        )
-        meta = (full.data or {}).get("provider_metadata") or {}
-        if meta.get("email") == email:
-            source_id = full.data["id"]
-            break
+    source = (result.data or [None])[0]
+    source_id = source["id"] if source else None
 
     if not source_id:
         logger.warning("Gmail webhook — no source found for %s", email)
