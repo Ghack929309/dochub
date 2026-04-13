@@ -24,16 +24,21 @@ async def lifespan(app: FastAPI):
     # ── Search subsystem warm-up ────────────────────────────────────────
     # The reranker model is already pre-loading via a background thread
     # started at module-import time (reranking_service.py).
-    # Here we eagerly init the DB pool. Avoid warming a standalone
-    # EmbeddingService instance here, because request handling creates its
-    # own service/client and would not reuse that warmed connection pool.
+    # Here we eagerly init the async DB pool for search queries.
     try:
-        from backend.services.search_service import warmup_pool
-        warmup_pool()
+        from backend.services.search_service import init_pool
+
+        await init_pool()
     except Exception as exc:
-        logger.warning("DB pool warmup skipped: %s", exc)
+        logger.warning("Search DB pool init skipped: %s", exc)
     yield
-    # Shutdown: close pool
+    # Shutdown: close pools
+    try:
+        from backend.services.search_service import close_pool
+
+        await close_pool()
+    except Exception as exc:
+        logger.warning("Search DB pool close failed: %s", exc)
     if getattr(app.state, "arq_pool", None):
         await app.state.arq_pool.close()
 

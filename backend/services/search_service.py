@@ -11,14 +11,17 @@ Latency budget (after warm-up):
     ~200-500ms (OpenAI async embed — keyword SQL overlaps)
     + ~50ms (vector SQL) + ~30ms (rerank) ≈ 280-580ms
 
-Key optimisations vs. initial parallel implementation:
+Key optimisations:
+  • psycopg 3 AsyncConnectionPool — true async DB I/O, no thread-pool overhead
+  • pgvector types registered per-connection via pool configure callback
   • AsyncOpenAI client  — native HTTP/2, persistent TLS, no thread-pool overhead
   • Cross-encoder pre-warmed at module import — no 500-1500ms first-request spike
   • Startup OpenAI warm-up  — TLS handshake amortised before first real query
   • Merged SET LOCAL into one execute — saves one DB round-trip per vector search
   • hnsw.ef_search lowered 100→64 — faster scan, still excellent recall
   • tiktoken skipped for short queries — saves ~5-10ms per call
-  • DB pool created eagerly at startup — no lazy-init latency on first search
+  • Fuzzy fallback via pg_trgm when keyword search returns zero results
+  • Fire-and-forget search analytics — zero added latency
 """
 
 import asyncio
@@ -30,9 +33,9 @@ from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
 
-import psycopg2
-import psycopg2.extras
-import psycopg2.pool
+import psycopg
+from psycopg_pool import AsyncConnectionPool
+from pgvector.psycopg import register_vector_async
 
 from backend.config import get_settings
 from backend.models import SearchResultItem
@@ -43,13 +46,15 @@ logger = logging.getLogger(__name__)
 
 # ── Tuning constants ─────────────────────────────────────────────────────
 MIN_SIMILARITY = 0.3
+FUZZY_SIMILARITY_THRESHOLD = 0.3
 RRF_K = 50
 CACHE_MAX_SIZE = 1024
 CACHE_TTL_SECS = 3600  # 1 hour
-HNSW_EF_SEARCH = 64    # 64 gives excellent recall; 100 was overly cautious
+HNSW_EF_SEARCH = 64  # 64 gives excellent recall; 100 was overly cautious
 
 
 # ── Query Embedding Cache ────────────────────────────────────────────────
+
 
 class _EmbeddingCache:
     """Thread-safe LRU cache with TTL for query embeddings.
@@ -128,7 +133,7 @@ VECTOR_SEARCH_SQL = """
           AND d.status   = 'READY'
           AND c.embedding IS NOT NULL
           AND c.embedding_model = %(embedding_model)s
-          AND (%(category)s IS NULL OR d.category = %(category)s)
+          AND (%(category)s::text IS NULL OR d.category = %(category)s)
         ORDER BY c.embedding <=> %(query_embedding)s::vector ASC
         LIMIT %(scan_limit)s
     )
@@ -168,59 +173,111 @@ KEYWORD_SEARCH_SQL = """
     WHERE d.user_id  = %(user_id)s
       AND d.status   = 'READY'
       AND d.search_vector @@ websearch_to_tsquery('english', %(query_text)s)
-      AND (%(category)s IS NULL OR d.category = %(category)s)
+      AND (%(category)s::text IS NULL OR d.category = %(category)s)
     ORDER BY kw_score DESC
     LIMIT %(kw_limit)s;
 """
 
+FUZZY_SEARCH_SQL = """
+    SELECT
+        d.id AS document_id,
+        d.title,
+        d.filename,
+        d.category,
+        d.summary,
+        d.tags,
+        d.created_at,
+        GREATEST(
+            similarity(d.title, %(query_text)s),
+            similarity(array_to_string(d.tags, ' '), %(query_text)s)
+        ) AS fuzzy_score
+    FROM documents d
+    WHERE d.user_id  = %(user_id)s
+      AND d.status   = 'READY'
+      AND (%(category)s::text IS NULL OR d.category = %(category)s)
+      AND (
+          d.title %% %(query_text)s
+          OR array_to_string(d.tags, ' ') %% %(query_text)s
+      )
+    ORDER BY fuzzy_score DESC
+    LIMIT %(fuzzy_limit)s;
+"""
 
-# ── Connection Pool ──────────────────────────────────────────────────────
+ANALYTICS_INSERT_SQL = """
+    INSERT INTO search_analytics
+        (user_id, query, result_count, latency_ms,
+         top_result_id, top_result_score, category_filter, embedding_source)
+    VALUES
+        (%(user_id)s, %(query)s, %(result_count)s, %(latency_ms)s,
+         %(top_result_id)s, %(top_result_score)s, %(category_filter)s, %(embedding_source)s);
+"""
+
+
+# ── Async Connection Pool (psycopg 3) ───────────────────────────────────
+
 
 def _clean_dsn(dsn: str) -> str:
-    """Strip Supabase-specific query params that psycopg2 doesn't understand."""
+    """Strip Supabase-specific query params that psycopg doesn't understand."""
     parsed = urlparse(dsn)
     qs = parse_qs(parsed.query)
     qs.pop("pgbouncer", None)
     return urlunparse(parsed._replace(query=urlencode(qs, doseq=True)))
 
 
-_pool_lock = threading.Lock()
-_pool: psycopg2.pool.ThreadedConnectionPool | None = None
+_pool: AsyncConnectionPool | None = None
 
 
-def _get_pool() -> psycopg2.pool.ThreadedConnectionPool:
-    """Lazy-init connection pool (2-10 connections).
+async def _configure_connection(conn: psycopg.AsyncConnection) -> None:
+    """Called by the pool for every new connection — register pgvector types
+    and set dict_row as the default row factory (replaces RealDictCursor)."""
+    await register_vector_async(conn)
+    from psycopg.rows import dict_row as _dict_row
 
-    Sized for parallel search queries: each search uses up to 2 connections
-    concurrently (vector + keyword), so 10 supports ~5 concurrent searches.
-    """
+    conn.row_factory = _dict_row
+
+
+async def init_pool() -> None:
+    """Create and open the async connection pool.  Call once from app lifespan."""
     global _pool
+    if _pool is not None:
+        return
+    dsn = _clean_dsn(get_settings().database_url)
+    _pool = AsyncConnectionPool(
+        conninfo=dsn,
+        min_size=2,
+        max_size=10,
+        configure=_configure_connection,
+        open=False,
+    )
+    await _pool.open(wait=True, timeout=10.0)
+    logger.info("psycopg3 AsyncConnectionPool opened (2-10 connections)")
+
+
+async def close_pool() -> None:
+    """Close the pool gracefully.  Call once from app lifespan shutdown."""
+    global _pool
+    if _pool is not None:
+        await _pool.close()
+        _pool = None
+        logger.info("psycopg3 AsyncConnectionPool closed")
+
+
+def _get_pool() -> AsyncConnectionPool:
+    """Return the pool, raising if not yet initialised."""
     if _pool is None:
-        with _pool_lock:
-            if _pool is None:
-                dsn = _clean_dsn(get_settings().database_url)
-                _pool = psycopg2.pool.ThreadedConnectionPool(
-                    minconn=2, maxconn=10, dsn=dsn
-                )
-                logger.info("psycopg2 pool initialized (2-10 connections)")
+        raise RuntimeError(
+            "Search connection pool not initialised — "
+            "call init_pool() from app lifespan before serving requests."
+        )
     return _pool
 
 
-def warmup_pool() -> None:
-    """Eagerly create the DB pool so the first search doesn't pay init cost."""
-    try:
-        _get_pool()
-        logger.info("DB pool pre-warmed")
-    except Exception as exc:
-        logger.warning("DB pool warmup failed (non-fatal): %s", exc)
-
-
-# Dedicated thread pool for DB I/O (keyword + vector queries only now;
-# embedding uses native async OpenAI client).
+# Dedicated thread pool kept only for the CPU-bound reranker.
 _executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="search")
 
 
 # ── Search Service ───────────────────────────────────────────────────────
+
 
 class SearchService:
     """High-performance hybrid search with parallel execution and caching."""
@@ -243,15 +300,20 @@ class SearchService:
         category: str | None = None,
     ) -> list[SearchResultItem]:
         t_start = time.perf_counter()
-        logger.info("search start query=%r user=%s limit=%d cat=%s",
-                     query, user_id, limit, category)
+        logger.info(
+            "search start query=%r user=%s limit=%d cat=%s",
+            query,
+            user_id,
+            limit,
+            category,
+        )
 
         settings = get_settings()
         loop = asyncio.get_running_loop()
 
         # ── Phase 1: Start keyword search immediately (no embedding needed)
-        kw_future = loop.run_in_executor(
-            _executor, self._keyword_search, query, user_id, limit, category,
+        kw_task = asyncio.create_task(
+            self._keyword_search(query, user_id, limit, category),
         )
 
         # ── Phase 2: Get query embedding (cache → async OpenAI API)
@@ -268,35 +330,57 @@ class SearchService:
             _embedding_cache.put(normalized_query, query_vector)
             embed_source = "api"
         embed_ms = (time.perf_counter() - t_embed) * 1000
-        logger.info("embedding src=%s dim=%d %.1fms cache=%s",
-                     embed_source, len(query_vector), embed_ms,
-                     _embedding_cache.stats)
+        logger.info(
+            "embedding src=%s dim=%d %.1fms cache=%s",
+            embed_source,
+            len(query_vector),
+            embed_ms,
+            _embedding_cache.stats,
+        )
 
         # ── Phase 3: Start vector search (needs embedding)
-        vec_future = loop.run_in_executor(
-            _executor,
-            self._vector_search,
-            query_vector, user_id, limit, category,
-            settings.openai_embedding_model,
+        vec_task = asyncio.create_task(
+            self._vector_search(
+                query_vector,
+                user_id,
+                limit,
+                category,
+                settings.openai_embedding_model,
+            ),
         )
 
         # ── Phase 4: Await both DB results
-        keyword_rows, vector_rows = await asyncio.gather(kw_future, vec_future)
+        keyword_rows, vector_rows = await asyncio.gather(kw_task, vec_task)
+
+        # ── Phase 4b: Fuzzy fallback if keyword search returned nothing
+        if not keyword_rows:
+            logger.info("keyword_search returned 0 rows — trying fuzzy fallback")
+            keyword_rows = await self._fuzzy_search(query, user_id, limit, category)
+            if keyword_rows:
+                logger.info("fuzzy_search fallback returned %d rows", len(keyword_rows))
 
         # ── Phase 5: RRF merge in Python (<1 ms)
         t_merge = time.perf_counter()
         merged = self._rrf_merge(vector_rows, keyword_rows, limit)
         merge_ms = (time.perf_counter() - t_merge) * 1000
-        logger.info("rrf_merge: %d vec + %d kw → %d merged (%.2fms)",
-                     len(vector_rows), len(keyword_rows), len(merged), merge_ms)
+        logger.info(
+            "rrf_merge: %d vec + %d kw → %d merged (%.2fms)",
+            len(vector_rows),
+            len(keyword_rows),
+            len(merged),
+            merge_ms,
+        )
 
         # ── Phase 6: Build result payloads with raw retrieval signals
         result_rows = [self._build_result_row(row) for row in merged]
 
-        # ── Phase 7: Cross-encoder rerank (offloaded to thread)
+        # ── Phase 7: Cross-encoder rerank (offloaded to thread — CPU-bound)
         if self._reranker and result_rows:
             result_rows = await loop.run_in_executor(
-                _executor, self._do_rerank, query, result_rows,
+                _executor,
+                self._do_rerank,
+                query,
+                result_rows,
             )
 
         result_rows = self._apply_confidence_scores(result_rows)
@@ -317,15 +401,33 @@ class SearchService:
         ]
 
         total_ms = (time.perf_counter() - t_start) * 1000
-        logger.info("search done query=%r results=%d total=%.0fms "
-                     "(embed=%.0fms merge=%.1fms)",
-                     query, len(results), total_ms, embed_ms, merge_ms)
+        logger.info(
+            "search done query=%r results=%d total=%.0fms (embed=%.0fms merge=%.1fms)",
+            query,
+            len(results),
+            total_ms,
+            embed_ms,
+            merge_ms,
+        )
+
+        # ── Fire-and-forget analytics insert ─────────────────────────────
+        asyncio.create_task(
+            self._record_analytics(
+                user_id=user_id,
+                query=query,
+                result_count=len(results),
+                latency_ms=int(total_ms),
+                top_result=results[0] if results else None,
+                category_filter=category,
+                embedding_source=embed_source,
+            )
+        )
 
         return results
 
-    # ── private: vector search ───────────────────────────────────────────
+    # ── private: vector search (async) ───────────────────────────────────
 
-    def _vector_search(
+    async def _vector_search(
         self,
         query_vector: list[float],
         user_id: str,
@@ -347,25 +449,18 @@ class SearchService:
         pool = _get_pool()
         last_exc: Exception | None = None
         for attempt in range(2):
-            conn = pool.getconn()
             try:
-                with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
-                    # Single round-trip for both HNSW parameters (was 2 separate)
-                    cur.execute(_HNSW_SET_LOCAL)
-                    cur.execute(VECTOR_SEARCH_SQL, params)
-                    rows = cur.fetchall()
-                conn.commit()
-                pool.putconn(conn)
+                async with pool.connection() as conn:
+                    await conn.execute(_HNSW_SET_LOCAL)
+                    cur = await conn.execute(VECTOR_SEARCH_SQL, params)
+                    rows = await cur.fetchall()
                 break
-            except psycopg2.Error as exc:
-                # Close the broken connection so it is not reused by the pool.
-                try:
-                    pool.putconn(conn, close=True)
-                except Exception:
-                    pass
+            except psycopg.Error as exc:
                 last_exc = exc
                 if attempt == 0:
-                    logger.warning("vector_search: connection error (attempt 1), retrying: %s", exc)
+                    logger.warning(
+                        "vector_search: connection error (attempt 1), retrying: %s", exc
+                    )
                     continue
                 raise
         else:
@@ -374,9 +469,9 @@ class SearchService:
         logger.info("vector_search: %d rows %.1fms", len(rows), ms)
         return rows
 
-    # ── private: keyword search ──────────────────────────────────────────
+    # ── private: keyword search (async) ──────────────────────────────────
 
-    def _keyword_search(
+    async def _keyword_search(
         self,
         query: str,
         user_id: str,
@@ -395,23 +490,18 @@ class SearchService:
         pool = _get_pool()
         last_exc: Exception | None = None
         for attempt in range(2):
-            conn = pool.getconn()
             try:
-                with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
-                    cur.execute(KEYWORD_SEARCH_SQL, params)
-                    rows = cur.fetchall()
-                conn.commit()
-                pool.putconn(conn)
+                async with pool.connection() as conn:
+                    cur = await conn.execute(KEYWORD_SEARCH_SQL, params)
+                    rows = await cur.fetchall()
                 break
-            except psycopg2.Error as exc:
-                # Close the broken connection so it is not reused by the pool.
-                try:
-                    pool.putconn(conn, close=True)
-                except Exception:
-                    pass
+            except psycopg.Error as exc:
                 last_exc = exc
                 if attempt == 0:
-                    logger.warning("keyword_search: connection error (attempt 1), retrying: %s", exc)
+                    logger.warning(
+                        "keyword_search: connection error (attempt 1), retrying: %s",
+                        exc,
+                    )
                     continue
                 raise
         else:
@@ -419,6 +509,73 @@ class SearchService:
         ms = (time.perf_counter() - t) * 1000
         logger.info("keyword_search: %d rows %.1fms", len(rows), ms)
         return rows
+
+    # ── private: fuzzy search fallback (pg_trgm) ────────────────────────
+
+    async def _fuzzy_search(
+        self,
+        query: str,
+        user_id: str,
+        limit: int,
+        category: str | None,
+    ) -> list[dict]:
+        """Trigram-based fuzzy search — called only when keyword search returns 0 rows."""
+        t = time.perf_counter()
+        params = {
+            "query_text": query,
+            "user_id": user_id,
+            "category": category,
+            "fuzzy_limit": limit * 2,
+        }
+        pool = _get_pool()
+        try:
+            async with pool.connection() as conn:
+                # Set a permissive similarity threshold for this transaction
+                await conn.execute(
+                    "SET LOCAL pg_trgm.similarity_threshold = %(threshold)s",
+                    {"threshold": FUZZY_SIMILARITY_THRESHOLD},
+                )
+                cur = await conn.execute(FUZZY_SEARCH_SQL, params)
+                rows = await cur.fetchall()
+        except psycopg.Error as exc:
+            logger.warning("fuzzy_search failed (non-fatal): %s", exc)
+            return []
+        ms = (time.perf_counter() - t) * 1000
+        logger.info("fuzzy_search: %d rows %.1fms", len(rows), ms)
+        # Map fuzzy_score → kw_score so RRF merge treats them uniformly
+        for row in rows:
+            row["kw_score"] = row.pop("fuzzy_score", 0.0)
+        return rows
+
+    # ── private: analytics (fire-and-forget) ─────────────────────────────
+
+    async def _record_analytics(
+        self,
+        user_id: str,
+        query: str,
+        result_count: int,
+        latency_ms: int,
+        top_result: SearchResultItem | None,
+        category_filter: str | None,
+        embedding_source: str,
+    ) -> None:
+        """Insert a row into search_analytics.  Errors are logged, never raised."""
+        try:
+            pool = _get_pool()
+            params = {
+                "user_id": user_id,
+                "query": query,
+                "result_count": result_count,
+                "latency_ms": latency_ms,
+                "top_result_id": top_result.document_id if top_result else None,
+                "top_result_score": top_result.score if top_result else None,
+                "category_filter": category_filter,
+                "embedding_source": embedding_source,
+            }
+            async with pool.connection() as conn:
+                await conn.execute(ANALYTICS_INSERT_SQL, params)
+        except Exception as exc:
+            logger.warning("search analytics insert failed (non-fatal): %s", exc)
 
     # ── private: RRF merge ───────────────────────────────────────────────
 
@@ -491,14 +648,10 @@ class SearchService:
             "score": round(float(row.get("rrf_score", 0.0)), 4),
             "rrf_score": float(row.get("rrf_score", 0.0)),
             "similarity": (
-                float(row["similarity"])
-                if row.get("similarity") is not None
-                else None
+                float(row["similarity"]) if row.get("similarity") is not None else None
             ),
             "kw_score": (
-                float(row["kw_score"])
-                if row.get("kw_score") is not None
-                else None
+                float(row["kw_score"]) if row.get("kw_score") is not None else None
             ),
         }
 
@@ -558,16 +711,17 @@ class SearchService:
                 else 0.0
             )
             rank_confidence = (
-                1.0
-                if total_rows == 1
-                else 1.0 - ((index - 1) / (total_rows - 1))
+                1.0 if total_rows == 1 else 1.0 - ((index - 1) / (total_rows - 1))
             )
 
             retrieval_confidence = cls._weighted_average(
                 [
                     (rrf_confidence, 0.45),
                     (similarity_confidence, 0.25 if similarity is not None else 0.0),
-                    (keyword_confidence, 0.15 if kw_score is not None and max_kw > 0 else 0.0),
+                    (
+                        keyword_confidence,
+                        0.15 if kw_score is not None and max_kw > 0 else 0.0,
+                    ),
                     (rank_confidence, 0.15),
                 ]
             )
@@ -586,7 +740,9 @@ class SearchService:
         return rows
 
     def _do_rerank(
-        self, query: str, results: list[dict],
+        self,
+        query: str,
+        results: list[dict],
     ) -> list[dict]:
         reranked = self._reranker.rerank(
             query=query,
