@@ -14,7 +14,10 @@ from supabase import create_client
 from supabase.lib.client_options import SyncClientOptions
 
 from backend.config import get_settings
-from backend.services.classification_service import ClassificationService
+from backend.services.classification_service import (
+    ClassificationResult,
+    ClassificationService,
+)
 from backend.services.document_service import DocumentService
 from backend.services.embedding_service import EmbeddingService
 from backend.services.extraction_service import ExtractionService
@@ -25,10 +28,10 @@ logger = logging.getLogger(__name__)
 
 # ── Cost rates (USD per token) ────────────────────────────────────────────
 # GPT-4o-mini
-_CHAT_INPUT_RATE = 0.15 / 1_000_000   # $0.15 per 1M input tokens
+_CHAT_INPUT_RATE = 0.15 / 1_000_000  # $0.15 per 1M input tokens
 _CHAT_OUTPUT_RATE = 0.60 / 1_000_000  # $0.60 per 1M output tokens
 # text-embedding-3-large
-_EMBED_RATE = 0.13 / 1_000_000        # $0.13 per 1M tokens
+_EMBED_RATE = 0.13 / 1_000_000  # $0.13 per 1M tokens
 
 
 # ── Cached singleton services (reused across jobs) ───────────────────────
@@ -95,7 +98,10 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
 
         # 1. Fetch document metadata
         doc = await asyncio.to_thread(
-            lambda: supabase.table("documents").select("*").eq("id", document_id).execute()
+            lambda: supabase.table("documents")
+            .select("*")
+            .eq("id", document_id)
+            .execute()
         )
         if not doc.data:
             raise ValueError(f"Document {document_id} not found")
@@ -107,7 +113,10 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
 
         logger.info(
             "📄 [ingest] START doc=%s file=%s size=%d key=%s",
-            document_id, filename, file_size, object_key,
+            document_id,
+            filename,
+            file_size,
+            object_key,
         )
 
         # 2. Extract text + chunks (CPU + I/O heavy — run in thread)
@@ -118,22 +127,47 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
         extract_ms = (time.perf_counter() - t_extract) * 1000
         logger.info(
             "📄 [ingest] EXTRACT done doc=%s chunks=%d pages=%d %.1fs",
-            document_id, len(result.chunks), result.page_count, extract_ms / 1000,
+            document_id,
+            len(result.chunks),
+            result.page_count,
+            extract_ms / 1000,
         )
 
-        # 3. Classify (OpenAI API call — run in thread)
-        logger.info("📄 [ingest] CLASSIFY doc=%s", document_id)
-        job_svc.update_job(job_id, "PROCESSING", stage="CLASSIFY")
-        t_classify = time.perf_counter()
-        classification_result = await asyncio.to_thread(
-            classification.classify, result.markdown, filename
-        )
-        classify_ms = (time.perf_counter() - t_classify) * 1000
-        logger.info(
-            "📄 [ingest] CLASSIFY done doc=%s category=%s title=%s %.1fs",
-            document_id, classification_result.category,
-            classification_result.document_title, classify_ms / 1000,
-        )
+        # 3. Classify — skip if GPT Vision already classified during extraction
+        if result.vision_classification:
+            logger.info(
+                "📄 [ingest] CLASSIFY skipped (vision already classified) doc=%s cat=%s",
+                document_id,
+                result.vision_classification.get("category"),
+            )
+            vc = result.vision_classification
+            classification_result = ClassificationResult(
+                category=vc.get("category", "Other"),
+                subcategory=vc.get("subcategory"),
+                document_title=vc.get("document_title"),
+                document_date=vc.get("document_date"),
+                summary=vc.get("summary", ""),
+                tags=vc.get("tags", []),
+                language=vc.get("language", "en"),
+                prompt_tokens=vc.get("prompt_tokens", 0),
+                completion_tokens=vc.get("completion_tokens", 0),
+                total_tokens=vc.get("total_tokens", 0),
+            )
+        else:
+            logger.info("📄 [ingest] CLASSIFY doc=%s", document_id)
+            job_svc.update_job(job_id, "PROCESSING", stage="CLASSIFY")
+            t_classify = time.perf_counter()
+            classification_result = await asyncio.to_thread(
+                classification.classify, result.markdown, filename
+            )
+            classify_ms = (time.perf_counter() - t_classify) * 1000
+            logger.info(
+                "📄 [ingest] CLASSIFY done doc=%s category=%s title=%s %.1fs",
+                document_id,
+                classification_result.category,
+                classification_result.document_title,
+                classify_ms / 1000,
+            )
 
         # Track classification tokens
         total_tokens += classification_result.total_tokens
@@ -143,7 +177,9 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
         )
 
         # 4. Embed chunks (OpenAI API call — run in thread)
-        logger.info("📄 [ingest] EMBED doc=%s chunks=%d", document_id, len(result.chunks))
+        logger.info(
+            "📄 [ingest] EMBED doc=%s chunks=%d", document_id, len(result.chunks)
+        )
         job_svc.update_job(job_id, "PROCESSING", stage="EMBED")
         t_embed = time.perf_counter()
         chunk_texts = [c["text"] for c in result.chunks]
@@ -158,7 +194,10 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
         embed_ms = (time.perf_counter() - t_embed) * 1000
         logger.info(
             "📄 [ingest] EMBED done doc=%s vectors=%d tokens=%d %.1fs",
-            document_id, len(all_vectors), total_tokens, embed_ms / 1000,
+            document_id,
+            len(all_vectors),
+            total_tokens,
+            embed_ms / 1000,
         )
 
         # 4b. Embed the classification summary as an additional searchable chunk
@@ -193,7 +232,9 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
             )
 
         # Append the summary as one more chunk
-        summary_vector = summary_embed_result.vectors[0] if summary_embed_result.vectors else None
+        summary_vector = (
+            summary_embed_result.vectors[0] if summary_embed_result.vectors else None
+        )
         chunk_rows.append(
             {
                 "document_id": document_id,
@@ -210,20 +251,26 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
             for i in range(0, len(chunk_rows), 50):
                 batch = chunk_rows[i : i + 50]
                 insert_resp = await asyncio.to_thread(
-                    lambda b=batch: supabase.table("document_chunks").insert(b).execute()
+                    lambda b=batch: supabase.table("document_chunks")
+                    .insert(b)
+                    .execute()
                 )
                 batch_inserted = len(insert_resp.data) if insert_resp.data else 0
                 inserted_count += batch_inserted
                 if batch_inserted != len(batch):
                     logger.error(
                         "📄 [ingest] CHUNK INSERT MISMATCH doc=%s expected=%d got=%d",
-                        document_id, len(batch), batch_inserted,
+                        document_id,
+                        len(batch),
+                        batch_inserted,
                     )
 
         if inserted_count != len(chunk_rows):
             logger.error(
                 "📄 [ingest] ⚠️ CHUNKS: expected %d rows, inserted %d for doc=%s",
-                len(chunk_rows), inserted_count, document_id,
+                len(chunk_rows),
+                inserted_count,
+                document_id,
             )
 
         # Verify chunks actually exist in DB
@@ -233,16 +280,21 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
             .eq("document_id", document_id)
             .execute()
         )
-        persisted_count = verify.count if verify.count is not None else len(verify.data or [])
+        persisted_count = (
+            verify.count if verify.count is not None else len(verify.data or [])
+        )
         if persisted_count != len(chunk_rows):
             logger.error(
                 "📄 [ingest] ❌ CHUNK VERIFY FAILED doc=%s expected=%d persisted=%d",
-                document_id, len(chunk_rows), persisted_count,
+                document_id,
+                len(chunk_rows),
+                persisted_count,
             )
         else:
             logger.info(
                 "📄 [ingest] ✅ CHUNKS VERIFIED doc=%s count=%d",
-                document_id, persisted_count,
+                document_id,
+                persisted_count,
             )
 
         # 7. Update document with classification + extracted data + AI title + usage
@@ -272,47 +324,64 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
         new_object_key = f"{user_id}/{category}/{safe_name}_{short_id}{file_ext}"
 
         if object_key != new_object_key:
-            logger.info(
-                "Moving S3 object %s → %s", object_key, new_object_key
-            )
-            await asyncio.to_thread(
-                storage.move_object, object_key, new_object_key
-            )
+            logger.info("Moving S3 object %s → %s", object_key, new_object_key)
+            await asyncio.to_thread(storage.move_object, object_key, new_object_key)
             extra["object_key"] = new_object_key
 
         doc_svc.set_status(document_id, "READY", extra=extra)
 
         # 9. Mark job complete with usage stats
         job_svc.update_job(
-            job_id, "COMPLETED",
+            job_id,
+            "COMPLETED",
             tokens_used=total_tokens,
             estimated_cost=round(estimated_cost, 6),
         )
 
         # 10. Update user usage stats
         await asyncio.to_thread(
-            _upsert_user_usage, supabase, user_id, file_size, total_tokens, estimated_cost
+            _upsert_user_usage,
+            supabase,
+            user_id,
+            file_size,
+            total_tokens,
+            estimated_cost,
         )
 
         pipeline_s = time.perf_counter() - pipeline_start
         logger.info(
             "📄 [ingest] ✅ DONE doc=%s file=%s category=%s chunks=%d tokens=%d cost=$%.6f time=%.1fs",
-            document_id, filename, classification_result.category,
-            len(result.chunks), total_tokens, estimated_cost, pipeline_s,
+            document_id,
+            filename,
+            classification_result.category,
+            len(result.chunks),
+            total_tokens,
+            estimated_cost,
+            pipeline_s,
         )
 
-        return {"status": "ok", "chunks": len(result.chunks), "tokens": total_tokens, "cost": estimated_cost}
+        return {
+            "status": "ok",
+            "chunks": len(result.chunks),
+            "tokens": total_tokens,
+            "cost": estimated_cost,
+        }
 
     except Exception as e:
         pipeline_s = time.perf_counter() - pipeline_start
         _fname = filename if "filename" in locals() else "?"
         logger.exception(
             "📄 [ingest] ❌ FAILED doc=%s file=%s error=%s time=%.1fs",
-            document_id, _fname, str(e)[:200], pipeline_s,
+            document_id,
+            _fname,
+            str(e)[:200],
+            pipeline_s,
         )
         try:
             job_svc.update_job(
-                job_id, "FAILED", error_message=str(e),
+                job_id,
+                "FAILED",
+                error_message=str(e),
                 tokens_used=total_tokens if total_tokens else None,
                 estimated_cost=round(estimated_cost, 6) if estimated_cost else None,
             )
@@ -330,27 +399,26 @@ def _upsert_user_usage(
 
     now = datetime.utcnow().isoformat()
 
-    existing = (
-        supabase.table("user_usage")
-        .select("*")
-        .eq("user_id", user_id)
-        .execute()
-    )
+    existing = supabase.table("user_usage").select("*").eq("user_id", user_id).execute()
     if existing.data:
         row = existing.data[0]
-        supabase.table("user_usage").update({
-            "storage_used": int(row["storage_used"]) + file_size,
-            "document_count": row["document_count"] + 1,
-            "total_tokens_used": row["total_tokens_used"] + tokens,
-            "total_cost": round(row["total_cost"] + cost, 6),
-            "updated_at": now,
-        }).eq("user_id", user_id).execute()
+        supabase.table("user_usage").update(
+            {
+                "storage_used": int(row["storage_used"]) + file_size,
+                "document_count": row["document_count"] + 1,
+                "total_tokens_used": row["total_tokens_used"] + tokens,
+                "total_cost": round(row["total_cost"] + cost, 6),
+                "updated_at": now,
+            }
+        ).eq("user_id", user_id).execute()
     else:
-        supabase.table("user_usage").insert({
-            "user_id": user_id,
-            "storage_used": file_size,
-            "document_count": 1,
-            "total_tokens_used": tokens,
-            "total_cost": round(cost, 6),
-            "updated_at": now,
-        }).execute()
+        supabase.table("user_usage").insert(
+            {
+                "user_id": user_id,
+                "storage_used": file_size,
+                "document_count": 1,
+                "total_tokens_used": tokens,
+                "total_cost": round(cost, 6),
+                "updated_at": now,
+            }
+        ).execute()

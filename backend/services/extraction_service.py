@@ -1,14 +1,19 @@
+import base64
+import json
 import logging
 import os
 import sys
 import tempfile
 import threading
 import time
-import warnings
 from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 
-from docling.document_converter import DocumentConverter, PdfFormatOption, ImageFormatOption
+from docling.document_converter import (
+    DocumentConverter,
+    PdfFormatOption,
+    ImageFormatOption,
+)
 from docling.chunking import HybridChunker
 from docling.datamodel.pipeline_options import (
     AcceleratorOptions,
@@ -29,13 +34,68 @@ except ImportError:
 
     _ocr_options = _OcrEngine(force_full_page_ocr=True)
 
+
+import openai
+
+from backend.config import get_settings
 from backend.services.storage_service import StorageService
 
 logger = logging.getLogger(__name__)
 
+# ── GPT Vision fallback constants ────────────────────────────────────────
+_VISION_MIN_CHARS = 30  # trigger vision fallback if OCR produces ≤ this many chars
+_IMAGE_EXTS: dict[str, str] = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+}
+
+_VISION_SYSTEM_PROMPT = """\
+You are a document text extractor AND classifier. Given an image of a document,
+you must do TWO things in a single JSON response:
+
+1. **Extract** ALL visible text exactly as it appears.
+2. **Classify** the document based on what you see (text, logos, layout, number patterns).
+
+Respond with ONLY a JSON object in this exact format:
+{
+  "extracted_text": "<all visible text in markdown format>",
+  "category": "<one of: Financial, Legal, Medical, Technical, Educational, Personal, Business, Government, Other>",
+  "subcategory": "<more specific type or null>",
+  "document_title": "<concise descriptive title inferred from the content>",
+  "document_date": "<ISO 8601 date (YYYY-MM-DD) if visible, or null>",
+  "summary": "<1-2 sentence summary>",
+  "tags": ["<3-10 relevant tags>"],
+  "language": "<ISO 639-1 code>"
+}
+
+Extraction rules:
+- Extract EVERY piece of text visible in the image
+- Preserve the original layout and ordering as much as possible
+- For tables, use markdown table format
+- For forms, preserve label: value pairs
+- If the image is blurry or partially illegible, extract what you can and mark
+  unclear parts with [illegible]
+
+Tagging rules:
+- Detect identifiable number patterns and add their TYPE as tags
+  (e.g. RUT, NEQ, SIN, SSN, IBAN, passport, account-number, T4, W-2)
+- If a number pattern is present, add BOTH the abbreviation AND its full name
+- Include the document type as a tag (e.g. tax-slip, bank-statement, invoice)
+- Use visual cues: logos, headers, form layouts, stamps, signatures
+
+Respond with ONLY the JSON object, no other text."""
+
 
 # ── Noise suppression for libjpeg / Pillow stderr messages ────────────────
-_STDERR_NOISE = ("Corrupt JPEG data", "extraneous bytes", "Decompression", "cannot be loaded by Pillow")
+_STDERR_NOISE = (
+    "Corrupt JPEG data",
+    "extraneous bytes",
+    "Decompression",
+    "cannot be loaded by Pillow",
+)
 
 
 @contextmanager
@@ -121,14 +181,27 @@ def _split_text_by_tokens(
 
 
 class ExtractionResult:
-    """Container for extraction output."""
+    """Container for extraction output.
 
-    __slots__ = ("markdown", "chunks", "page_count")
+    When the GPT Vision fallback path runs, it also produces classification
+    data in one shot (category, tags, title, etc.) — stored in
+    ``vision_classification``.  The ingestion pipeline checks this field
+    and skips the separate classification API call when it is present.
+    """
 
-    def __init__(self, markdown: str, chunks: list[dict], page_count: int):
+    __slots__ = ("markdown", "chunks", "page_count", "vision_classification")
+
+    def __init__(
+        self,
+        markdown: str,
+        chunks: list[dict],
+        page_count: int,
+        vision_classification: dict | None = None,
+    ):
         self.markdown = markdown
         self.chunks = chunks
         self.page_count = page_count
+        self.vision_classification = vision_classification
 
 
 # ── Module-level singletons (loaded once, reused across all jobs) ─────────
@@ -203,24 +276,64 @@ class ExtractionService:
     """Download a document from S3, convert with Docling, and return text + chunks."""
 
     _PLAIN_TEXT_EXTS: set[str] = {
-        ".txt", ".log", ".csv", ".tsv", ".json", ".yaml", ".yml",
-        ".toml", ".ini", ".cfg", ".conf", ".env", ".properties",
-        ".py", ".js", ".ts", ".jsx", ".tsx", ".java", ".c", ".cpp",
-        ".h", ".hpp", ".go", ".rs", ".rb", ".php", ".sh", ".bash",
-        ".zsh", ".sql", ".r", ".m", ".swift", ".kt", ".scala",
-        ".xml", ".svg", ".css", ".scss", ".less", ".vue", ".svelte",
-        ".md", ".rst", ".tex",
+        ".txt",
+        ".log",
+        ".csv",
+        ".tsv",
+        ".json",
+        ".yaml",
+        ".yml",
+        ".toml",
+        ".ini",
+        ".cfg",
+        ".conf",
+        ".env",
+        ".properties",
+        ".py",
+        ".js",
+        ".ts",
+        ".jsx",
+        ".tsx",
+        ".java",
+        ".c",
+        ".cpp",
+        ".h",
+        ".hpp",
+        ".go",
+        ".rs",
+        ".rb",
+        ".php",
+        ".sh",
+        ".bash",
+        ".zsh",
+        ".sql",
+        ".r",
+        ".m",
+        ".swift",
+        ".kt",
+        ".scala",
+        ".xml",
+        ".svg",
+        ".css",
+        ".scss",
+        ".less",
+        ".vue",
+        ".svelte",
+        ".md",
+        ".rst",
+        ".tex",
     }
 
     def __init__(self, storage: StorageService):
         self._storage = storage
+        settings = get_settings()
+        self._openai = openai.OpenAI(api_key=settings.openai_api_key)
+        self._vision_model = settings.openai_chat_model
 
     # ------------------------------------------------------------------
     # Plain-text fallback (Docling doesn't support .txt, .log, etc.)
     # ------------------------------------------------------------------
-    def _extract_plain_text(
-        self, tmp_path: Path, object_key: str
-    ) -> ExtractionResult:
+    def _extract_plain_text(self, tmp_path: Path, object_key: str) -> ExtractionResult:
         text = tmp_path.read_text(encoding="utf-8", errors="replace")
         paragraphs = text.split("\n\n")
         chunks: list[dict] = []
@@ -236,14 +349,87 @@ class ExtractionService:
             else:
                 buf = candidate
         if buf:
-            chunks.append(
-                {"chunk_index": idx, "text": buf, "meta": {"headings": []}}
-            )
+            chunks.append({"chunk_index": idx, "text": buf, "meta": {"headings": []}})
 
-        logger.info(
-            "Plain-text extraction: %d chunks from %s", len(chunks), object_key
-        )
+        logger.info("Plain-text extraction: %d chunks from %s", len(chunks), object_key)
         return ExtractionResult(markdown=text, chunks=chunks, page_count=0)
+
+    # ------------------------------------------------------------------
+    # GPT Vision fallback (poor OCR quality on images)
+    # ------------------------------------------------------------------
+    def _extract_with_vision(
+        self,
+        tmp_path: Path,
+        object_key: str,
+    ) -> dict | None:
+        """Send the image to GPT-4o-mini Vision for extraction + classification.
+
+        Returns a dict with ``extracted_text`` and classification fields
+        (category, tags, title, summary, etc.), or None on failure.
+        """
+        suffix = tmp_path.suffix.lower()
+        mime_type = _IMAGE_EXTS.get(suffix)
+        if mime_type is None:
+            logger.info("[vision] Unsupported image format %s — skipping", suffix)
+            return None
+
+        t = time.perf_counter()
+        try:
+            with open(tmp_path, "rb") as f:
+                b64_image = base64.b64encode(f.read()).decode("utf-8")
+
+            response = self._openai.chat.completions.create(
+                model=self._vision_model,
+                messages=[
+                    {"role": "system", "content": _VISION_SYSTEM_PROMPT},
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Extract all text and classify this document image.",
+                            },
+                            {
+                                "type": "image_url",
+                                "image_url": {
+                                    "url": f"data:{mime_type};base64,{b64_image}",
+                                },
+                            },
+                        ],
+                    },
+                ],
+                response_format={"type": "json_object"},
+                max_tokens=4096,
+                temperature=0.0,
+            )
+            raw = response.choices[0].message.content.strip()
+            data = json.loads(raw)
+            ms = (time.perf_counter() - t) * 1000
+            usage = response.usage
+            tokens = usage.total_tokens if usage else 0
+            logger.info(
+                "[vision] GPT extract+classify: %d chars text, cat=%s, %d tags, "
+                "%d tokens, %.0fms — %s",
+                len(data.get("extracted_text", "")),
+                data.get("category"),
+                len(data.get("tags", [])),
+                tokens,
+                ms,
+                object_key,
+            )
+            # Attach token usage so the ingestion pipeline can track cost
+            data["prompt_tokens"] = usage.prompt_tokens if usage else 0
+            data["completion_tokens"] = usage.completion_tokens if usage else 0
+            data["total_tokens"] = tokens
+            return data
+        except Exception as exc:
+            ms = (time.perf_counter() - t) * 1000
+            logger.warning(
+                "[vision] GPT extract+classify failed (%.0fms), using OCR result: %s",
+                ms,
+                exc,
+            )
+            return None
 
     def extract(self, object_key: str) -> ExtractionResult:
         """
@@ -256,9 +442,7 @@ class ExtractionService:
         t0 = time.perf_counter()
         tmp_path = self._storage.download_to_tempfile(object_key, suffix=suffix)
         download_ms = (time.perf_counter() - t0) * 1000
-        logger.info(
-            "[extract] Downloaded %s (%.0f ms)", object_key, download_ms
-        )
+        logger.info("[extract] Downloaded %s (%.0f ms)", object_key, download_ms)
 
         try:
             # Use plain-text fallback for unsupported formats
@@ -276,8 +460,51 @@ class ExtractionService:
             markdown = doc.export_to_markdown()
             logger.info(
                 "[extract] Converted %s (%.0f ms, %d chars markdown)",
-                object_key, convert_ms, len(markdown),
+                object_key,
+                convert_ms,
+                len(markdown),
             )
+
+            # ── GPT Vision fallback for images with poor OCR ─────────────
+            vision_classification = None
+            stripped_len = len(markdown.strip())
+            is_image = suffix.lower() in _IMAGE_EXTS
+            if is_image and stripped_len <= _VISION_MIN_CHARS:
+                logger.warning(
+                    "[extract] OCR produced only %d chars for image %s — "
+                    "triggering GPT Vision fallback",
+                    stripped_len,
+                    object_key,
+                )
+                vision_data = self._extract_with_vision(tmp_path, object_key)
+                if vision_data:
+                    extracted = vision_data.get("extracted_text", "")
+                    if len(extracted.strip()) > stripped_len:
+                        markdown = extracted
+                        # Carry classification data so ingestion skips the classify step
+                        vision_classification = {
+                            k: vision_data[k]
+                            for k in (
+                                "category",
+                                "subcategory",
+                                "document_title",
+                                "document_date",
+                                "summary",
+                                "tags",
+                                "language",
+                                "prompt_tokens",
+                                "completion_tokens",
+                                "total_tokens",
+                            )
+                            if k in vision_data
+                        }
+                        logger.info(
+                            "[extract] GPT Vision produced %d chars (was %d) "
+                            "+ classification for %s",
+                            len(markdown),
+                            stripped_len,
+                            object_key,
+                        )
 
             chunker = _get_chunker()
             tokenizer = chunker.tokenizer
@@ -342,7 +569,10 @@ class ExtractionService:
                 total_ms / 1000,
             )
             return ExtractionResult(
-                markdown=markdown, chunks=chunks, page_count=page_count
+                markdown=markdown,
+                chunks=chunks,
+                page_count=page_count,
+                vision_classification=vision_classification,
             )
         finally:
             try:

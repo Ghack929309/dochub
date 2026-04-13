@@ -1,6 +1,8 @@
 # DocOrganizer — Search System Deep Dive
 
-> A complete analysis of the backend search architecture: what it does, how it works, what's missing, and how to make it significantly better.
+> A complete analysis of the backend search architecture: what it does, how it works, and the improvements that have been implemented.
+>
+> **Last updated:** April 2026 — reflects psycopg3 async migration, query understanding, fuzzy search, search analytics, GPT Vision fallback, and enriched classification.
 
 ---
 
@@ -316,16 +318,35 @@ confidence = (sigmoid(rerank_score) × 0.65) + (retrieval_confidence × 0.35)
 
 ---
 
-### 3.9 Query Expansion Service (`services/query_expansion_service.py`)
+### 3.9 Query Understanding Service (`services/query_expansion_service.py`)
 
-**What it does:** Uses GPT-4o-mini to expand short/vague queries (≤3 words) into richer search terms.
+**What it does:** Translates, expands, and enriches search queries using GPT-4o-mini before they hit the search pipeline.
 
-**Example:**
-```
-"tax" → "tax return W-2 1099 tax filing IRS"
-```
+**✅ IMPLEMENTED** — Replaces the old unused `QueryExpansionService`. Now fully integrated into the search pipeline as Phase 0.
 
-**⚠️ CRITICAL FINDING: This service exists and is fully implemented, but it is NOT integrated into the search pipeline.** The `SearchService.search()` method never calls `QueryExpansionService`. This is a significant missed opportunity — see [Improvement #1](#improvement-1-integrate-query-expansion).
+**Key capabilities:**
+- **Multilingual translation** — "Trouve tous mes documents avec un neq" → English keyword terms
+- **Domain abbreviation expansion** — "NEQ" → "NEQ numéro entreprise Québec business number registration"
+- **Semantic gap bridging** — "find my rut number" → "RUT Rol Único Tributario Chilean tax ID identification number"
+- **Structured output** — Returns separate `keyword_terms` (for keyword/fuzzy search) and `english_query` (for embedding)
+- **Async** — Uses `AsyncOpenAI`, runs in parallel with the embedding call (near-zero added latency)
+
+### 3.10 GPT Vision Fallback (`services/extraction_service.py`)
+
+**What it does:** When Docling OCR produces ≤30 characters from an image, sends the raw image to GPT-4o-mini Vision for text extraction AND classification in a single API call.
+
+**✅ IMPLEMENTED** — Triggered only on the poor-OCR path.
+
+- Extracts all visible text (markdown format)
+- Classifies the document (category, tags, title, summary) from visual cues
+- Skips the separate classification step in the ingestion pipeline
+- Detects number patterns (RUT, NEQ, SSN, etc.) from the actual image
+
+### 3.11 Search Analytics
+
+**✅ IMPLEMENTED** — Fire-and-forget INSERT into `search_analytics` at the end of every search.
+
+Tracked fields: `user_id`, `query`, `result_count`, `latency_ms`, `top_result_id`, `top_result_score`, `category_filter`, `embedding_source`, `created_at`.
 
 ---
 
@@ -425,49 +446,27 @@ The search system is already well-engineered in several ways:
 
 ## 8. Identified Weaknesses & Gaps
 
-### 8.1 — Query Expansion Is Built But Not Connected
+### 8.1 — ~~Query Expansion Is Built But Not Connected~~ ✅ FIXED
 
-**Severity: High**
-
-`QueryExpansionService` in `services/query_expansion_service.py` is fully implemented and ready to use, but `SearchService.search()` never calls it. Short queries like "tax" or "car" would benefit enormously from expansion to "tax return W-2 1099 tax filing IRS".
-
-**Impact:** Users with vague or short queries get worse results than they should. The code is literally written and sitting unused.
+Replaced with **Query Understanding Service** — now fully integrated as Phase 0 of the search pipeline. Handles multilingual queries, domain abbreviations, and semantic gap bridging.
 
 ---
 
-### 8.2 — Tags Are Not Indexed in search_vector
+### 8.2 — ~~Tags Are Not Indexed in search_vector~~ ✅ FIXED
 
-**Severity: Medium**
-
-The `search_vector` trigger only includes `title`, `summary`, and `filename`:
-
-```sql
-search_vector :=
-    setweight(to_tsvector('english', coalesce(title, '')), 'A') ||
-    setweight(to_tsvector('english', coalesce(summary, '')), 'B') ||
-    setweight(to_tsvector('english', coalesce(filename, '')), 'C');
-```
-
-Tags (e.g., `["tax", "T4", "2024"]`) are stored in the `tags` column but never added to the search vector. A user searching for "T4" would miss documents where "T4" only appears in tags but not in the title/summary.
+Migration `004_search_tags_trgm_analytics.sql` updated the trigger to include tags as weight C (filename demoted to D). Existing rows backfilled.
 
 ---
 
-### 8.3 — No Typo Tolerance / Fuzzy Matching
+### 8.3 — ~~No Typo Tolerance / Fuzzy Matching~~ ✅ FIXED
 
-**Severity: Medium**
-
-PostgreSQL's `websearch_to_tsquery` requires exact word stems. A search for "receit" (misspelling of "receipt") returns zero keyword results. The vector search might partially compensate (embeddings are somewhat robust to typos), but it's unreliable for badly misspelled terms.
+`pg_trgm` extension enabled with GIN trigram indexes on `title` and `tags`. Fuzzy search fallback (`_fuzzy_search()`) triggers automatically when keyword search returns 0 results.
 
 ---
 
-### 8.4 — Synchronous DB Driver in an Async Framework
+### 8.4 — ~~Synchronous DB Driver in an Async Framework~~ ✅ FIXED
 
-**Severity: Medium**
-
-The search service uses `psycopg2` (synchronous) with `run_in_executor` to avoid blocking the event loop. This works but has overhead:
-- Each DB call occupies a thread from the 4-worker pool.
-- Under high concurrency, the thread pool becomes a bottleneck (4 threads → max 2 concurrent searches).
-- `asyncpg` or `psycopg3` (async mode) would eliminate this entirely.
+Migrated from `psycopg2` + `ThreadPoolExecutor` to `psycopg 3` `AsyncConnectionPool`. True async I/O, pgvector types registered per-connection, no thread pool for DB queries.
 
 ---
 
@@ -515,17 +514,9 @@ This is a basic substring match on title only — no semantic search, no full-te
 
 ---
 
-### 8.9 — No Search Analytics
+### 8.9 — ~~No Search Analytics~~ ✅ FIXED
 
-**Severity: Low**
-
-There's no tracking of:
-- What users search for (popular queries)
-- Which results get clicked (click-through rate)
-- Queries that return zero results (failed searches)
-- Search latency distribution
-
-This data is invaluable for improving search quality over time.
+`search_analytics` table created (migration 004). Fire-and-forget INSERT at end of every search via `asyncio.create_task()`. Tracks query, result_count, latency_ms, top_result, embedding_source.
 
 ---
 
@@ -537,16 +528,18 @@ The `category` filter accepts a single string. Users can't search across multipl
 
 ---
 
-### 8.11 — Minimal Test Coverage
+### 8.11 — Minimal Test Coverage (Partially Fixed)
 
 **Severity: Low**
 
-`test_search_service.py` has only 3 tests:
+`test_search_service.py` now has **5 tests** (was 3):
 - RRF merge retains keyword scores
 - Confidence scores are monotonic and normalized
 - Post-rerank confidence scores work correctly
+- **✅ NEW:** Fuzzy fallback triggers when keyword returns empty
+- **✅ NEW:** Analytics is called with correct data
 
-Missing: edge cases (empty queries, special characters, very long queries, no results, cache behavior, connection failure handling, concurrent search stress).
+Still missing: edge cases, connection failure handling, concurrent stress.
 
 ---
 
@@ -754,47 +747,48 @@ Update SQL: `AND (%(categories)s IS NULL OR d.category = ANY(%(categories)s))`.
 
 ---
 
-## 10. Implementation Roadmap
+## 10. Implementation Status
 
-### Phase 1 — Quick Wins (1–2 days)
+### ✅ Completed
+| # | Improvement | Status |
+|---|------------|--------|
+| 1 | Query understanding (multilingual + domain expansion) | ✅ Implemented — replaces old unused QueryExpansionService |
+| 2 | Tags in search_vector | ✅ Migration 004 |
+| 3 | Typo tolerance (pg_trgm + fuzzy fallback) | ✅ Migration 004 + `_fuzzy_search()` |
+| 6 | psycopg3 async migration | ✅ `AsyncConnectionPool` + `dict_row` + pgvector |
+| 9 | Search analytics | ✅ `search_analytics` table + fire-and-forget INSERT |
+| — | GPT Vision fallback for poor image OCR | ✅ Extract + classify in one call |
+| — | Enriched classification (number pattern detection) | ✅ Updated prompt detects RUT, NEQ, SSN, etc. |
+| — | Expanded test coverage | ✅ 5 tests (was 3) |
+
+### 📅 Remaining
 | # | Improvement | Effort |
 |---|------------|--------|
-| 1 | Integrate query expansion | ~1 hour |
-| 2 | Add tags to search_vector | ~30 min (migration + backfill) |
-| 5 | Add recency boosting | ~1 hour |
-| 7 | Add search pagination | ~1 hour |
-| 10 | Multi-category filter | ~30 min |
-
-### Phase 2 — Medium Effort (3–5 days)
-| # | Improvement | Effort |
-|---|------------|--------|
-| 3 | Typo tolerance (pg_trgm) | ~1 day |
 | 4 | Smart snippets with highlights | ~1 day |
+| 5 | Recency boosting | ~1 hour |
+| 7 | Search pagination | ~1 hour |
 | 8 | Unify document list search | ~1 day |
-| 9 | Search analytics | ~0.5 day |
-
-### Phase 3 — Infrastructure (1–2 weeks)
-| # | Improvement | Effort |
-|---|------------|--------|
-| 6 | Migrate to async DB driver | ~3–5 days (includes testing) |
-| — | Expand test coverage | ~2 days |
+| 10 | Multi-category filter | ~30 min |
 
 ---
 
 ## Appendix: File Reference
 
-| File | Lines | Role |
-|------|-------|------|
-| `routers/search.py` | 47 | HTTP endpoint |
-| `services/search_service.py` | 597 | Core search orchestrator |
-| `services/embedding_service.py` | 115 | OpenAI embedding generation |
-| `services/reranking_service.py` | 154 | Cross-encoder reranking |
-| `services/query_expansion_service.py` | 68 | Query expansion (unused) |
-| `services/document_service.py` | 104 | Document CRUD (has separate ILIKE search) |
-| `models.py` | 121 | Pydantic schemas |
-| `migrations/001_ingestion_pipeline.sql` | 77 | Core tables + indexes |
-| `migrations/002_search_function.sql` | 51 | Legacy SQL function |
-| `migrations/003_search_performance.sql` | 25 | Performance indexes |
-| `tasks/ingest.py` | 357 | Ingestion pipeline |
-| `tasks/reindex.py` | 215 | Re-embedding pipeline |
-| `tests/test_search_service.py` | 152 | Search tests (3 tests) |
+| File | Role |
+|------|------|
+| `routers/search.py` | HTTP endpoint + service wiring |
+| `services/search_service.py` | Core hybrid search orchestrator (psycopg3 async) |
+| `services/embedding_service.py` | OpenAI embedding generation (sync + async) |
+| `services/reranking_service.py` | Cross-encoder reranking (ms-marco-MiniLM-L6-v2) |
+| `services/query_expansion_service.py` | Multilingual query understanding + domain expansion |
+| `services/extraction_service.py` | Docling extraction + GPT Vision fallback |
+| `services/classification_service.py` | GPT-4o-mini classification (with number pattern detection) |
+| `services/document_service.py` | Document CRUD (has separate ILIKE search) |
+| `models.py` | Pydantic schemas |
+| `migrations/001_ingestion_pipeline.sql` | Core tables + indexes |
+| `migrations/002_search_function.sql` | Legacy SQL function |
+| `migrations/003_search_performance.sql` | Composite + partial indexes |
+| `migrations/004_search_tags_trgm_analytics.sql` | Tags in search_vector, pg_trgm, search_analytics |
+| `tasks/ingest.py` | Ingestion pipeline (with vision classification skip) |
+| `tasks/reindex.py` | Re-embedding pipeline |
+| `tests/test_search_service.py` | Search tests (5 tests) |
