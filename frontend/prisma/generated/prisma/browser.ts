@@ -63,6 +63,11 @@ export type Notification = Prisma.NotificationModel
  */
 export type UserUsage = Prisma.UserUsageModel
 /**
+ * Model SearchAnalytics
+ * 
+ */
+export type SearchAnalytics = Prisma.SearchAnalyticsModel
+/**
  * Model AuditLog
  * 
  */

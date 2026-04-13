@@ -393,6 +393,7 @@ export const ModelName = {
   WorkspaceMember: 'WorkspaceMember',
   Notification: 'Notification',
   UserUsage: 'UserUsage',
+  SearchAnalytics: 'SearchAnalytics',
   AuditLog: 'AuditLog'
 } as const
 
@@ -409,7 +410,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "document" | "documentChunk" | "ingestionJob" | "connectedSource" | "syncHistory" | "workspace" | "workspaceMember" | "notification" | "userUsage" | "auditLog"
+    modelProps: "document" | "documentChunk" | "ingestionJob" | "connectedSource" | "syncHistory" | "workspace" | "workspaceMember" | "notification" | "userUsage" | "searchAnalytics" | "auditLog"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1079,6 +1080,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    SearchAnalytics: {
+      payload: Prisma.$SearchAnalyticsPayload<ExtArgs>
+      fields: Prisma.SearchAnalyticsFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SearchAnalyticsFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SearchAnalyticsPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SearchAnalyticsFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SearchAnalyticsPayload>
+        }
+        findFirst: {
+          args: Prisma.SearchAnalyticsFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SearchAnalyticsPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SearchAnalyticsFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SearchAnalyticsPayload>
+        }
+        findMany: {
+          args: Prisma.SearchAnalyticsFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SearchAnalyticsPayload>[]
+        }
+        create: {
+          args: Prisma.SearchAnalyticsCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SearchAnalyticsPayload>
+        }
+        createMany: {
+          args: Prisma.SearchAnalyticsCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SearchAnalyticsCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SearchAnalyticsPayload>[]
+        }
+        delete: {
+          args: Prisma.SearchAnalyticsDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SearchAnalyticsPayload>
+        }
+        update: {
+          args: Prisma.SearchAnalyticsUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SearchAnalyticsPayload>
+        }
+        deleteMany: {
+          args: Prisma.SearchAnalyticsDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SearchAnalyticsUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SearchAnalyticsUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SearchAnalyticsPayload>[]
+        }
+        upsert: {
+          args: Prisma.SearchAnalyticsUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SearchAnalyticsPayload>
+        }
+        aggregate: {
+          args: Prisma.SearchAnalyticsAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSearchAnalytics>
+        }
+        groupBy: {
+          args: Prisma.SearchAnalyticsGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SearchAnalyticsGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SearchAnalyticsCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SearchAnalyticsCountAggregateOutputType> | number
+        }
+      }
+    }
     AuditLog: {
       payload: Prisma.$AuditLogPayload<ExtArgs>
       fields: Prisma.AuditLogFieldRefs
@@ -1338,6 +1413,22 @@ export const UserUsageScalarFieldEnum = {
 } as const
 
 export type UserUsageScalarFieldEnum = (typeof UserUsageScalarFieldEnum)[keyof typeof UserUsageScalarFieldEnum]
+
+
+export const SearchAnalyticsScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  query: 'query',
+  resultCount: 'resultCount',
+  latencyMs: 'latencyMs',
+  topResultId: 'topResultId',
+  topResultScore: 'topResultScore',
+  categoryFilter: 'categoryFilter',
+  embeddingSource: 'embeddingSource',
+  createdAt: 'createdAt'
+} as const
+
+export type SearchAnalyticsScalarFieldEnum = (typeof SearchAnalyticsScalarFieldEnum)[keyof typeof SearchAnalyticsScalarFieldEnum]
 
 
 export const AuditLogScalarFieldEnum = {
@@ -1735,6 +1826,7 @@ export type GlobalOmitConfig = {
   workspaceMember?: Prisma.WorkspaceMemberOmit
   notification?: Prisma.NotificationOmit
   userUsage?: Prisma.UserUsageOmit
+  searchAnalytics?: Prisma.SearchAnalyticsOmit
   auditLog?: Prisma.AuditLogOmit
 }
 
