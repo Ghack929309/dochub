@@ -24,6 +24,8 @@ Key optimisations:
   • Fire-and-forget search analytics — zero added latency
 """
 
+from __future__ import annotations
+
 import asyncio
 import logging
 import math
@@ -40,6 +42,7 @@ from pgvector.psycopg import register_vector_async
 from backend.config import get_settings
 from backend.models import SearchResultItem
 from backend.services.embedding_service import EmbeddingService
+from backend.services.query_expansion_service import QueryUnderstandingService
 from backend.services.reranking_service import RerankerService
 
 logger = logging.getLogger(__name__)
@@ -286,9 +289,11 @@ class SearchService:
         self,
         embedding_svc: EmbeddingService,
         reranker: RerankerService | None = None,
+        query_understanding: QueryUnderstandingService | None = None,
     ):
         self._embed = embedding_svc
         self._reranker = reranker
+        self._query_understand = query_understanding
 
     # ── public async entry point ─────────────────────────────────────────
 
@@ -311,21 +316,25 @@ class SearchService:
         settings = get_settings()
         loop = asyncio.get_running_loop()
 
-        # ── Phase 1: Start keyword search immediately (no embedding needed)
-        kw_task = asyncio.create_task(
-            self._keyword_search(query, user_id, limit, category),
-        )
-
-        # ── Phase 2: Get query embedding (cache → async OpenAI API)
-        # Normalize once so the cache key and the embedding input are identical.
+        # ── Phase 0: Query understanding + embedding in parallel ─────────
+        # Query understanding translates, expands abbreviations, and enriches
+        # the query for keyword search.  The embedding uses the English
+        # translation.  Both are async OpenAI calls that run concurrently.
         normalized_query = _EmbeddingCache._normalize(query)
         t_embed = time.perf_counter()
         cached_vector = _embedding_cache.get(normalized_query)
+
+        # Build the set of concurrent tasks for Phase 0
+        understand_task = None
+        if self._query_understand:
+            understand_task = asyncio.create_task(
+                self._query_understand.understand(query)
+            )
+
         if cached_vector is not None:
             query_vector = cached_vector
             embed_source = "cache"
         else:
-            # Native async call — no thread pool, HTTP/2, TLS reuse
             query_vector = await self._embed.embed_single_async(normalized_query)
             _embedding_cache.put(normalized_query, query_vector)
             embed_source = "api"
@@ -338,7 +347,24 @@ class SearchService:
             _embedding_cache.stats,
         )
 
-        # ── Phase 3: Start vector search (needs embedding)
+        # Resolve query understanding (already running in parallel)
+        if understand_task is not None:
+            understood = await understand_task
+            kw_query = understood.search_query
+            logger.info(
+                "query_understand result: lang=%s  kw_query=%r",
+                understood.detected_language,
+                kw_query,
+            )
+        else:
+            kw_query = query
+
+        # ── Phase 1: Start keyword search with enriched query ────────────
+        kw_task = asyncio.create_task(
+            self._keyword_search(kw_query, user_id, limit, category),
+        )
+
+        # ── Phase 2: Start vector search (needs embedding) ──────────────
         vec_task = asyncio.create_task(
             self._vector_search(
                 query_vector,
@@ -349,13 +375,13 @@ class SearchService:
             ),
         )
 
-        # ── Phase 4: Await both DB results
+        # ── Phase 3: Await both DB results
         keyword_rows, vector_rows = await asyncio.gather(kw_task, vec_task)
 
-        # ── Phase 4b: Fuzzy fallback if keyword search returned nothing
+        # ── Phase 3b: Fuzzy fallback if keyword search returned nothing
         if not keyword_rows:
             logger.info("keyword_search returned 0 rows — trying fuzzy fallback")
-            keyword_rows = await self._fuzzy_search(query, user_id, limit, category)
+            keyword_rows = await self._fuzzy_search(kw_query, user_id, limit, category)
             if keyword_rows:
                 logger.info("fuzzy_search fallback returned %d rows", len(keyword_rows))
 

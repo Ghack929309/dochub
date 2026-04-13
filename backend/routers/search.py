@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from backend.auth import get_current_user
 from backend.models import SearchRequest, SearchResponse
 from backend.services.embedding_service import EmbeddingService
+from backend.services.query_expansion_service import QueryUnderstandingService
 from backend.services.reranking_service import RerankerService
 from backend.services.search_service import SearchService
 
@@ -19,6 +20,7 @@ def _get_search_service() -> SearchService:
     return SearchService(
         embedding_svc=EmbeddingService(),
         reranker=RerankerService(),
+        query_understanding=QueryUnderstandingService(),
     )
 
 
