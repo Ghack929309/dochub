@@ -294,7 +294,7 @@ model SearchAnalytics {
   createdAt       DateTime @default(now()) @map("created_at")
 
   @@index([userId, createdAt(sort: Desc)])
-  @@index([resultCount], map: "idx_search_analytics_zero")
+  @@index([resultCount])
   @@map("search_analytics")
 }
 
