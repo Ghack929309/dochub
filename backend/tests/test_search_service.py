@@ -135,6 +135,10 @@ async def _fake_fuzzy_search(_self, query, user_id, limit, category):
     return []
 
 
+async def _fake_content_search(_self, query, user_id, limit, category):
+    return []
+
+
 async def _fake_record_analytics(_self, **kwargs):
     pass
 
@@ -153,6 +157,7 @@ async def test_search_uses_post_rerank_confidence_scores(monkeypatch):
     monkeypatch.setattr(SearchService, "_keyword_search", _fake_keyword_search)
     monkeypatch.setattr(SearchService, "_vector_search", _fake_vector_search)
     monkeypatch.setattr(SearchService, "_fuzzy_search", _fake_fuzzy_search)
+    monkeypatch.setattr(SearchService, "_content_search", _fake_content_search)
     monkeypatch.setattr(SearchService, "_record_analytics", _fake_record_analytics)
     monkeypatch.setattr(
         service,
@@ -204,6 +209,7 @@ async def test_fuzzy_fallback_triggers_when_keyword_returns_empty(monkeypatch):
     monkeypatch.setattr(SearchService, "_keyword_search", _empty_keyword)
     monkeypatch.setattr(SearchService, "_vector_search", _fake_vector_search)
     monkeypatch.setattr(SearchService, "_fuzzy_search", _tracking_fuzzy)
+    monkeypatch.setattr(SearchService, "_content_search", _fake_content_search)
     monkeypatch.setattr(SearchService, "_record_analytics", _fake_record_analytics)
 
     results = await service.search(query="receit", user_id="user-1")
@@ -230,6 +236,7 @@ async def test_analytics_is_called_with_correct_data(monkeypatch):
     monkeypatch.setattr(SearchService, "_keyword_search", _fake_keyword_search)
     monkeypatch.setattr(SearchService, "_vector_search", _fake_vector_search)
     monkeypatch.setattr(SearchService, "_fuzzy_search", _fake_fuzzy_search)
+    monkeypatch.setattr(SearchService, "_content_search", _fake_content_search)
     monkeypatch.setattr(SearchService, "_record_analytics", _capture_analytics)
 
     results = await service.search(

@@ -206,6 +206,27 @@ FUZZY_SEARCH_SQL = """
     LIMIT %(fuzzy_limit)s;
 """
 
+CONTENT_SEARCH_SQL = """
+    SELECT DISTINCT ON (d.id)
+        d.id AS document_id,
+        d.title,
+        d.filename,
+        d.category,
+        d.summary,
+        d.tags,
+        d.created_at,
+        c.content AS chunk_content,
+        1.0 AS content_score
+    FROM document_chunks c
+    JOIN documents d ON d.id = c.document_id
+    WHERE d.user_id  = %(user_id)s
+      AND d.status   = 'READY'
+      AND c.content ILIKE '%%' || %(query_text)s || '%%'
+      AND (%(category)s::text IS NULL OR d.category = %(category)s)
+    ORDER BY d.id, length(c.content) ASC
+    LIMIT %(content_limit)s;
+"""
+
 ANALYTICS_INSERT_SQL = """
     INSERT INTO search_analytics
         (user_id, query, result_count, latency_ms,
@@ -359,12 +380,11 @@ class SearchService:
         else:
             kw_query = query
 
-        # ── Phase 1: Start keyword search with enriched query ────────────
+        # ── Phase 1: Start keyword + content + vector search in parallel ─
         kw_task = asyncio.create_task(
             self._keyword_search(kw_query, user_id, limit, category),
         )
 
-        # ── Phase 2: Start vector search (needs embedding) ──────────────
         vec_task = asyncio.create_task(
             self._vector_search(
                 query_vector,
@@ -375,10 +395,31 @@ class SearchService:
             ),
         )
 
-        # ── Phase 3: Await both DB results
-        keyword_rows, vector_rows = await asyncio.gather(kw_task, vec_task)
+        # Content search uses the RAW original query (not the expanded
+        # keyword query) so literal identifiers/numbers are matched exactly.
+        content_task = None
+        if len(query.strip()) >= 3:
+            content_task = asyncio.create_task(
+                self._content_search(query.strip(), user_id, limit, category),
+            )
 
-        # ── Phase 3b: Fuzzy fallback if keyword search returned nothing
+        # ── Phase 2: Await all DB results
+        keyword_rows, vector_rows = await asyncio.gather(kw_task, vec_task)
+        content_rows: list[dict] = []
+        if content_task is not None:
+            content_rows = await content_task
+            if content_rows:
+                logger.info("content_search returned %d rows", len(content_rows))
+
+        # Merge content-search hits into keyword results (exact match = strong signal)
+        if content_rows:
+            existing_ids = {str(r["document_id"]) for r in keyword_rows}
+            for row in content_rows:
+                if str(row["document_id"]) not in existing_ids:
+                    keyword_rows.append(row)
+                    existing_ids.add(str(row["document_id"]))
+
+        # ── Phase 3: Fuzzy fallback if keyword + content returned nothing
         if not keyword_rows:
             logger.info("keyword_search returned 0 rows — trying fuzzy fallback")
             keyword_rows = await self._fuzzy_search(kw_query, user_id, limit, category)
@@ -571,6 +612,42 @@ class SearchService:
         # Map fuzzy_score → kw_score so RRF merge treats them uniformly
         for row in rows:
             row["kw_score"] = row.pop("fuzzy_score", 0.0)
+        return rows
+
+    # ── private: content substring search (ILIKE on chunks) ────────────
+
+    async def _content_search(
+        self,
+        query: str,
+        user_id: str,
+        limit: int,
+        category: str | None,
+    ) -> list[dict]:
+        """Exact substring search on document_chunks.content via ILIKE.
+
+        Catches identifiers, numbers, and literal strings that vector/keyword
+        search cannot match semantically.
+        """
+        t = time.perf_counter()
+        params = {
+            "query_text": query,
+            "user_id": user_id,
+            "category": category,
+            "content_limit": limit * 2,
+        }
+        pool = _get_pool()
+        try:
+            async with pool.connection() as conn:
+                cur = await conn.execute(CONTENT_SEARCH_SQL, params)
+                rows = await cur.fetchall()
+        except psycopg.Error as exc:
+            logger.warning("content_search failed (non-fatal): %s", exc)
+            return []
+        ms = (time.perf_counter() - t) * 1000
+        logger.info("content_search: %d rows %.1fms", len(rows), ms)
+        # Map content_score → kw_score so RRF merge treats them uniformly
+        for row in rows:
+            row["kw_score"] = row.pop("content_score", 1.0)
         return rows
 
     # ── private: analytics (fire-and-forget) ─────────────────────────────
