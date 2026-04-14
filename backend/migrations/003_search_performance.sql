@@ -19,6 +19,15 @@ CREATE INDEX IF NOT EXISTS idx_documents_ready
 
 -- 3. Composite index on chunks for the vector search JOIN filter
 --    Covers: WHERE embedding_model = ? AND embedding IS NOT NULL
-CREATE INDEX IF NOT EXISTS idx_chunks_model_doc
-    ON document_chunks (embedding_model, document_id)
-    WHERE embedding IS NOT NULL;
+--    NOTE: Only run this if the embedding_model column exists on document_chunks.
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'document_chunks' AND column_name = 'embedding_model'
+    ) THEN
+        EXECUTE 'CREATE INDEX IF NOT EXISTS idx_chunks_model_doc
+            ON document_chunks (embedding_model, document_id)
+            WHERE embedding IS NOT NULL';
+    END IF;
+END $$;

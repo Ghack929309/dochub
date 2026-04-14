@@ -368,7 +368,32 @@ class SearchService:
             _embedding_cache.stats,
         )
 
-        # Resolve query understanding (already running in parallel)
+        # ── Phase 1: Fire independent DB queries immediately ─────────────
+        # Vector search only needs the embedding (ready now) — don't wait
+        # for query understanding which can take 300-800ms.
+        vec_task = asyncio.create_task(
+            self._vector_search(
+                query_vector,
+                user_id,
+                limit,
+                category,
+                settings.openai_embedding_model,
+            ),
+        )
+
+        # Content search uses the RAW original query — no deps at all.
+        # Only run for identifier-like queries (mostly digits/punctuation)
+        # to avoid useless full-table ILIKE scans on natural language.
+        content_task = None
+        stripped = query.strip()
+        if len(stripped) >= 3:
+            alpha_ratio = sum(c.isalpha() for c in stripped) / max(len(stripped), 1)
+            if alpha_ratio < 0.6 or len(stripped) <= 20:
+                content_task = asyncio.create_task(
+                    self._content_search(stripped, user_id, limit, category),
+                )
+
+        # ── Phase 2: Resolve query understanding, then fire keyword search ─
         if understand_task is not None:
             understood = await understand_task
             kw_query = understood.search_query
@@ -380,34 +405,19 @@ class SearchService:
         else:
             kw_query = query
 
-        # ── Phase 1: Start keyword + content + vector search in parallel ─
         kw_task = asyncio.create_task(
             self._keyword_search(kw_query, user_id, limit, category),
         )
 
-        vec_task = asyncio.create_task(
-            self._vector_search(
-                query_vector,
-                user_id,
-                limit,
-                category,
-                settings.openai_embedding_model,
-            ),
-        )
-
-        # Content search uses the RAW original query (not the expanded
-        # keyword query) so literal identifiers/numbers are matched exactly.
-        content_task = None
-        if len(query.strip()) >= 3:
-            content_task = asyncio.create_task(
-                self._content_search(query.strip(), user_id, limit, category),
-            )
-
-        # ── Phase 2: Await all DB results
+        # ── Phase 3: Await remaining DB results ──────────────────────────
         keyword_rows, vector_rows = await asyncio.gather(kw_task, vec_task)
         content_rows: list[dict] = []
         if content_task is not None:
-            content_rows = await content_task
+            try:
+                content_rows = await asyncio.wait_for(content_task, timeout=2.0)
+            except asyncio.TimeoutError:
+                logger.warning("content_search timed out (2s) — skipping")
+                content_task.cancel()
             if content_rows:
                 logger.info("content_search returned %d rows", len(content_rows))
 
@@ -419,7 +429,7 @@ class SearchService:
                     keyword_rows.append(row)
                     existing_ids.add(str(row["document_id"]))
 
-        # ── Phase 3: Fuzzy fallback if keyword + content returned nothing
+        # ── Phase 4: Fuzzy fallback if keyword + content returned nothing ─
         if not keyword_rows:
             logger.info("keyword_search returned 0 rows — trying fuzzy fallback")
             keyword_rows = await self._fuzzy_search(kw_query, user_id, limit, category)

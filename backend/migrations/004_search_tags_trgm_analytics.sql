@@ -34,9 +34,15 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE INDEX IF NOT EXISTS idx_documents_title_trgm
     ON documents USING gin (title gin_trgm_ops);
 
--- GIN trigram index on array-serialised tags for fuzzy tag matching
+-- Immutable wrapper for array_to_string (required for index expressions)
+CREATE OR REPLACE FUNCTION immutable_array_to_string(arr text[], sep text)
+RETURNS text AS $$
+    SELECT array_to_string(arr, sep);
+$$ LANGUAGE sql IMMUTABLE;
+
+-- GIN trigram index on tags for fuzzy tag matching
 CREATE INDEX IF NOT EXISTS idx_documents_tags_trgm
-    ON documents USING gin (array_to_string(tags, ' ') gin_trgm_ops);
+    ON documents USING gin (immutable_array_to_string(tags, ' ') gin_trgm_ops);
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- 3. Search analytics table
