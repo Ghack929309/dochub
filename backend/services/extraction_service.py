@@ -43,7 +43,7 @@ from backend.services.storage_service import StorageService
 logger = logging.getLogger(__name__)
 
 # ── GPT Vision fallback constants ────────────────────────────────────────
-_VISION_MIN_CHARS = 80  # trigger vision fallback if OCR produces ≤ this many chars
+_VISION_MIN_CHARS = 500  # trigger vision fallback if OCR produces ≤ this many chars
 _IMAGE_EXTS: dict[str, str] = {
     ".png": "image/png",
     ".jpg": "image/jpeg",
