@@ -556,10 +556,10 @@ class SearchService:
         pool = _get_pool()
         try:
             async with pool.connection() as conn:
-                # Set a permissive similarity threshold for this transaction
+                # SET LOCAL does not support parameterised placeholders,
+                # so we inline the constant (it is a hardcoded float, not user input).
                 await conn.execute(
-                    "SET LOCAL pg_trgm.similarity_threshold = %(threshold)s",
-                    {"threshold": FUZZY_SIMILARITY_THRESHOLD},
+                    f"SET LOCAL pg_trgm.similarity_threshold = {FUZZY_SIMILARITY_THRESHOLD}",
                 )
                 cur = await conn.execute(FUZZY_SEARCH_SQL, params)
                 rows = await cur.fetchall()
