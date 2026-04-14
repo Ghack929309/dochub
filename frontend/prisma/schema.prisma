@@ -281,6 +281,23 @@ model UserUsage {
   @@map("user_usage")
 }
 
+model SearchAnalytics {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  query           String
+  resultCount     Int      @map("result_count")
+  latencyMs       Int      @map("latency_ms")
+  topResultId     String?  @map("top_result_id") @db.Uuid
+  topResultScore  Float?   @map("top_result_score")
+  categoryFilter  String?  @map("category_filter")
+  embeddingSource String?  @map("embedding_source")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([resultCount])
+  @@map("search_analytics")
+}
+
 model AuditLog {
   id           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId       String      @map("user_id") @db.Uuid

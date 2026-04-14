@@ -60,6 +60,7 @@ export const ModelName = {
   WorkspaceMember: 'WorkspaceMember',
   Notification: 'Notification',
   UserUsage: 'UserUsage',
+  SearchAnalytics: 'SearchAnalytics',
   AuditLog: 'AuditLog'
 } as const
 
@@ -225,6 +226,22 @@ export const UserUsageScalarFieldEnum = {
 } as const
 
 export type UserUsageScalarFieldEnum = (typeof UserUsageScalarFieldEnum)[keyof typeof UserUsageScalarFieldEnum]
+
+
+export const SearchAnalyticsScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  query: 'query',
+  resultCount: 'resultCount',
+  latencyMs: 'latencyMs',
+  topResultId: 'topResultId',
+  topResultScore: 'topResultScore',
+  categoryFilter: 'categoryFilter',
+  embeddingSource: 'embeddingSource',
+  createdAt: 'createdAt'
+} as const
+
+export type SearchAnalyticsScalarFieldEnum = (typeof SearchAnalyticsScalarFieldEnum)[keyof typeof SearchAnalyticsScalarFieldEnum]
 
 
 export const AuditLogScalarFieldEnum = {

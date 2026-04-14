@@ -10,11 +10,16 @@ Python FastAPI backend that powers the DocOrganizer platform. Handles document u
 | Auth | Supabase Auth | JWT token validation |
 | Database | PostgreSQL (Supabase) | Document metadata, chunks, jobs |
 | Vector Search | pgvector + HNSW | Semantic similarity search |
+| Fuzzy Search | pg_trgm | Typo-tolerant fallback search |
 | Object Storage | Tigris (S3-compatible) | Document file storage |
 | Job Queue | ARQ + Redis | Async background processing |
 | Document Parsing | Docling + HybridChunker | Layout-aware text extraction |
 | AI Classification | OpenAI GPT-4o-mini | Category, title, summary, tags |
-| AI Embeddings | OpenAI text-embedding-3-small | 1536-dim vector embeddings |
+| AI Query Understanding | OpenAI GPT-4o-mini | Multilingual query translation + expansion |
+| AI Vision Fallback | OpenAI GPT-4o-mini (vision) | Image text extraction when OCR fails |
+| AI Embeddings | OpenAI text-embedding-3-large | 1536-dim vector embeddings |
+| Cross-encoder Reranker | ms-marco-MiniLM-L6-v2 | Result re-scoring for precision |
+| Async DB Driver | psycopg 3 + psycopg_pool | True async PostgreSQL I/O |
 | Package Manager | uv | Fast Python dependency management |
 
 ## Directory Structure
@@ -42,22 +47,28 @@ backend/
 │   ├── upload_service.py     # Presign URLs, duplicate check, confirm upload
 │   ├── document_service.py   # Document CRUD in Supabase
 │   ├── job_service.py        # Job lifecycle management
-│   ├── extraction_service.py # Docling PDF/doc extraction + chunking
-│   ├── classification_service.py  # GPT-4o-mini document classification
-│   ├── embedding_service.py  # OpenAI text-embedding-3-small
-│   └── search_service.py     # pgvector semantic search
+│   ├── extraction_service.py # Docling PDF/doc extraction + chunking + GPT Vision fallback
+│   ├── classification_service.py  # GPT-4o-mini document classification (with number pattern detection)
+│   ├── embedding_service.py  # OpenAI text-embedding-3-large
+│   ├── query_expansion_service.py # Multilingual query understanding + domain expansion
+│   ├── reranking_service.py  # Cross-encoder result reranking
+│   └── search_service.py     # Hybrid search (vector + keyword + fuzzy + analytics)
 │
 ├── tasks/                    # Background jobs
-│   └── ingest.py             # Full ingestion pipeline (fetch -> extract -> classify -> embed -> persist)
+│   ├── ingest.py             # Full ingestion pipeline (fetch -> extract -> classify -> embed -> persist)
+│   └── reindex.py            # Re-embed all documents (after model change)
 │
-├── migrations/               # SQL schema files
-│   ├── 001_ingestion_pipeline.sql  # Core tables, indexes, triggers
-│   └── 002_search_function.sql     # match_document_chunks() PL/SQL function
+├── migrations/               # SQL schema files (run in Supabase SQL editor)
+│   ├── 001_ingestion_pipeline.sql  # Core tables, indexes, tsvector trigger
+│   ├── 002_search_function.sql     # match_document_chunks() PL/SQL function
+│   ├── 003_search_performance.sql  # Composite + partial indexes for search
+│   └── 004_search_tags_trgm_analytics.sql  # Tags in search_vector, pg_trgm, search_analytics
 │
 ├── tests/                    # Pytest test suite
 │   ├── test_health.py
 │   ├── test_auth.py
-│   └── test_upload.py
+│   ├── test_upload.py
+│   └── test_search_service.py  # Search pipeline tests (RRF, confidence, fuzzy, analytics)
 │
 ├── pyproject.toml            # Project metadata & dependencies
 ├── conftest.py               # Pytest configuration
@@ -120,6 +131,12 @@ psql $DATABASE_URL -f migrations/001_ingestion_pipeline.sql
 
 # 2. Vector search function
 psql $DATABASE_URL -f migrations/002_search_function.sql
+
+# 3. Search performance indexes
+psql $DATABASE_URL -f migrations/003_search_performance.sql
+
+# 4. Tags in search_vector, pg_trgm fuzzy search, search analytics
+psql $DATABASE_URL -f migrations/004_search_tags_trgm_analytics.sql
 ```
 
 ### Run the Server
@@ -232,31 +249,40 @@ Authorization: Bearer <supabase_access_token>
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `POST` | `/search` | Semantic search across user's documents |
+| `POST` | `/search` | Hybrid search (semantic + keyword + fuzzy) across user's documents |
 
 **Request:**
 ```json
 {
   "query": "tax return from last year",
   "limit": 10,
-  "category": "Tax"
+  "category": "Financial"
 }
 ```
+
+Queries can be in **any language** — the Query Understanding Service translates and expands them automatically (e.g., "Trouve mes documents fiscaux" → English keyword terms).
 
 **Response:**
 ```json
 {
+  "query": "tax return from last year",
+  "total": 3,
   "results": [
     {
       "document_id": "uuid",
       "title": "2025 Federal Tax Return",
-      "category": "Tax",
+      "filename": "tax_return_2025.pdf",
+      "category": "Financial",
+      "summary": "Federal tax return for 2025...",
+      "tags": ["tax", "T4", "2025"],
       "snippet": "...matching text excerpt...",
-      "similarity": 0.87
+      "score": 0.87
     }
   ]
 }
 ```
+
+**Search pipeline:** Query Understanding → Keyword Search (+ fuzzy fallback) + Vector Search → RRF Merge → Cross-encoder Rerank → Confidence Scoring → Analytics
 
 #### Usage
 
@@ -271,8 +297,8 @@ The document processing pipeline runs asynchronously via ARQ workers:
 ### Stages
 
 1. **FETCH** -- Retrieve document record from database, verify existence
-2. **EXTRACT** -- Download file from Tigris, parse with Docling (layout-aware), chunk with HybridChunker (256 tokens/chunk)
-3. **CLASSIFY** -- Send first 500 words + filename to GPT-4o-mini for categorization:
+2. **EXTRACT** -- Download file from Tigris, parse with Docling (layout-aware), chunk with HybridChunker (512 tokens/chunk). For images: if OCR produces ≤30 chars, falls back to **GPT-4o-mini Vision** which extracts text AND classifies in one call.
+3. **CLASSIFY** -- Send first 500 words + filename to GPT-4o-mini for categorization (skipped if Vision fallback already classified):
    - Category (Financial, Legal, Medical, Technical, Educational, Personal, Business, Government, Other)
    - Document title, summary, tags, date, language
 4. **EMBED** -- Generate 1536-dim vectors for each chunk using text-embedding-3-small (batches of 100)
@@ -294,9 +320,9 @@ job_timeout = 600     # 10 minutes per document
 | `application/pdf` | .pdf | Docling (layout-aware) |
 | `application/vnd.openxmlformats-officedocument.wordprocessingml.document` | .docx | Docling |
 | `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` | .xlsx | Docling |
-| `image/png` | .png | Docling |
-| `image/jpeg` | .jpg/.jpeg | Docling |
-| `image/heic` | .heic | Docling |
+| `image/png` | .png | Docling OCR → GPT Vision fallback if ≤30 chars |
+| `image/jpeg` | .jpg/.jpeg | Docling OCR → GPT Vision fallback if ≤30 chars |
+| `image/heic` | .heic | Docling OCR (macOS Vision) |
 | `text/plain` | .txt | Plain-text fallback (1000-char chunks) |
 | `text/csv` | .csv | Plain-text fallback |
 
@@ -310,7 +336,7 @@ Token usage is tracked per document and aggregated per user:
 |-------|------|
 | GPT-4o-mini (input) | $0.15 / 1M tokens |
 | GPT-4o-mini (output) | $0.60 / 1M tokens |
-| text-embedding-3-small | $0.02 / 1M tokens |
+| text-embedding-3-large | $0.13 / 1M tokens |
 
 ## Database Schema
 
@@ -325,6 +351,10 @@ Indexes:
 - `idx_documents_user_hash` — (user_id, sha256_hash) for deduplication
 - `idx_documents_user_id` — user document listing
 - `idx_documents_search_vector` — GIN index for full-text search
+- `idx_documents_user_status_category` — composite index for search WHERE clause
+- `idx_documents_ready` — partial index (status='READY') for search
+- `idx_documents_title_trgm` — GIN trigram index for fuzzy title matching
+- `idx_documents_tags_trgm` — GIN trigram index for fuzzy tag matching
 
 #### `document_chunks`
 Text chunks with vector embeddings for semantic search.
@@ -351,11 +381,18 @@ Key columns: `user_id`, `storage_used`, `document_count`, `total_tokens_used`, `
 
 ### Functions
 
-- **`match_document_chunks(query_embedding, match_threshold, match_count, p_user_id)`** -- PL/SQL function for efficient vector similarity search scoped to a specific user
+- **`match_document_chunks(query_embedding, match_threshold, match_count, p_user_id)`** -- PL/SQL function for vector similarity search (legacy — superseded by inline SQL in search_service)
+
+### Tables (Search Infrastructure)
+
+#### `search_analytics`
+Fire-and-forget search telemetry for data-driven improvements.
+
+Key columns: `id`, `user_id`, `query`, `result_count`, `latency_ms`, `top_result_id`, `top_result_score`, `category_filter`, `embedding_source`, `created_at`
 
 ### Triggers
 
-- **`trg_documents_search_vector`** -- Auto-updates `search_vector` tsvector column on document insert/update (combines title, category, summary, tags)
+- **`trg_documents_search_vector`** -- Auto-updates `search_vector` tsvector column on document insert/update (weighted: title=A, summary=B, tags=C, filename=D)
 
 ## Error Handling
 

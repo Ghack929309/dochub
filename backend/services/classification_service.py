@@ -28,8 +28,20 @@ SYSTEM_PROMPT = """You are a document classifier. Given a document's text conten
 - "document_title": a concise, descriptive title based on the document content (e.g. "2024 T4 Tax Slip - Employer Inc" or "Visa Statement - March 2024"). Do NOT use the filename — infer a meaningful title from the content.
 - "document_date": the primary date of the document in ISO 8601 format (YYYY-MM-DD), such as the issue date, statement date, or invoice date. null if no date can be determined.
 - "summary": a 1-2 sentence summary of the document
-- "tags": a list of 3-7 relevant tags
+- "tags": a list of 3-7 relevant tags (see tagging rules below)
 - "language": ISO 639-1 language code (e.g. "en", "fr", "es")
+
+Tagging rules — in addition to topic-based tags, you MUST also:
+- Detect any identifiable number patterns in the document and add their TYPE as a tag.
+  Examples of number types to detect:
+  * Tax IDs: "RUT", "RUC", "RFC", "SIN", "SSN", "NAS", "TIN", "ITIN", "EIN", "NEQ", "BN"
+  * Government IDs: "passport", "drivers-license", "national-ID", "DNI", "cedula"
+  * Financial: "account-number", "routing-number", "IBAN", "SWIFT", "credit-card"
+  * Employment: "T4", "W-2", "1099", "pay-stub", "employee-ID"
+  * Health: "health-card", "RAMQ", "insurance-ID", "prescription-number"
+- If a number pattern is present, add BOTH the abbreviation (e.g. "RUT") and its
+  common full name (e.g. "Chilean tax ID") as separate tags.
+- Include the document type as a tag (e.g. "tax-slip", "bank-statement", "invoice").
 
 Respond with ONLY the JSON object, no other text."""
 

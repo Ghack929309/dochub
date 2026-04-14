@@ -18,6 +18,8 @@ function getPool(): pg.Pool {
       max: 10,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10_000,
     });
     global.__pgPool.on("error", (err) => {
       console.error("[db] pg pool error", err);
