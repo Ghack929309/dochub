@@ -252,6 +252,7 @@ export default function Search() {
 
   const doSearchFallback = useCallback(
     async (trimmed: string) => {
+      if (!accessToken) throw new Error("Not signed in");
       const res = await searchDocuments(accessToken, trimmed);
       setResults(res.results);
       setCachedResults(trimmed, res.results);
@@ -283,13 +284,7 @@ export default function Search() {
       setError(null);
       setStreamPhase("idle");
 
-      // Auto-abort stream if no data arrives within 8 seconds.
-      // Proxies (Vite dev proxy, ngrok) can buffer chunked responses
-      // indefinitely, preventing the ReadableStream reader from resolving.
-      const streamTimeoutId = setTimeout(() => controller.abort(), 8_000);
-
       try {
-        // Try streaming first
         let gotFinal = false;
         for await (const phase of searchDocumentsStream(
           accessToken,
@@ -298,7 +293,6 @@ export default function Search() {
           undefined,
           controller.signal,
         )) {
-          clearTimeout(streamTimeoutId);
           if (controller.signal.aborted) break;
 
           if (phase.phase === "content" && phase.results?.length) {
@@ -317,15 +311,13 @@ export default function Search() {
             throw new Error(phase.detail || "Stream error");
           }
         }
-        clearTimeout(streamTimeoutId);
         if (!gotFinal && !controller.signal.aborted) {
           await doSearchFallback(trimmed);
         }
       } catch (err) {
-        clearTimeout(streamTimeoutId);
         // If a newer search replaced us, bail out silently
         if (abortRef.current !== controller) return;
-        // Stream failed or timed-out — fallback to regular POST /search
+        // Stream failed — fallback to regular POST /search
         try {
           await doSearchFallback(trimmed);
         } catch (fallbackErr) {
@@ -338,7 +330,6 @@ export default function Search() {
           setStreamPhase("idle");
         }
       } finally {
-        clearTimeout(streamTimeoutId);
         setLoading(false);
       }
     },
@@ -358,10 +349,11 @@ export default function Search() {
       setSearchParams({}, { replace: true });
       return;
     }
-    timerRef.current = setTimeout(() => doSearch(value), 300);
+    timerRef.current = setTimeout(() => doSearch(value), 500);
   };
 
   const handleSuggestionClick = (suggestion: string) => {
+    if (timerRef.current) clearTimeout(timerRef.current);
     setQuery(suggestion);
     doSearch(suggestion);
   };
