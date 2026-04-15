@@ -141,6 +141,29 @@ def _extract_identifiers(query: str) -> list[str]:
     return results
 
 
+def _resolve_content_query(query: str) -> str | None:
+    """Return a content-search query string for *query*, or ``None``.
+
+    Resolution order:
+    1. Regex identifier extraction (``_extract_identifiers``) — returns the
+       first match for patterns like invoice numbers, emails, or document IDs.
+    2. Backward-compat fallback — if the query is ≤20 characters and contains
+       no spaces (i.e. a bare token such as "INV-99" or "receipt"), the raw
+       stripped query is returned as-is.
+    3. ``None`` — for natural-language queries with spaces or queries shorter
+       than 2 characters that would never produce useful ILIKE results.
+    """
+    stripped = query.strip()
+    if len(stripped) < 2:
+        return None
+    identifiers = _extract_identifiers(stripped)
+    if identifiers:
+        return identifiers[0]
+    if len(stripped) <= 20 and " " not in stripped:
+        return stripped
+    return None
+
+
 # ── Query Embedding Cache ────────────────────────────────────────────────
 
 
@@ -471,23 +494,14 @@ class SearchService:
         # Queries WITH spaces (e.g. "Receipts over $500") are natural language —
         # ILIKE with the full phrase would never match anything useful.
         content_task = None
-        stripped = query.strip()
-        if len(stripped) >= 2:
-            identifiers = _extract_identifiers(stripped)
-            if identifiers:
-                content_query = identifiers[0]
-                logger.info(
-                    "identifier extracted: %r from query %r", content_query, stripped
-                )
-            elif len(stripped) <= 20 and " " not in stripped:
-                content_query = stripped
-            else:
-                content_query = None
-
-            if content_query:
-                content_task = asyncio.create_task(
-                    self._content_search(content_query, user_id, limit, category),
-                )
+        content_query = _resolve_content_query(query)
+        if content_query:
+            logger.info(
+                "content query resolved: %r from query %r", content_query, query.strip()
+            )
+            content_task = asyncio.create_task(
+                self._content_search(content_query, user_id, limit, category),
+            )
 
         # ── Phase 2: Resolve query understanding, then fire keyword search ─
         if understand_task is not None:
@@ -630,170 +644,174 @@ class SearchService:
         normalized_query = _EmbeddingCache._normalize(query)
         cached_vector = _embedding_cache.get(normalized_query)
 
-        understand_task = None
-        if self._query_understand:
-            understand_task = asyncio.create_task(
-                self._query_understand.understand(query)
+        vec_task: asyncio.Task | None = None
+        content_task: asyncio.Task | None = None
+        kw_task: asyncio.Task | None = None
+        understand_task: asyncio.Task | None = None
+        try:
+            if self._query_understand:
+                understand_task = asyncio.create_task(
+                    self._query_understand.understand(query)
+                )
+
+            if cached_vector is not None:
+                query_vector = cached_vector
+                embed_source = "cache"
+            else:
+                query_vector = await self._embed.embed_single_async(normalized_query)
+                _embedding_cache.put(normalized_query, query_vector)
+                embed_source = "api"
+
+            # ── Fire all DB searches ─────────────────────────────────────────
+            vec_task = asyncio.create_task(
+                self._vector_search(
+                    query_vector,
+                    user_id,
+                    limit,
+                    category,
+                    settings.openai_embedding_model,
+                ),
             )
 
-        if cached_vector is not None:
-            query_vector = cached_vector
-            embed_source = "cache"
-        else:
-            query_vector = await self._embed.embed_single_async(normalized_query)
-            _embedding_cache.put(normalized_query, query_vector)
-            embed_source = "api"
-
-        # ── Fire all DB searches ─────────────────────────────────────────
-        vec_task = asyncio.create_task(
-            self._vector_search(
-                query_vector,
-                user_id,
-                limit,
-                category,
-                settings.openai_embedding_model,
-            ),
-        )
-
-        # Content search with identifier extraction
-        content_task = None
-        stripped = query.strip()
-        content_query = None
-        if len(stripped) >= 2:
-            identifiers = _extract_identifiers(stripped)
-            if identifiers:
-                content_query = identifiers[0]
-            elif len(stripped) <= 20 and " " not in stripped:
-                content_query = stripped
-
+            # Content search with identifier extraction
+            content_query = _resolve_content_query(query)
             if content_query:
                 content_task = asyncio.create_task(
                     self._content_search(content_query, user_id, limit, category),
                 )
 
-        # ── Phase 1: Yield content results fast (if any) ────────────────
-        if content_task is not None:
-            try:
-                content_rows = await asyncio.wait_for(content_task, timeout=2.0)
-            except asyncio.TimeoutError:
-                logger.warning("stream: content_search timed out (2s)")
-                content_task.cancel()
+            # ── Phase 1: Yield content results fast (if any) ────────────────
+            if content_task is not None:
+                try:
+                    content_rows = await asyncio.wait_for(content_task, timeout=2.0)
+                except asyncio.TimeoutError:
+                    logger.warning("stream: content_search timed out (2s)")
+                    content_task.cancel()
+                    content_rows = []
+
+                if content_rows:
+                    # Build lightweight result payloads for early display
+                    early_rows = [self._build_result_row(r) for r in content_rows[:limit]]
+                    # Apply basic confidence (no reranking yet)
+                    early_rows = self._apply_confidence_scores(early_rows)
+                    early_results = [
+                        {
+                            "document_id": r["document_id"],
+                            "title": r["title"],
+                            "filename": r["filename"],
+                            "category": r["category"],
+                            "summary": r["summary"],
+                            "tags": r["tags"],
+                            "created_at": r["created_at"],
+                            "snippet": r["snippet"],
+                            "score": r["score"],
+                        }
+                        for r in early_rows
+                    ]
+                    yield {
+                        "phase": "content",
+                        "results": early_results,
+                        "total": len(early_results),
+                    }
+                    logger.info(
+                        "stream: yielded %d content results at %.0fms",
+                        len(early_results),
+                        (time.perf_counter() - t_start) * 1000,
+                    )
+            else:
                 content_rows = []
 
+            # ── Resolve understanding + keyword search ───────────────────────
+            if understand_task is not None:
+                understood = await understand_task
+                kw_query = understood.search_query
+            else:
+                kw_query = query
+
+            kw_task = asyncio.create_task(
+                self._keyword_search(kw_query, user_id, limit, category),
+            )
+
+            keyword_rows, vector_rows = await asyncio.gather(kw_task, vec_task)
+
+            # Merge content-search hits into keyword results
             if content_rows:
-                # Build lightweight result payloads for early display
-                early_rows = [self._build_result_row(r) for r in content_rows[:limit]]
-                # Apply basic confidence (no reranking yet)
-                early_rows = self._apply_confidence_scores(early_rows)
-                early_results = [
-                    {
-                        "document_id": r["document_id"],
-                        "title": r["title"],
-                        "filename": r["filename"],
-                        "category": r["category"],
-                        "summary": r["summary"],
-                        "tags": r["tags"],
-                        "created_at": r["created_at"],
-                        "snippet": r["snippet"],
-                        "score": r["score"],
-                    }
-                    for r in early_rows
-                ]
-                yield {
-                    "phase": "content",
-                    "results": early_results,
-                    "total": len(early_results),
-                }
-                logger.info(
-                    "stream: yielded %d content results at %.0fms",
-                    len(early_results),
-                    (time.perf_counter() - t_start) * 1000,
+                existing_ids = {str(r["document_id"]) for r in keyword_rows}
+                for row in content_rows:
+                    if str(row["document_id"]) not in existing_ids:
+                        keyword_rows.append(row)
+                        existing_ids.add(str(row["document_id"]))
+
+            # Fuzzy fallback
+            if not keyword_rows:
+                keyword_rows = await self._fuzzy_search(kw_query, user_id, limit, category)
+
+            # ── Phase 2: Full merge + rerank → yield final results ───────────
+            merged = self._rrf_merge(vector_rows, keyword_rows, limit)
+            result_rows = [self._build_result_row(row) for row in merged]
+
+            if self._reranker and result_rows:
+                result_rows = await loop.run_in_executor(
+                    _executor,
+                    self._do_rerank,
+                    query,
+                    result_rows,
                 )
-        else:
-            content_rows = []
 
-        # ── Resolve understanding + keyword search ───────────────────────
-        if understand_task is not None:
-            understood = await understand_task
-            kw_query = understood.search_query
-        else:
-            kw_query = query
+            result_rows = self._apply_confidence_scores(result_rows)
 
-        kw_task = asyncio.create_task(
-            self._keyword_search(kw_query, user_id, limit, category),
-        )
+            final_results = [
+                {
+                    "document_id": r["document_id"],
+                    "title": r["title"],
+                    "filename": r["filename"],
+                    "category": r["category"],
+                    "summary": r["summary"],
+                    "tags": r["tags"],
+                    "created_at": r["created_at"],
+                    "snippet": r["snippet"],
+                    "score": r["score"],
+                }
+                for r in result_rows
+            ]
 
-        keyword_rows, vector_rows = await asyncio.gather(kw_task, vec_task)
-
-        # Merge content-search hits into keyword results
-        if content_rows:
-            existing_ids = {str(r["document_id"]) for r in keyword_rows}
-            for row in content_rows:
-                if str(row["document_id"]) not in existing_ids:
-                    keyword_rows.append(row)
-                    existing_ids.add(str(row["document_id"]))
-
-        # Fuzzy fallback
-        if not keyword_rows:
-            keyword_rows = await self._fuzzy_search(kw_query, user_id, limit, category)
-
-        # ── Phase 2: Full merge + rerank → yield final results ───────────
-        merged = self._rrf_merge(vector_rows, keyword_rows, limit)
-        result_rows = [self._build_result_row(row) for row in merged]
-
-        if self._reranker and result_rows:
-            result_rows = await loop.run_in_executor(
-                _executor,
-                self._do_rerank,
-                query,
-                result_rows,
-            )
-
-        result_rows = self._apply_confidence_scores(result_rows)
-
-        final_results = [
-            {
-                "document_id": r["document_id"],
-                "title": r["title"],
-                "filename": r["filename"],
-                "category": r["category"],
-                "summary": r["summary"],
-                "tags": r["tags"],
-                "created_at": r["created_at"],
-                "snippet": r["snippet"],
-                "score": r["score"],
+            total_ms = (time.perf_counter() - t_start) * 1000
+            yield {
+                "phase": "final",
+                "results": final_results,
+                "total": len(final_results),
             }
-            for r in result_rows
-        ]
-
-        total_ms = (time.perf_counter() - t_start) * 1000
-        yield {
-            "phase": "final",
-            "results": final_results,
-            "total": len(final_results),
-        }
-        logger.info(
-            "stream: yielded %d final results at %.0fms",
-            len(final_results),
-            total_ms,
-        )
-
-        yield {"phase": "done"}
-
-        # Fire-and-forget analytics
-        asyncio.create_task(
-            self._record_analytics(
-                user_id=user_id,
-                query=query,
-                result_count=len(final_results),
-                latency_ms=int(total_ms),
-                top_result=SearchResultItem(**final_results[0])
-                if final_results
-                else None,
-                category_filter=category,
-                embedding_source=embed_source,
+            logger.info(
+                "stream: yielded %d final results at %.0fms",
+                len(final_results),
+                total_ms,
             )
-        )
+
+            yield {"phase": "done"}
+
+            # Fire-and-forget analytics
+            asyncio.create_task(
+                self._record_analytics(
+                    user_id=user_id,
+                    query=query,
+                    result_count=len(final_results),
+                    latency_ms=int(total_ms),
+                    top_result=SearchResultItem(**final_results[0])
+                    if final_results
+                    else None,
+                    category_filter=category,
+                    embedding_source=embed_source,
+                )
+            )
+        except asyncio.CancelledError:
+            logger.debug(
+                "search_stream cancelled query=%r user=%s", query, user_id
+            )
+            raise
+        finally:
+            for task in (understand_task, vec_task, content_task, kw_task):
+                if task is not None and not task.done():
+                    task.cancel()
 
     # ── private: vector search (async) ───────────────────────────────────
 

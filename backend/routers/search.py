@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 from functools import lru_cache
@@ -86,6 +87,8 @@ async def search_stream(
                 phase = phase_data.get("phase", "unknown")
                 payload = json.dumps(phase_data, default=str)
                 yield f"event: {phase}\ndata: {payload}\n\n"
+        except asyncio.CancelledError:
+            raise
         except Exception as exc:
             logger.error("search_stream failed: %s", exc, exc_info=True)
             payload = json.dumps(
