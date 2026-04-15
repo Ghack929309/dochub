@@ -319,7 +319,11 @@ export async function* searchDocumentsStream(
     throw new Error(msg);
   }
 
-  const reader = res.body!.getReader();
+  if (!res.body) {
+    throw new Error("Streaming response body is unavailable");
+  }
+
+  const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
 
