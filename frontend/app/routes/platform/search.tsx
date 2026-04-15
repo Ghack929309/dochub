@@ -214,7 +214,7 @@ function SkeletonCard() {
 }
 
 export default function Search() {
-  const { accessToken } = useOutletContext<{ accessToken: string }>();
+  const { accessToken } = useOutletContext<{ accessToken: string | null }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialQuery = searchParams.get("q") ?? "";
 
