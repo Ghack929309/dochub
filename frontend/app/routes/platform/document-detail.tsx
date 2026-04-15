@@ -362,6 +362,11 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
               if (reprocessing) return;
               if (!confirm("Reprocess this document? AI will re-analyze it from scratch.")) return;
               setReprocessing(true);
+              if (!accessToken) {
+                setReprocessing(false);
+                alert("You must be signed in to reprocess this document");
+                return;
+              }
               try {
                 await reprocessDocument(accessToken, doc.id);
                 navigate(0);
