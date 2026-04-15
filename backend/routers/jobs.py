@@ -92,13 +92,16 @@ async def reprocess_document(
     # Reset document status and create a fresh ingestion job
     doc_svc.set_status(document_id, "PENDING_UPLOAD")
     job = job_svc.create_job(document_id)
+    job_id = job.get("id") if job else None
+    if not job_id:
+        raise HTTPException(status_code=500, detail="Failed to create ingestion job")
 
     # Enqueue the worker task (same pipeline as a fresh upload)
     redis = getattr(request.app.state, "arq_pool", None)
-    if redis and job:
-        await redis.enqueue_job("process_document", document_id, job["id"])
+    if redis:
+        await redis.enqueue_job("process_document", document_id, job_id)
 
-    return {"job_id": job.get("id"), "status": "queued"}
+    return {"job_id": job_id, "status": "queued"}
 
 
 @router.post("/reindex")
