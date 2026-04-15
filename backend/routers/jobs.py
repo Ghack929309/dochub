@@ -60,18 +60,21 @@ async def retry_document(
             status_code=400, detail="Only failed documents can be retried"
         )
 
-    # Reset document status
-    doc_svc.set_status(document_id, "PENDING_UPLOAD")
-
-    # Create a fresh ingestion job
+    # Create a fresh ingestion job before changing document status
     job = job_svc.create_job(document_id)
+    job_id = (job or {}).get("id")
+    if not job_id:
+        raise HTTPException(status_code=500, detail="Failed to create ingestion job")
+
+    # Reset document status only after job is successfully created
+    doc_svc.set_status(document_id, "PENDING_UPLOAD")
 
     # Enqueue the worker task
     redis = getattr(request.app.state, "arq_pool", None)
-    if redis and job:
-        await redis.enqueue_job("process_document", document_id, job["id"])
+    if redis:
+        await redis.enqueue_job("process_document", document_id, job_id)
 
-    return {"job_id": job.get("id"), "status": "queued"}
+    return {"job_id": job_id, "status": "queued"}
 
 
 @router.post("/{document_id}/reprocess")
@@ -89,12 +92,14 @@ async def reprocess_document(
             status_code=400, detail="Document is already being processed"
         )
 
-    # Reset document status and create a fresh ingestion job
-    doc_svc.set_status(document_id, "PENDING_UPLOAD")
+    # Create a fresh ingestion job before changing document status
     job = job_svc.create_job(document_id)
-    job_id = job.get("id") if job else None
+    job_id = (job or {}).get("id")
     if not job_id:
         raise HTTPException(status_code=500, detail="Failed to create ingestion job")
+
+    # Reset document status only after job is successfully created
+    doc_svc.set_status(document_id, "PENDING_UPLOAD")
 
     # Enqueue the worker task (same pipeline as a fresh upload)
     redis = getattr(request.app.state, "arq_pool", None)
