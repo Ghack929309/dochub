@@ -1,7 +1,9 @@
+import json
 import logging
 from functools import lru_cache
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 
 from backend.auth import get_current_user
 from backend.models import SearchRequest, SearchResponse
@@ -46,3 +48,49 @@ async def search_documents(
             detail="Search is temporarily unavailable. Please try again later.",
         )
     return SearchResponse(results=results, query=body.query, total=len(results))
+
+
+@router.post("/stream")
+async def search_stream(
+    body: SearchRequest,
+    user=Depends(get_current_user),
+    svc: SearchService = Depends(_get_search_service),
+):
+    """Stream search results as NDJSON (newline-delimited JSON).
+
+    Yields phases:
+      {"phase": "content", "results": [...], "total": N}  (fast, optional)
+      {"phase": "final",   "results": [...], "total": N}  (full ranked)
+      {"phase": "done"}                                    (stream end)
+    """
+    logger.info("POST /search/stream  query=%r  user=%s", body.query, user.id)
+
+    async def generate():
+        try:
+            async for phase_data in svc.search_stream(
+                query=body.query,
+                user_id=user.id,
+                limit=body.limit,
+                category=body.category,
+            ):
+                yield json.dumps(phase_data, default=str) + "\n"
+        except Exception as exc:
+            logger.error("search_stream failed: %s", exc, exc_info=True)
+            yield (
+                json.dumps(
+                    {
+                        "phase": "error",
+                        "detail": "Search is temporarily unavailable. Please try again later.",
+                    }
+                )
+                + "\n"
+            )
+
+    return StreamingResponse(
+        generate(),
+        media_type="application/x-ndjson",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )

@@ -8,6 +8,7 @@ import {
   updateDocument,
   fetchJobStatus,
   fetchDocumentUrl,
+  reprocessDocument,
 } from "~/services/api";
 import { getConfidenceMeta } from "~/utils/confidence";
 import { formatDateTime } from "~/utils/date";
@@ -147,6 +148,7 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
   const [loadingUrl, setLoadingUrl] = useState(false);
   const [textContent, setTextContent] = useState<string | null>(null);
   const [docxReady, setDocxReady] = useState(false);
+  const [reprocessing, setReprocessing] = useState(false);
   const docxContainerRef = useRef<HTMLDivElement>(null);
 
   const isProcessing =
@@ -354,6 +356,32 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
           </p>
           <p className="text-[11px] text-text-muted truncate">{doc.filename}</p>
         </div>
+        {(doc.status === "READY" || doc.status === "FAILED") && (
+          <button
+            onClick={async () => {
+              if (reprocessing) return;
+              if (!confirm("Reprocess this document? AI will re-analyze it from scratch.")) return;
+              setReprocessing(true);
+              try {
+                await reprocessDocument(accessToken, doc.id);
+                navigate(0);
+              } catch {
+                setReprocessing(false);
+                alert("Failed to reprocess document");
+              }
+            }}
+            disabled={reprocessing}
+            className="w-9 h-9 rounded-xl bg-surface flex items-center justify-center active:scale-95 transition-transform disabled:opacity-40"
+            aria-label="Reprocess document"
+          >
+            <Icon
+              name="refresh-cw"
+              size={16}
+              color="#94A3B8"
+              className={reprocessing ? "animate-spin" : ""}
+            />
+          </button>
+        )}
         <StatusBadge status={doc.status} />
       </div>
 

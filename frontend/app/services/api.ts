@@ -204,6 +204,25 @@ export async function retryDocument(
   return res.json();
 }
 
+export async function reprocessDocument(
+  token: string,
+  documentId: string,
+): Promise<{ job_id: string; status: string }> {
+  const res = await fetch(`${API_BASE}/jobs/${documentId}/reprocess`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+  if (!res.ok) {
+    let msg = "Failed to reprocess document";
+    try {
+      const err = await res.json();
+      if (err.detail) msg = err.detail;
+    } catch {}
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
 export async function triggerReindex(
   token: string,
 ): Promise<ReindexJobResponse> {
@@ -265,4 +284,64 @@ export async function searchDocuments(
     throw new Error(msg);
   }
   return res.json();
+}
+
+export interface StreamPhase {
+  phase: "content" | "final" | "done" | "error";
+  results?: SearchResultItem[];
+  total?: number;
+  detail?: string;
+}
+
+export async function* searchDocumentsStream(
+  token: string,
+  query: string,
+  limit = 20,
+  category?: string,
+  signal?: AbortSignal,
+): AsyncGenerator<StreamPhase> {
+  const body: Record<string, unknown> = { query, limit };
+  if (category) body.category = category;
+
+  const res = await fetch(`${API_BASE}/search/stream`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify(body),
+    signal,
+  });
+
+  if (!res.ok) {
+    let msg = "Failed to search documents";
+    try {
+      const err = await res.json();
+      if (err.detail) msg = err.detail;
+    } catch {}
+    throw new Error(msg);
+  }
+
+  const reader = res.body!.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      while (buffer.includes("\n")) {
+        const idx = buffer.indexOf("\n");
+        const line = buffer.slice(0, idx);
+        buffer = buffer.slice(idx + 1);
+        if (line.trim()) {
+          yield JSON.parse(line) as StreamPhase;
+        }
+      }
+    }
+    // Process any remaining content in buffer
+    if (buffer.trim()) {
+      yield JSON.parse(buffer) as StreamPhase;
+    }
+  } finally {
+    reader.releaseLock();
+  }
 }

@@ -28,7 +28,9 @@ async def get_job_status(
 
     job = job_svc.get_latest_by_document(document_id)
     if not job:
-        raise HTTPException(status_code=404, detail="No ingestion job found for this document")
+        raise HTTPException(
+            status_code=404, detail="No ingestion job found for this document"
+        )
     return job
 
 
@@ -54,7 +56,9 @@ async def retry_document(
     """Re-enqueue ingestion for a failed document."""
     doc = doc_svc.get_by_id(document_id, user.id)
     if doc.get("status") not in ("FAILED",):
-        raise HTTPException(status_code=400, detail="Only failed documents can be retried")
+        raise HTTPException(
+            status_code=400, detail="Only failed documents can be retried"
+        )
 
     # Reset document status
     doc_svc.set_status(document_id, "PENDING_UPLOAD")
@@ -63,6 +67,33 @@ async def retry_document(
     job = job_svc.create_job(document_id)
 
     # Enqueue the worker task
+    redis = getattr(request.app.state, "arq_pool", None)
+    if redis and job:
+        await redis.enqueue_job("process_document", document_id, job["id"])
+
+    return {"job_id": job.get("id"), "status": "queued"}
+
+
+@router.post("/{document_id}/reprocess")
+async def reprocess_document(
+    document_id: str,
+    request: Request,
+    user=Depends(get_current_user),
+    job_svc: JobService = Depends(_get_job_service),
+    doc_svc: DocumentService = Depends(_get_doc_service),
+):
+    """Re-run the full ingestion pipeline (extract → classify → embed) for a document."""
+    doc = doc_svc.get_by_id(document_id, user.id)
+    if doc.get("status") in ("PROCESSING", "PENDING_UPLOAD"):
+        raise HTTPException(
+            status_code=400, detail="Document is already being processed"
+        )
+
+    # Reset document status and create a fresh ingestion job
+    doc_svc.set_status(document_id, "PENDING_UPLOAD")
+    job = job_svc.create_job(document_id)
+
+    # Enqueue the worker task (same pipeline as a fresh upload)
     redis = getattr(request.app.state, "arq_pool", None)
     if redis and job:
         await redis.enqueue_job("process_document", document_id, job["id"])
@@ -87,6 +118,7 @@ async def trigger_reindex(request: Request):
     if token != settings.supabase_secret_key:
         # Fall back to normal user auth
         from backend.auth import get_current_user as _auth
+
         await _auth(request)
 
     from arq import create_pool

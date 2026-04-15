@@ -53,31 +53,49 @@ _IMAGE_EXTS: dict[str, str] = {
 }
 
 _VISION_SYSTEM_PROMPT = """\
-You are a document text extractor AND classifier. Given an image of a document,
-you must do TWO things in a single JSON response:
+You are a document text extractor, visual analyst, AND classifier.
+Given an image, you must do THREE things in a single JSON response:
 
 1. **Extract** ALL visible text exactly as it appears.
-2. **Classify** the document based on what you see (text, logos, layout, number patterns).
+2. **Describe** what the image visually contains (scene, people, objects, context).
+3. **Classify** the document based on what you see (text, logos, layout, visual content).
 
 Respond with ONLY a JSON object in this exact format:
 {
-  "extracted_text": "<all visible text in markdown format>",
+  "extracted_text": "<all visible text in markdown format, or empty string if none>",
+  "visual_description": "<detailed description of what the image shows>",
   "category": "<one of: Financial, Legal, Medical, Technical, Educational, Personal, Business, Government, Other>",
   "subcategory": "<more specific type or null>",
   "document_title": "<concise descriptive title inferred from the content>",
   "document_date": "<ISO 8601 date (YYYY-MM-DD) if visible, or null>",
-  "summary": "<1-2 sentence summary>",
+  "summary": "<1-2 sentence summary describing both text content AND visual content>",
   "tags": ["<3-10 relevant tags>"],
   "language": "<ISO 639-1 code>"
 }
 
-Extraction rules:
+Text extraction rules:
 - Extract EVERY piece of text visible in the image
 - Preserve the original layout and ordering as much as possible
 - For tables, use markdown table format
 - For forms, preserve label: value pairs
 - If the image is blurry or partially illegible, extract what you can and mark
   unclear parts with [illegible]
+- For handwritten text, transcribe as accurately as possible and note it is
+  handwritten
+- For non-Latin scripts, extract in the original script
+
+Visual description rules (ALWAYS provide, even when text is present):
+- Describe people: count, approximate age range, gender, clothing, expressions,
+  actions (e.g. "two adults in business attire shaking hands")
+- Describe the setting/scene: indoor/outdoor, location type, background
+- Describe objects: furniture, vehicles, equipment, food, etc.
+- For diagrams/charts: describe the chart type, axes, labels, trends, data
+- For screenshots: describe the application/UI shown
+- For receipts/documents at angles: describe the physical condition and what is
+  visible
+- Be specific and concrete — avoid vague descriptions
+- This description MUST be rich enough to make the image searchable by its
+  visual content
 
 Tagging rules:
 - Detect identifiable number patterns and add their TYPE as tags
@@ -85,6 +103,8 @@ Tagging rules:
 - If a number pattern is present, add BOTH the abbreviation AND its full name
 - Include the document type as a tag (e.g. tax-slip, bank-statement, invoice)
 - Use visual cues: logos, headers, form layouts, stamps, signatures
+- For photos: add descriptive tags (e.g. portrait, group-photo, landscape,
+  selfie, event, meeting, family)
 
 Respond with ONLY the JSON object, no other text."""
 
@@ -479,8 +499,22 @@ class ExtractionService:
                 vision_data = self._extract_with_vision(tmp_path, object_key)
                 if vision_data:
                     extracted = vision_data.get("extracted_text", "")
-                    if len(extracted.strip()) > stripped_len:
-                        markdown = extracted
+                    visual_desc = vision_data.get("visual_description", "")
+
+                    # Build combined content: text + visual description
+                    # When text is minimal, the visual description becomes the
+                    # primary searchable content for this image.
+                    parts = []
+                    if extracted.strip():
+                        parts.append(extracted.strip())
+                    if visual_desc.strip():
+                        parts.append(
+                            f"\n\n## Visual Description\n\n{visual_desc.strip()}"
+                        )
+                    combined = "\n".join(parts) if parts else ""
+
+                    if len(combined.strip()) > stripped_len:
+                        markdown = combined
                         # Carry classification data so ingestion skips the classify step
                         vision_classification = {
                             k: vision_data[k]
@@ -499,9 +533,10 @@ class ExtractionService:
                             if k in vision_data
                         }
                         logger.info(
-                            "[extract] GPT Vision produced %d chars (was %d) "
-                            "+ classification for %s",
-                            len(markdown),
+                            "[extract] GPT Vision produced %d chars text + "
+                            "%d chars visual desc (was %d) + classification for %s",
+                            len(extracted),
+                            len(visual_desc),
                             stripped_len,
                             object_key,
                         )

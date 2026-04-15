@@ -29,6 +29,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import re
 import threading
 import time
 from collections import OrderedDict
@@ -54,6 +55,90 @@ RRF_K = 50
 CACHE_MAX_SIZE = 1024
 CACHE_TTL_SECS = 3600  # 1 hour
 HNSW_EF_SEARCH = 64  # 64 gives excellent recall; 100 was overly cautious
+
+
+# ── Identifier extraction (regex) ────────────────────────────────────────
+# Compiled patterns to detect literal identifiers embedded in natural-
+# language queries.  Ordered by specificity (most specific first).
+_IDENTIFIER_PATTERNS: list[re.Pattern[str]] = [
+    # Dash-separated codes: INV-2024-001, ABC-123, A1-B2-C3
+    re.compile(r"\b[A-Z0-9]{2,}-[A-Z0-9]{2,}(?:-[A-Z0-9]{2,})*\b", re.IGNORECASE),
+    # Phone numbers: 514-555-1234, (514)555.1234, 514.555.1234
+    re.compile(r"\b\d{3}[-.)]\d{3}[-.)]\d{4}\b"),
+    # Email addresses
+    re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
+    # Alphanumeric codes: PP46, RR123456, C1234, T4A (letter(s) + digits + optional letters)
+    re.compile(r"\b[A-Z]{1,5}\d[A-Z0-9]*\b", re.IGNORECASE),
+    # Codes starting with digits then letters: 4T1, 2FA
+    re.compile(r"\b\d{1,5}[A-Z][A-Z0-9]*\b", re.IGNORECASE),
+]
+
+
+def _extract_identifiers(query: str) -> list[str]:
+    """Extract literal identifiers from a natural-language query.
+
+    Returns a list of candidate identifier strings found via regex,
+    ordered by pattern specificity.  Returns [] if none found.
+    """
+    seen: set[str] = set()
+    results: list[str] = []
+    for pattern in _IDENTIFIER_PATTERNS:
+        for match in pattern.finditer(query):
+            token = match.group()
+            upper = token.upper()
+            # Skip very common English words that look like identifiers
+            if upper in {
+                "THE",
+                "AND",
+                "FOR",
+                "ALL",
+                "HAS",
+                "NOT",
+                "BUT",
+                "ARE",
+                "WAS",
+                "CAN",
+                "DID",
+                "HIS",
+                "HER",
+                "ITS",
+                "LET",
+                "MAY",
+                "OUR",
+                "SAY",
+                "SHE",
+                "TOO",
+                "USE",
+                "HIM",
+                "HOW",
+                "MAN",
+                "NEW",
+                "NOW",
+                "OLD",
+                "SEE",
+                "WAY",
+                "WHO",
+                "BOY",
+                "DAY",
+                "GET",
+                "GOT",
+                "HAD",
+                "HIT",
+                "PUT",
+                "RAN",
+                "RUN",
+                "SET",
+                "TRY",
+                "TWO",
+                "YET",
+            }:
+                continue
+            if len(token) < 2:
+                continue
+            if upper not in seen:
+                seen.add(upper)
+                results.append(token)
+    return results
 
 
 # ── Query Embedding Cache ────────────────────────────────────────────────
@@ -381,16 +466,27 @@ class SearchService:
             ),
         )
 
-        # Content search uses the RAW original query — no deps at all.
-        # Only run for identifier-like queries (mostly digits/punctuation)
-        # to avoid useless full-table ILIKE scans on natural language.
+        # Content search: try regex identifier extraction first, then
+        # fall back to the raw query for short single-token queries (backward compat).
+        # Queries WITH spaces (e.g. "Receipts over $500") are natural language —
+        # ILIKE with the full phrase would never match anything useful.
         content_task = None
         stripped = query.strip()
-        if len(stripped) >= 3:
-            alpha_ratio = sum(c.isalpha() for c in stripped) / max(len(stripped), 1)
-            if alpha_ratio < 0.6 or len(stripped) <= 20:
+        if len(stripped) >= 2:
+            identifiers = _extract_identifiers(stripped)
+            if identifiers:
+                content_query = identifiers[0]
+                logger.info(
+                    "identifier extracted: %r from query %r", content_query, stripped
+                )
+            elif len(stripped) <= 20 and " " not in stripped:
+                content_query = stripped
+            else:
+                content_query = None
+
+            if content_query:
                 content_task = asyncio.create_task(
-                    self._content_search(stripped, user_id, limit, category),
+                    self._content_search(content_query, user_id, limit, category),
                 )
 
         # ── Phase 2: Resolve query understanding, then fire keyword search ─
@@ -501,6 +597,203 @@ class SearchService:
         )
 
         return results
+
+    # ── public async streaming entry point ───────────────────────────────
+
+    async def search_stream(
+        self,
+        query: str,
+        user_id: str,
+        limit: int = 20,
+        category: str | None = None,
+    ):
+        """Async generator that yields search phases as dicts.
+
+        Phase 1 ("content"):  content-search results only (fast, ~30-50ms).
+                              Only emitted when identifiers are found in the query.
+        Phase 2 ("final"):    full merged + reranked results.
+        Phase 3 ("done"):     signals the stream is complete.
+        """
+        t_start = time.perf_counter()
+        logger.info(
+            "search_stream start query=%r user=%s limit=%d cat=%s",
+            query,
+            user_id,
+            limit,
+            category,
+        )
+
+        settings = get_settings()
+        loop = asyncio.get_running_loop()
+
+        # ── Embedding + understanding in parallel ────────────────────────
+        normalized_query = _EmbeddingCache._normalize(query)
+        cached_vector = _embedding_cache.get(normalized_query)
+
+        understand_task = None
+        if self._query_understand:
+            understand_task = asyncio.create_task(
+                self._query_understand.understand(query)
+            )
+
+        if cached_vector is not None:
+            query_vector = cached_vector
+            embed_source = "cache"
+        else:
+            query_vector = await self._embed.embed_single_async(normalized_query)
+            _embedding_cache.put(normalized_query, query_vector)
+            embed_source = "api"
+
+        # ── Fire all DB searches ─────────────────────────────────────────
+        vec_task = asyncio.create_task(
+            self._vector_search(
+                query_vector,
+                user_id,
+                limit,
+                category,
+                settings.openai_embedding_model,
+            ),
+        )
+
+        # Content search with identifier extraction
+        content_task = None
+        stripped = query.strip()
+        content_query = None
+        if len(stripped) >= 2:
+            identifiers = _extract_identifiers(stripped)
+            if identifiers:
+                content_query = identifiers[0]
+            elif len(stripped) <= 20 and " " not in stripped:
+                content_query = stripped
+
+            if content_query:
+                content_task = asyncio.create_task(
+                    self._content_search(content_query, user_id, limit, category),
+                )
+
+        # ── Phase 1: Yield content results fast (if any) ────────────────
+        if content_task is not None:
+            try:
+                content_rows = await asyncio.wait_for(content_task, timeout=2.0)
+            except asyncio.TimeoutError:
+                logger.warning("stream: content_search timed out (2s)")
+                content_task.cancel()
+                content_rows = []
+
+            if content_rows:
+                # Build lightweight result payloads for early display
+                early_rows = [self._build_result_row(r) for r in content_rows[:limit]]
+                # Apply basic confidence (no reranking yet)
+                early_rows = self._apply_confidence_scores(early_rows)
+                early_results = [
+                    {
+                        "document_id": r["document_id"],
+                        "title": r["title"],
+                        "filename": r["filename"],
+                        "category": r["category"],
+                        "summary": r["summary"],
+                        "tags": r["tags"],
+                        "created_at": r["created_at"],
+                        "snippet": r["snippet"],
+                        "score": r["score"],
+                    }
+                    for r in early_rows
+                ]
+                yield {
+                    "phase": "content",
+                    "results": early_results,
+                    "total": len(early_results),
+                }
+                logger.info(
+                    "stream: yielded %d content results at %.0fms",
+                    len(early_results),
+                    (time.perf_counter() - t_start) * 1000,
+                )
+        else:
+            content_rows = []
+
+        # ── Resolve understanding + keyword search ───────────────────────
+        if understand_task is not None:
+            understood = await understand_task
+            kw_query = understood.search_query
+        else:
+            kw_query = query
+
+        kw_task = asyncio.create_task(
+            self._keyword_search(kw_query, user_id, limit, category),
+        )
+
+        keyword_rows, vector_rows = await asyncio.gather(kw_task, vec_task)
+
+        # Merge content-search hits into keyword results
+        if content_rows:
+            existing_ids = {str(r["document_id"]) for r in keyword_rows}
+            for row in content_rows:
+                if str(row["document_id"]) not in existing_ids:
+                    keyword_rows.append(row)
+                    existing_ids.add(str(row["document_id"]))
+
+        # Fuzzy fallback
+        if not keyword_rows:
+            keyword_rows = await self._fuzzy_search(kw_query, user_id, limit, category)
+
+        # ── Phase 2: Full merge + rerank → yield final results ───────────
+        merged = self._rrf_merge(vector_rows, keyword_rows, limit)
+        result_rows = [self._build_result_row(row) for row in merged]
+
+        if self._reranker and result_rows:
+            result_rows = await loop.run_in_executor(
+                _executor,
+                self._do_rerank,
+                query,
+                result_rows,
+            )
+
+        result_rows = self._apply_confidence_scores(result_rows)
+
+        final_results = [
+            {
+                "document_id": r["document_id"],
+                "title": r["title"],
+                "filename": r["filename"],
+                "category": r["category"],
+                "summary": r["summary"],
+                "tags": r["tags"],
+                "created_at": r["created_at"],
+                "snippet": r["snippet"],
+                "score": r["score"],
+            }
+            for r in result_rows
+        ]
+
+        total_ms = (time.perf_counter() - t_start) * 1000
+        yield {
+            "phase": "final",
+            "results": final_results,
+            "total": len(final_results),
+        }
+        logger.info(
+            "stream: yielded %d final results at %.0fms",
+            len(final_results),
+            total_ms,
+        )
+
+        yield {"phase": "done"}
+
+        # Fire-and-forget analytics
+        asyncio.create_task(
+            self._record_analytics(
+                user_id=user_id,
+                query=query,
+                result_count=len(final_results),
+                latency_ms=int(total_ms),
+                top_result=SearchResultItem(**final_results[0])
+                if final_results
+                else None,
+                category_filter=category,
+                embedding_source=embed_source,
+            )
+        )
 
     # ── private: vector search (async) ───────────────────────────────────
 
