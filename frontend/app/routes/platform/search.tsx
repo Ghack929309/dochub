@@ -223,7 +223,7 @@ export default function Search() {
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [streamPhase, setStreamPhase] = useState<
-    "idle" | "content" | "refining" | "done"
+    "idle" | "content" | "done"
   >("idle");
   const [error, setError] = useState<string | null>(null);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
