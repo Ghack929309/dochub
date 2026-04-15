@@ -56,12 +56,22 @@ async def search_stream(
     user=Depends(get_current_user),
     svc: SearchService = Depends(_get_search_service),
 ):
-    """Stream search results as NDJSON (newline-delimited JSON).
+    """Stream search results as Server-Sent Events (SSE).
 
-    Yields phases:
-      {"phase": "content", "results": [...], "total": N}  (fast, optional)
-      {"phase": "final",   "results": [...], "total": N}  (full ranked)
-      {"phase": "done"}                                    (stream end)
+    Proxies (Vite dev proxy, ngrok) recognise ``text/event-stream`` and
+    disable response buffering, allowing chunks to reach the browser
+    immediately — unlike raw NDJSON which they tend to buffer.
+
+    Each SSE message carries a ``data:`` line with a JSON payload:
+
+        event: content
+        data: {"results": [...], "total": N}
+
+        event: final
+        data: {"results": [...], "total": N}
+
+        event: done
+        data: {}
     """
     logger.info("POST /search/stream  query=%r  user=%s", body.query, user.id)
 
@@ -73,24 +83,25 @@ async def search_stream(
                 limit=body.limit,
                 category=body.category,
             ):
-                yield json.dumps(phase_data, default=str) + "\n"
+                phase = phase_data.get("phase", "unknown")
+                payload = json.dumps(phase_data, default=str)
+                yield f"event: {phase}\ndata: {payload}\n\n"
         except Exception as exc:
             logger.error("search_stream failed: %s", exc, exc_info=True)
-            yield (
-                json.dumps(
-                    {
-                        "phase": "error",
-                        "detail": "Search is temporarily unavailable. Please try again later.",
-                    }
-                )
-                + "\n"
+            payload = json.dumps(
+                {
+                    "phase": "error",
+                    "detail": "Search is temporarily unavailable. Please try again later.",
+                }
             )
+            yield f"event: error\ndata: {payload}\n\n"
 
     return StreamingResponse(
         generate(),
-        media_type="application/x-ndjson",
+        media_type="text/event-stream",
         headers={
-            "Cache-Control": "no-cache",
+            "Cache-Control": "no-cache, no-store",
             "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
         },
     )

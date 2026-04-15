@@ -328,18 +328,40 @@ export async function* searchDocumentsStream(
       const { done, value } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
-      while (buffer.includes("\n")) {
-        const idx = buffer.indexOf("\n");
-        const line = buffer.slice(0, idx);
-        buffer = buffer.slice(idx + 1);
-        if (line.trim()) {
-          yield JSON.parse(line) as StreamPhase;
+
+      // Parse SSE messages: each message ends with a blank line (\n\n).
+      let boundary: number;
+      while ((boundary = buffer.indexOf("\n\n")) !== -1) {
+        const message = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+
+        // Extract the "data:" line from the SSE message
+        let data = "";
+        for (const line of message.split("\n")) {
+          if (line.startsWith("data: ")) {
+            data += line.slice(6);
+          } else if (line.startsWith("data:")) {
+            data += line.slice(5);
+          }
+        }
+        if (data) {
+          yield JSON.parse(data) as StreamPhase;
         }
       }
     }
-    // Process any remaining content in buffer
+    // Flush any trailing message without final \n\n
     if (buffer.trim()) {
-      yield JSON.parse(buffer) as StreamPhase;
+      let data = "";
+      for (const line of buffer.split("\n")) {
+        if (line.startsWith("data: ")) {
+          data += line.slice(6);
+        } else if (line.startsWith("data:")) {
+          data += line.slice(5);
+        }
+      }
+      if (data) {
+        yield JSON.parse(data) as StreamPhase;
+      }
     }
   } finally {
     reader.releaseLock();
