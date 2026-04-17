@@ -1,7 +1,10 @@
+import asyncio
+import json
 import logging
 from functools import lru_cache
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 
 from backend.auth import get_current_user
 from backend.models import SearchRequest, SearchResponse
@@ -46,3 +49,62 @@ async def search_documents(
             detail="Search is temporarily unavailable. Please try again later.",
         )
     return SearchResponse(results=results, query=body.query, total=len(results))
+
+
+@router.post("/stream")
+async def search_stream(
+    body: SearchRequest,
+    user=Depends(get_current_user),
+    svc: SearchService = Depends(_get_search_service),
+):
+    """Stream search results as Server-Sent Events (SSE).
+
+    Proxies (Vite dev proxy, ngrok) recognise ``text/event-stream`` and
+    disable response buffering, allowing chunks to reach the browser
+    immediately — unlike raw NDJSON which they tend to buffer.
+
+    Each SSE message carries a ``data:`` line with a JSON payload:
+
+        event: content
+        data: {"results": [...], "total": N}
+
+        event: final
+        data: {"results": [...], "total": N}
+
+        event: done
+        data: {}
+    """
+    logger.info("POST /search/stream  query=%r  user=%s", body.query, user.id)
+
+    async def generate():
+        try:
+            async for phase_data in svc.search_stream(
+                query=body.query,
+                user_id=user.id,
+                limit=body.limit,
+                category=body.category,
+            ):
+                phase = phase_data.get("phase", "unknown")
+                payload = json.dumps(phase_data, default=str)
+                yield f"event: {phase}\ndata: {payload}\n\n"
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            logger.error("search_stream failed: %s", exc, exc_info=True)
+            payload = json.dumps(
+                {
+                    "phase": "error",
+                    "detail": "Search is temporarily unavailable. Please try again later.",
+                }
+            )
+            yield f"event: error\ndata: {payload}\n\n"
+
+    return StreamingResponse(
+        generate(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-store",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        },
+    )

@@ -2,7 +2,11 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router";
 import { BackButton } from "~/components/backButton";
 import { Icon } from "~/components/Icon";
-import { searchDocuments, type SearchResultItem } from "~/services/api";
+import {
+  searchDocuments,
+  searchDocumentsStream,
+  type SearchResultItem,
+} from "~/services/api";
 import { getConfidenceMeta } from "~/utils/confidence";
 import { formatDateTime } from "~/utils/date";
 
@@ -187,8 +191,30 @@ export function meta() {
   return [{ title: "Search - DocOrganizer" }];
 }
 
+function SkeletonCard() {
+  return (
+    <div className="flex flex-col gap-2.5 bg-surface rounded-2xl p-4 animate-pulse">
+      <div className="flex items-start gap-3">
+        <div className="w-10 h-10 rounded-xl bg-surface-2" />
+        <div className="flex-1 min-w-0 space-y-2">
+          <div className="h-4 bg-surface-2 rounded-md w-3/4" />
+          <div className="h-3 bg-surface-2 rounded-md w-1/3" />
+        </div>
+      </div>
+      <div className="space-y-1.5">
+        <div className="h-3 bg-surface-2 rounded-md w-full" />
+        <div className="h-3 bg-surface-2 rounded-md w-5/6" />
+      </div>
+      <div className="flex gap-1.5">
+        <div className="h-5 bg-surface-2 rounded-full w-16" />
+        <div className="h-5 bg-surface-2 rounded-full w-12" />
+      </div>
+    </div>
+  );
+}
+
 export default function Search() {
-  const { accessToken } = useOutletContext<{ accessToken: string }>();
+  const { accessToken } = useOutletContext<{ accessToken: string | null }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialQuery = searchParams.get("q") ?? "";
 
@@ -196,9 +222,13 @@ export default function Search() {
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [streamPhase, setStreamPhase] = useState<
+    "idle" | "content" | "done"
+  >("idle");
   const [error, setError] = useState<string | null>(null);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const abortRef = useRef<AbortController | null>(null);
 
   // On mount: restore cached results if we have a query in the URL
   useEffect(() => {
@@ -210,65 +240,120 @@ export default function Search() {
         setResults(cached);
         setSearched(true);
       } else if (accessToken) {
-        // No cache but URL has a query — re-fetch
         doSearch(initialQuery);
       }
     }
 
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
+      abortRef.current?.abort();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const doSearchFallback = useCallback(
+    async (trimmed: string) => {
+      if (!accessToken) throw new Error("Not signed in");
+      const res = await searchDocuments(accessToken, trimmed);
+      setResults(res.results);
+      setCachedResults(trimmed, res.results);
+      saveRecentSearch(trimmed);
+      setRecentSearches(getRecentSearches());
+      setStreamPhase("done");
+    },
+    [accessToken],
+  );
 
   const doSearch = useCallback(
     async (q: string) => {
       if (!q.trim() || !accessToken) {
         setResults([]);
         setSearched(false);
+        setStreamPhase("idle");
         return;
       }
       const trimmed = q.trim();
 
-      // Sync query to URL (replace, not push, to avoid cluttering history)
-      setSearchParams({ q: trimmed }, { replace: true });
+      // Cancel any in-flight stream
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
 
+      setSearchParams({ q: trimmed }, { replace: true });
       setLoading(true);
       setSearched(true);
       setError(null);
+      setStreamPhase("idle");
+
       try {
-        const res = await searchDocuments(accessToken, trimmed);
-        setResults(res.results);
-        setCachedResults(trimmed, res.results);
-        saveRecentSearch(trimmed);
-        setRecentSearches(getRecentSearches());
+        let gotFinal = false;
+        for await (const phase of searchDocumentsStream(
+          accessToken,
+          trimmed,
+          20,
+          undefined,
+          controller.signal,
+        )) {
+          if (controller.signal.aborted) break;
+
+          if (phase.phase === "content" && phase.results?.length) {
+            setResults(phase.results);
+            setStreamPhase("content");
+            setLoading(false);
+          } else if (phase.phase === "final" && phase.results) {
+            setResults(phase.results);
+            setCachedResults(trimmed, phase.results);
+            saveRecentSearch(trimmed);
+            setRecentSearches(getRecentSearches());
+            setStreamPhase("done");
+            setLoading(false);
+            gotFinal = true;
+          } else if (phase.phase === "error") {
+            throw new Error(phase.detail || "Stream error");
+          }
+        }
+        if (!gotFinal && !controller.signal.aborted) {
+          await doSearchFallback(trimmed);
+        }
       } catch (err) {
-        setResults([]);
-        setError(
-          err instanceof Error && err.message
-            ? err.message
-            : "Something went wrong. Please try again.",
-        );
+        // If a newer search replaced us, bail out silently
+        if (abortRef.current !== controller) return;
+        // Stream failed — fallback to regular POST /search
+        try {
+          await doSearchFallback(trimmed);
+        } catch (fallbackErr) {
+          setResults([]);
+          setError(
+            fallbackErr instanceof Error && fallbackErr.message
+              ? fallbackErr.message
+              : "Something went wrong. Please try again.",
+          );
+          setStreamPhase("idle");
+        }
       } finally {
         setLoading(false);
       }
     },
-    [accessToken, setSearchParams],
+    [accessToken, setSearchParams, doSearchFallback],
   );
 
   const handleInputChange = (value: string) => {
     setQuery(value);
     if (timerRef.current) clearTimeout(timerRef.current);
     if (!value.trim()) {
+      abortRef.current?.abort();
+      abortRef.current = null;
       setResults([]);
       setSearched(false);
       setError(null);
+      setStreamPhase("idle");
       setSearchParams({}, { replace: true });
       return;
     }
-    timerRef.current = setTimeout(() => doSearch(value), 300);
+    timerRef.current = setTimeout(() => doSearch(value), 500);
   };
 
   const handleSuggestionClick = (suggestion: string) => {
+    if (timerRef.current) clearTimeout(timerRef.current);
     setQuery(suggestion);
     doSearch(suggestion);
   };
@@ -310,19 +395,33 @@ export default function Search() {
         <div className="flex flex-col gap-7 p-5 pb-[calc(7rem+env(safe-area-inset-bottom))]">
           {searched && (
             <div className="flex flex-col gap-3">
-              <span className="text-[11px] font-semibold text-text-secondary tracking-[0.5px]">
-                {loading
-                  ? "SEARCHING..."
-                  : `${results.length} RESULT${results.length !== 1 ? "S" : ""}`}
-              </span>
-              {loading && (
-                <div className="flex items-center gap-2 py-6 justify-center">
-                  <div className="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-                  <span className="text-sm text-text-secondary">
-                    Understanding your query...
+              {/* Status header */}
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-semibold text-text-secondary tracking-[0.5px]">
+                  {loading
+                    ? "SEARCHING..."
+                    : streamPhase === "content"
+                      ? "REFINING RESULTS..."
+                      : `${results.length} RESULT${results.length !== 1 ? "S" : ""}`}
+                </span>
+                {(loading || streamPhase === "content") && (
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-indigo-400 bg-indigo-500/10 rounded-full px-2.5 py-0.5 animate-pulse">
+                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
+                    {loading ? "Searching" : "Refining"}
                   </span>
+                )}
+              </div>
+
+              {/* Skeleton cards while loading */}
+              {loading && results.length === 0 && (
+                <div className="flex flex-col gap-3">
+                  <SkeletonCard />
+                  <SkeletonCard />
+                  <SkeletonCard />
                 </div>
               )}
+
+              {/* Error state */}
               {error && !loading && (
                 <div className="flex flex-col items-center gap-3 py-6">
                   <div className="flex items-center justify-center w-12 h-12 rounded-full bg-red-500/10">
@@ -340,11 +439,15 @@ export default function Search() {
                   </button>
                 </div>
               )}
+
+              {/* Empty state */}
               {results.length === 0 && !loading && !error && (
                 <p className="text-sm text-text-secondary py-4 text-center">
                   No documents found for &ldquo;{query}&rdquo;
                 </p>
               )}
+
+              {/* Results */}
               {results.map((item) => (
                 <SearchResultCard
                   key={item.document_id}
