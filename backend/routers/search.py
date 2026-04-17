@@ -65,11 +65,14 @@ async def search_stream(
 
     Each SSE message carries a ``data:`` line with a JSON payload:
 
+        event: searching
+        data: {}
+
         event: content
         data: {"results": [...], "total": N}
 
         event: final
-        data: {"results": [...], "total": N}
+        data: {"results": [...], "total": N, "cached": true|false}
 
         event: done
         data: {}
@@ -103,7 +106,7 @@ async def search_stream(
         generate(),
         media_type="text/event-stream",
         headers={
-            "Cache-Control": "no-cache, no-store",
+            "Cache-Control": "no-cache",
             "X-Accel-Buffering": "no",
             "Connection": "keep-alive",
         },
