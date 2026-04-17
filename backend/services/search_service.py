@@ -54,6 +54,8 @@ FUZZY_SIMILARITY_THRESHOLD = 0.3
 RRF_K = 50
 CACHE_MAX_SIZE = 1024
 CACHE_TTL_SECS = 3600  # 1 hour
+RESULT_CACHE_MAX_SIZE = 256
+RESULT_CACHE_TTL_SECS = 120  # 2 minutes — short enough to reflect doc changes
 HNSW_EF_SEARCH = 64  # 64 gives excellent recall; 100 was overly cautious
 
 
@@ -228,6 +230,76 @@ class _EmbeddingCache:
 
 
 _embedding_cache = _EmbeddingCache()
+
+
+# ── Search Result Cache ──────────────────────────────────────────────────
+
+
+class _SearchResultCache:
+    """Thread-safe LRU cache with TTL for fully-resolved search results.
+
+    Keyed on (user_id, normalized_query, category) so repeated identical
+    stream requests return instantly without re-running the pipeline.
+    TTL is kept short (120 s) to ensure freshness after document ingestion.
+    """
+
+    def __init__(
+        self,
+        max_size: int = RESULT_CACHE_MAX_SIZE,
+        ttl: int = RESULT_CACHE_TTL_SECS,
+    ):
+        self._cache: OrderedDict[str, tuple[list[dict], float]] = OrderedDict()
+        self._max_size = max_size
+        self._ttl = ttl
+        self._lock = threading.Lock()
+        self._hits = 0
+        self._misses = 0
+
+    @staticmethod
+    def _key(user_id: str, query: str, category: str | None) -> str:
+        norm = query.strip().lower()
+        return f"{user_id}:{norm}:{category or ''}"
+
+    def get(self, user_id: str, query: str, category: str | None) -> list[dict] | None:
+        key = self._key(user_id, query, category)
+        with self._lock:
+            entry = self._cache.get(key)
+            if entry is None:
+                self._misses += 1
+                return None
+            results, ts = entry
+            if time.monotonic() - ts > self._ttl:
+                del self._cache[key]
+                self._misses += 1
+                return None
+            self._cache.move_to_end(key)
+            self._hits += 1
+            return results
+
+    def put(
+        self, user_id: str, query: str, category: str | None, results: list[dict]
+    ) -> None:
+        key = self._key(user_id, query, category)
+        with self._lock:
+            if key in self._cache:
+                self._cache.move_to_end(key)
+            elif len(self._cache) >= self._max_size:
+                self._cache.popitem(last=False)
+            self._cache[key] = (results, time.monotonic())
+
+    @property
+    def stats(self) -> dict:
+        with self._lock:
+            total = self._hits + self._misses
+            return {
+                "hits": self._hits,
+                "misses": self._misses,
+                "hit_rate": round(self._hits / total, 3) if total else 0.0,
+                "size": len(self._cache),
+            }
+
+
+_result_cache = _SearchResultCache()
 
 
 # ── SQL Queries (split for parallel execution) ──────────────────────────
@@ -610,6 +682,23 @@ class SearchService:
             )
         )
 
+        # ── Populate result cache for stream reuse ───────────────────────
+        result_dicts = [
+            {
+                "document_id": r.document_id,
+                "title": r.title,
+                "filename": r.filename,
+                "category": r.category,
+                "summary": r.summary,
+                "tags": r.tags,
+                "created_at": r.created_at,
+                "snippet": r.snippet,
+                "score": r.score,
+            }
+            for r in results
+        ]
+        _result_cache.put(user_id, query, category, result_dicts)
+
         return results
 
     # ── public async streaming entry point ───────────────────────────────
@@ -623,6 +712,8 @@ class SearchService:
     ):
         """Async generator that yields search phases as dicts.
 
+        Phase 0 ("cached"):   full results served from cache (~0ms).
+        Phase 0 ("searching"): heartbeat so the client knows work started.
         Phase 1 ("content"):  content-search results only (fast, ~30-50ms).
                               Only emitted when identifiers are found in the query.
         Phase 2 ("final"):    full merged + reranked results.
@@ -636,6 +727,41 @@ class SearchService:
             limit,
             category,
         )
+
+        # ── Fast path: result cache hit → yield immediately ──────────────
+        cached_results = _result_cache.get(user_id, query, category)
+        if cached_results is not None:
+            total_ms = (time.perf_counter() - t_start) * 1000
+            logger.info(
+                "stream: result cache HIT — returning %d results in %.1fms",
+                len(cached_results),
+                total_ms,
+            )
+            yield {
+                "phase": "final",
+                "results": cached_results[:limit],
+                "total": len(cached_results[:limit]),
+                "cached": True,
+            }
+            yield {"phase": "done"}
+            # Fire-and-forget analytics for cached hit
+            asyncio.create_task(
+                self._record_analytics(
+                    user_id=user_id,
+                    query=query,
+                    result_count=len(cached_results[:limit]),
+                    latency_ms=int(total_ms),
+                    top_result=SearchResultItem(**cached_results[0])
+                    if cached_results
+                    else None,
+                    category_filter=category,
+                    embedding_source="result_cache",
+                )
+            )
+            return
+
+        # ── Cache miss: emit heartbeat so client knows work started ──────
+        yield {"phase": "searching"}
 
         settings = get_settings()
         loop = asyncio.get_running_loop()
@@ -775,11 +901,15 @@ class SearchService:
                 for r in result_rows
             ]
 
+            # ── Populate result cache ────────────────────────────────────────
+            _result_cache.put(user_id, query, category, final_results)
+
             total_ms = (time.perf_counter() - t_start) * 1000
             yield {
                 "phase": "final",
                 "results": final_results,
                 "total": len(final_results),
+                "cached": False,
             }
             logger.info(
                 "stream: yielded %d final results at %.0fms",
