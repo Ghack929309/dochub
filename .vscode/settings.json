@@ -70,6 +70,62 @@
       "matchCommandLine": true
     },
     "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/.venv/bin/python": true,
-    "npm --prefix ./frontend": true
+    "npm --prefix ./frontend": true,
+    "/^node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" phase add \"Integrations Backend — Gmail, Outlook, Dropbox, OneDrive, Google Drive, WhatsApp connector logic\"$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" config-get workflow\\.discuss_mode 2>/dev/null \\|\\| echo \"discuss\"$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^INIT=\\$\\(node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" init phase-op \"9\"\\) && if \\[\\[ \"\\$INIT\" == @file:\\* \\]\\]; then INIT=\\$\\(cat \"\\$\\{INIT#@file:\\}\"\\); fi && echo \"\\$INIT\"$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" todo match-phase \"9\" 2>/dev/null \\|\\| echo '\\{\"todo_count\": 0, \"matches\": \\[\\]\\}'$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^test -f \"\\$HOME/\\.copilot/get-shit-done/USER-PROFILE\\.md\" && echo \"ADVISOR_MODE=true\" \\|\\| echo \"ADVISOR_MODE=false\"$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" commit \"docs\\(09\\): capture phase context\" --files \"\\.planning/phases/09-integrations-backend-gmail-outlook-dropbox-onedrive-google-drive-whatsapp-connector-logic/09-CONTEXT\\.md\" \"\\.planning/phases/09-integrations-backend-gmail-outlook-dropbox-onedrive-google-drive-whatsapp-connector-logic/09-DISCUSSION-LOG\\.md\"$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" state record-session --stopped-at \"Phase 9 context gathered\" --resume-file \"\\.planning/phases/09-integrations-backend-gmail-outlook-dropbox-onedrive-google-drive-whatsapp-connector-logic/09-CONTEXT\\.md\"$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^INIT=\\$\\(node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" init plan-phase \"9\"\\) && if \\[\\[ \"\\$INIT\" == @file:\\* \\]\\]; then INIT=\\$\\(cat \"\\$\\{INIT#@file:\\}\"\\); fi && echo \"\\$INIT\"$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^cd /Users/jonathancalixte/Desktop/collab/document-organizer && python3 -c \"\ncontent = open\\('\\.planning/ROADMAP\\.md'\\)\\.read\\(\\)\n\nold_phase9 = '''### Phase 9: Integrations Backend — Gmail, Outlook, Dropbox, OneDrive, Google Drive, WhatsApp connector logic\n\n\\*\\*Goal:\\*\\* \\[To be planned\\]\n\\*\\*Requirements\\*\\*: TBD\n\\*\\*Depends on:\\*\\* Phase 8\n\\*\\*Plans:\\*\\* 0 plans\n\nPlans:\n- \\[ \\] TBD \\(run /gsd-plan-phase 9 to break down\\)'''\n\nnew_phase9 = '''### Phase 9: Integrations Backend — Gmail, Outlook, Dropbox, OneDrive, Google Drive, WhatsApp connector logic\n\n\\*\\*Goal:\\*\\* All 6 provider connectors \\(Gmail, Google Drive, Outlook, OneDrive, Dropbox, WhatsApp\\) fully operational — each fetching documents into Tigris and feeding the existing ingestion pipeline via ARQ, with encrypted token storage, incremental sync cursors, and webhook-triggered updates\\.\n\\*\\*Requirements\\*\\*: ING-03, ING-04\n\\*\\*Depends on:\\*\\* Phase 8\n\\*\\*Plans:\\*\\* 6 plans\n\nPlans:\n- \\[ \\] 09-01-PLAN\\.md — Foundation: abstract connector, token encryption, schema migration, integrations router\n- \\[ \\] 09-02-PLAN\\.md — Gmail \\+ Google Drive connectors \\(shared Google OAuth\\)\n- \\[ \\] 09-03-PLAN\\.md — Outlook \\+ OneDrive connectors \\(shared MS Graph\\)\n- \\[ \\] 09-04-PLAN\\.md — Dropbox connector\n- \\[ \\] 09-05-PLAN\\.md — WhatsApp Baileys sidecar \\+ connector\n- \\[ \\] 09-06-PLAN\\.md — Sync ARQ task, webhook receivers, worker registration'''\n\ncontent = content\\.replace\\(old_phase9, new_phase9\\)\n\n# Update progress table - add Phase 9\nold_progress = '\\| 8\\. Search Accuracy           \\| 0/4            \\| Planned     \\| —         \\|'\nnew_progress = '''\\| 8\\. Search Accuracy           \\| 0/4            \\| Planned     \\| —         \\|\n\\| 9\\. Integrations Backend      \\| 0/6            \\| Planned     \\| —         \\|'''\ncontent = content\\.replace\\(old_progress, new_progress\\)\n\nopen\\('\\.planning/ROADMAP\\.md', 'w'\\)\\.write\\(content\\)\nprint\\('ROADMAP\\.md updated'\\)\n\"\n$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^node \"\\$HOME/\\.claude/get-shit-done/bin/gsd-tools\\.cjs\" frontmatter validate \"\\.planning/phases/09-integrations-backend-gmail-outlook-dropbox-onedrive-google-drive-whatsapp-connector-logic/09-01-PLAN\\.md\" --schema plan 2>&1 \\| head -5$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^for i in 02 03 04 05 06; do echo \"=== Plan \\$i ===\" && node \"\\$HOME/\\.claude/get-shit-done/bin/gsd-tools\\.cjs\" frontmatter validate \"\\.planning/phases/09-integrations-backend-gmail-outlook-dropbox-onedrive-google-drive-whatsapp-connector-logic/09-\\$\\{i\\}-PLAN\\.md\" --schema plan 2>&1 \\| grep '\"valid\"'; done$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^node \"\\$HOME/\\.claude/get-shit-done/bin/gsd-tools\\.cjs\" commit \"docs\\(09\\): create phase plan — 6 plans in 3 waves\" --files \\.planning/phases/09-integrations-backend-gmail-outlook-dropbox-onedrive-google-drive-whatsapp-connector-logic/09-01-PLAN\\.md \\.planning/phases/09-integrations-backend-gmail-outlook-dropbox-onedrive-google-drive-whatsapp-connector-logic/09-02-PLAN\\.md \\.planning/phases/09-integrations-backend-gmail-outlook-dropbox-onedrive-google-drive-whatsapp-connector-logic/09-03-PLAN\\.md \\.planning/phases/09-integrations-backend-gmail-outlook-dropbox-onedrive-google-drive-whatsapp-connector-logic/09-04-PLAN\\.md \\.planning/phases/09-integrations-backend-gmail-outlook-dropbox-onedrive-google-drive-whatsapp-connector-logic/09-05-PLAN\\.md \\.planning/phases/09-integrations-backend-gmail-outlook-dropbox-onedrive-google-drive-whatsapp-connector-logic/09-06-PLAN\\.md \\.planning/ROADMAP\\.md 2>&1$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" config-set workflow\\._auto_chain_active false 2>/dev/null; INIT=\\$\\(node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" init execute-phase \"9\" 2>/dev/null\\); echo \"\\$INIT\"$/": {
+      "approve": true,
+      "matchCommandLine": true
+    },
+    "/^node \"\\$HOME/\\.copilot/get-shit-done/bin/gsd-tools\\.cjs\" state begin-phase --phase \"09\" --name \"integrations-backend\" --plans \"6\" 2>&1$/": {
+      "approve": true,
+      "matchCommandLine": true
+    }
   }
 }

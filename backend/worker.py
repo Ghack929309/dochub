@@ -11,6 +11,7 @@ from arq.connections import RedisSettings
 from backend.config import get_settings
 from backend.tasks.ingest import process_document
 from backend.tasks.reindex import reindex_all_documents
+from backend.tasks.sync import sync_provider
 
 # ── Configure root logger so all backend.* loggers emit to console ────────
 logging.basicConfig(
@@ -38,6 +39,7 @@ class WorkerSettings:
     functions = [
         process_document,
         func(reindex_all_documents, name="reindex_all_documents", timeout=7200),
+        func(sync_provider, name="sync_provider", timeout=600),
     ]
     redis_settings = get_redis_settings()
     max_jobs = 5  # serialize jobs — Tigris returns 403 on concurrent S3 ops

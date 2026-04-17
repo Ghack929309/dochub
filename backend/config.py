@@ -58,6 +58,15 @@ class Settings(BaseSettings):
     onedrive_client_id: str = ""
     onedrive_client_secret: str = ""
 
+    # Integration services (Phase 9)
+    oauth_encryption_key: str = ""
+    whatsapp_sidecar_url: str = "http://localhost:3001"
+    webhook_base_url: str = ""
+    # Token appended as ?token=<value> to Google Pub/Sub push subscription URL;
+    # verified on every incoming push notification.  Leave empty to skip
+    # verification in local development.
+    pubsub_verification_token: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

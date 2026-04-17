@@ -148,6 +148,7 @@
 | 6. Cloud Connectors          | 0/3            | Not started | —         |
 | 7. Teams & Multi-tenancy     | 0/3            | Not started | —         |
 | 8. Search Accuracy           | 0/4            | Planned     | —         |
+| 9. Integrations Backend      | 0/6            | Planned     | —         |
 
 ---
 
@@ -208,6 +209,21 @@ Plans:
 - [ ] 08-02-PLAN.md — Upgrade embedding model to text-embedding-3-large and increase chunk size to 512
 - [ ] 08-03-PLAN.md — Add cross-encoder reranking and query expansion services
 - [ ] 08-04-PLAN.md — Create re-ingestion background job for existing documents
+
+### Phase 9: Integrations Backend — Gmail, Outlook, Dropbox, OneDrive, Google Drive, WhatsApp connector logic
+
+**Goal:** All 6 provider connectors (Gmail, Google Drive, Outlook, OneDrive, Dropbox, WhatsApp) fully operational — each fetching documents into Tigris and feeding the existing ingestion pipeline via ARQ, with encrypted token storage, incremental sync cursors, and webhook-triggered updates.
+**Requirements**: ING-03, ING-04
+**Depends on:** Phase 8
+**Plans:** 6 plans
+
+Plans:
+- [ ] 09-01-PLAN.md — Foundation: abstract connector, token encryption, schema migration, integrations router
+- [ ] 09-02-PLAN.md — Gmail + Google Drive connectors (shared Google OAuth)
+- [ ] 09-03-PLAN.md — Outlook + OneDrive connectors (shared MS Graph)
+- [ ] 09-04-PLAN.md — Dropbox connector
+- [ ] 09-05-PLAN.md — WhatsApp Baileys sidecar + connector
+- [ ] 09-06-PLAN.md — Sync ARQ task, webhook receivers, worker registration
 
 ---
 
