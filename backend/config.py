@@ -1,4 +1,5 @@
 import os
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -34,6 +35,7 @@ class Settings(BaseSettings):
 
     # Supabase (Phase 2+)
     supabase_url: str = ""
+    supabase_anon_key: str = ""
     supabase_anon_key: str = ""
     supabase_service_role_key: str = ""
     supabase_jwt_secret: str = ""
