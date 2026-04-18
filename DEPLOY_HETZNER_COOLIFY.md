@@ -21,10 +21,9 @@ Hetzner Server (Ubuntu 22.04 / 24.04 LTS)
 │   │   ├── Kong (API gateway)
 │   │   ├── Supabase Studio (dashboard)
 │   │   └── Realtime, Storage, Meta, Imgproxy
-│   ├── Redis (job queue)
 │   ├── Frontend (React Router SSR on Node)
 │   ├── Backend (FastAPI / Uvicorn)
-│   └── Worker (ARQ background worker, same image as backend)
+│   └── Worker (PGMQ background worker, same image as backend)
 │
 ├── External: Tigris (object storage for document files)
 └── External: OpenAI (embeddings, classification, chat)
@@ -32,11 +31,11 @@ Hetzner Server (Ubuntu 22.04 / 24.04 LTS)
 
 **Domain layout:**
 
-| Service | Domain |
-|---------|--------|
-| Frontend | `https://app.example.com` |
-| Backend API | `https://api.example.com` |
-| Supabase Studio | `https://supabase.example.com` |
+| Service             | Domain                             |
+| ------------------- | ---------------------------------- |
+| Frontend            | `https://app.example.com`          |
+| Backend API         | `https://api.example.com`          |
+| Supabase Studio     | `https://supabase.example.com`     |
 | Supabase API (Kong) | `https://supabase-api.example.com` |
 
 ---
@@ -99,7 +98,7 @@ EXPOSE 8000
 CMD ["uv", "run", "--directory", "backend", "uvicorn", "backend.app:app", "--host", "0.0.0.0", "--port", "8000", "--app-dir", ".."]
 ```
 
-The same image is used for the ARQ worker — only the CMD changes in deployment.
+The same image is used for the PGMQ worker — only the CMD changes in deployment.
 
 ### Fix 3: Fix Frontend Dockerfile Build Args
 
@@ -148,10 +147,10 @@ allowedHosts: ["localhost"],
 
 ### Summary of Required Changes
 
-| File | Change | Impact if Skipped |
-|------|--------|-------------------|
-| `backend/app.py` | Add CORSMiddleware | All browser → API calls fail (CORS error) |
-| `backend/Dockerfile` | Create file | Backend cannot be containerized |
+| File                  | Change                                | Impact if Skipped                                 |
+| --------------------- | ------------------------------------- | ------------------------------------------------- |
+| `backend/app.py`      | Add CORSMiddleware                    | All browser → API calls fail (CORS error)         |
+| `backend/Dockerfile`  | Create file                           | Backend cannot be containerized                   |
 | `frontend/Dockerfile` | Add `ARG VITE_API_URL` to build stage | Browser always calls `/api` instead of API domain |
 
 Commit and push these changes to your repository before continuing.
@@ -172,23 +171,23 @@ In [Hetzner Cloud Console](https://console.hetzner.cloud):
 
 Minimum recommendation:
 
-| Server Type | vCPU | RAM | Notes |
-|-------------|------|-----|-------|
-| CX32 | 4 | 8 GB | Minimum for Supabase + app |
-| CX42 | 8 | 16 GB | Comfortable for production |
+| Server Type | vCPU | RAM   | Notes                      |
+| ----------- | ---- | ----- | -------------------------- |
+| CX32        | 4    | 8 GB  | Minimum for Supabase + app |
+| CX42        | 8    | 16 GB | Comfortable for production |
 
 ### 1.2 Configure Hetzner Firewall
 
 Allow inbound traffic only for:
 
-| Port | Source | Purpose |
-|------|--------|---------|
-| 22 | Your IP only | SSH |
-| 80 | Anywhere | HTTP (redirected to HTTPS by Coolify/Caddy) |
-| 443 | Anywhere | HTTPS |
+| Port | Source         | Purpose                                                        |
+| ---- | -------------- | -------------------------------------------------------------- |
+| 22   | Your IP only   | SSH                                                            |
+| 80   | Anywhere       | HTTP (redirected to HTTPS by Coolify/Caddy)                    |
+| 443  | Anywhere       | HTTPS                                                          |
 | 8000 | Nowhere public | Coolify management port (accessed via tunnel or restricted IP) |
 
-Block all others. PostgreSQL (5432), Redis (6379), and internal app ports must not be public.
+Block all others. PostgreSQL (5432) and internal app ports must not be public.
 
 ### 1.3 Create DNS Records
 
@@ -230,10 +229,12 @@ http://<server-ip>:8000
 ```
 
 Complete the initial setup wizard:
+
 - Create admin account
 - Register the server (localhost) as the deployment target
 
 After initial setup, configure your domain so Coolify gets HTTPS:
+
 - In Coolify Settings → General: set your instance URL to `https://coolify.example.com` (or manage it via restricted IP if you prefer not to expose the UI publicly)
 
 ---
@@ -250,17 +251,17 @@ Coolify includes a Supabase template in its Services marketplace.
 
 Coolify will prompt for configuration values. Fill these in:
 
-| Variable | Value |
-|----------|-------|
-| `POSTGRES_PASSWORD` | Strong random password (`openssl rand -hex 32`) |
-| `JWT_SECRET` | Random 32+ char string (`openssl rand -hex 32`) |
-| `ANON_KEY` | Generated JWT — see below |
-| `SERVICE_ROLE_KEY` | Generated JWT — see below |
-| `DASHBOARD_USERNAME` | Your Supabase Studio login |
-| `DASHBOARD_PASSWORD` | Strong password for Supabase Studio |
-| `SITE_URL` | `https://app.example.com` |
-| `ADDITIONAL_REDIRECT_URLS` | `https://app.example.com/auth/callback` |
-| `SMTP_*` | Your SMTP provider credentials (for auth emails) |
+| Variable                   | Value                                            |
+| -------------------------- | ------------------------------------------------ |
+| `POSTGRES_PASSWORD`        | Strong random password (`openssl rand -hex 32`)  |
+| `JWT_SECRET`               | Random 32+ char string (`openssl rand -hex 32`)  |
+| `ANON_KEY`                 | Generated JWT — see below                        |
+| `SERVICE_ROLE_KEY`         | Generated JWT — see below                        |
+| `DASHBOARD_USERNAME`       | Your Supabase Studio login                       |
+| `DASHBOARD_PASSWORD`       | Strong password for Supabase Studio              |
+| `SITE_URL`                 | `https://app.example.com`                        |
+| `ADDITIONAL_REDIRECT_URLS` | `https://app.example.com/auth/callback`          |
+| `SMTP_*`                   | Your SMTP provider credentials (for auth emails) |
 
 **Generating ANON_KEY and SERVICE_ROLE_KEY:**
 
@@ -313,11 +314,13 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 Go to `https://supabase.example.com` → Authentication → Providers.
 
 For **Google OAuth:**
+
 1. Enable Google provider
 2. Paste your Google OAuth Client ID and Secret
 3. In Google Cloud Console, add authorized redirect URI: `https://supabase-api.example.com/auth/v1/callback`
 
 For **Apple OAuth:**
+
 1. Enable Apple provider
 2. Paste Apple credentials
 3. Add redirect URI: `https://supabase-api.example.com/auth/v1/callback`
@@ -342,10 +345,12 @@ The database has two sets of migrations that must both be applied in order:
 ### 4.1 Get Your Database Connection String
 
 From Supabase Studio → Settings → Database, copy:
+
 - **Connection string (pooled):** for `DATABASE_URL` (used by Prisma and the app)
 - **Connection string (direct):** for `DIRECT_URL` (used by Prisma migrations and backend SQL)
 
 Format:
+
 ```
 postgresql://postgres:<password>@supabase-api.example.com:5432/postgres
 ```
@@ -411,21 +416,9 @@ WHERE table_name = 'documents' AND column_name = 'search_vector';
 
 ---
 
-## Phase 5: Deploy Redis via Coolify
+## Phase 5: Deploy the Backend
 
-1. In Coolify, go to **Databases → New Database**
-2. Select **Redis**
-3. Set a strong password
-4. Keep it internal (do not expose publicly)
-5. Note the connection string: `redis://:<password>@<internal-host>:6379`
-
-Coolify will assign an internal hostname like `redis-<id>` or use Docker network service names.
-
----
-
-## Phase 6: Deploy the Backend
-
-### 6.1 Create a New Application in Coolify
+### 5.1 Create a New Application in Coolify
 
 1. Go to **Applications → New Application**
 2. Select **GitHub** as the source (connect your GitHub account if not already done)
@@ -433,7 +426,7 @@ Coolify will assign an internal hostname like `redis-<id>` or use Docker network
 4. Set **Dockerfile location:** `backend/Dockerfile`
 5. Set **Build context:** `/` (repository root — the Dockerfile copies from root)
 
-### 6.2 Set Environment Variables
+### 5.2 Set Environment Variables
 
 In the Coolify application settings for the backend, add all environment variables:
 
@@ -454,9 +447,6 @@ SUPABASE_SECRET_KEY=<service-role-key>
 # Database
 DATABASE_URL=postgresql://postgres:<pw>@<supabase-postgres-internal>:5432/postgres
 
-# Redis
-REDIS_URL=redis://:<password>@<redis-internal>:6379/0
-
 # Tigris
 TIGRIS_ACCESS_KEY_ID=<your-key>
 TIGRIS_SECRET_ACCESS_KEY=<your-secret>
@@ -470,21 +460,22 @@ OPENAI_EMBEDDING_MODEL=text-embedding-3-large
 OPENAI_EMBEDDING_DIMENSIONS=1536
 ```
 
-### 6.3 Configure Domain
+### 5.3 Configure Domain
 
 Set the backend domain to `https://api.example.com`. Coolify handles HTTPS automatically.
 
-### 6.4 Set Port
+### 5.4 Set Port
 
 Set the exposed port to `8000`.
 
-### 6.5 Health Check
+### 5.5 Health Check
 
 Add a health check path: `/health` (the backend has this route).
 
-### 6.6 Deploy
+### 5.6 Deploy
 
 Click Deploy. Coolify will:
+
 1. Clone the repository
 2. Build the Docker image using `backend/Dockerfile`
 3. Start the container
@@ -492,49 +483,49 @@ Click Deploy. Coolify will:
 
 ---
 
-## Phase 7: Deploy the Worker
+## Phase 6: Deploy the Worker
 
-The ARQ worker uses the **same Docker image** as the backend but with a different command.
+The PGMQ worker uses the **same Docker image** as the backend but with a different command.
 
-### 7.1 Create Another Application
+### 6.1 Create Another Application
 
 1. Go to **Applications → New Application**
 2. Same repository and branch
 3. Same Dockerfile: `backend/Dockerfile`
 4. Same build context: `/`
 
-### 7.2 Override the Start Command
+### 6.2 Override the Start Command
 
 In Coolify application settings, override the CMD:
 
 ```
-uv run --directory backend arq backend.worker.WorkerSettings
+uv run --directory backend python -m backend.worker
 ```
 
-### 7.3 Set Environment Variables
+### 6.3 Set Environment Variables
 
-Use the **same environment variables as the backend** — the worker needs the same database, Redis, Tigris, and OpenAI credentials.
+Use the **same environment variables as the backend** — the worker needs the same database, Tigris, and OpenAI credentials.
 
-### 7.4 No Domain Needed
+### 6.4 No Domain Needed
 
 The worker does not serve HTTP traffic. Do not configure a domain for it.
 
-### 7.5 Deploy
+### 6.5 Deploy
 
-Deploy the worker. Watch its logs to confirm it connects to Redis and is ready to pick up jobs.
+Deploy the worker. Watch its logs to confirm it connects to the PGMQ queues and is ready to pick up jobs.
 
 ---
 
-## Phase 8: Deploy the Frontend
+## Phase 7: Deploy the Frontend
 
-### 8.1 Create a New Application in Coolify
+### 7.1 Create a New Application in Coolify
 
 1. Go to **Applications → New Application**
 2. Select your GitHub repository and branch
 3. Set **Dockerfile location:** `frontend/Dockerfile`
 4. Set **Build context:** `frontend/` (the frontend Dockerfile expects to be built from the frontend directory)
 
-### 8.2 Set Build Arguments (Critical)
+### 7.2 Set Build Arguments (Critical)
 
 In Coolify, in the application settings under **Build Arguments**, add:
 
@@ -547,7 +538,7 @@ VITE_SCANBOT_LICENSE_KEY=<your-key-or-leave-empty>
 
 If you put `VITE_API_URL` in the wrong place (environment variables instead of build arguments), the browser bundle will default to `/api` and all API calls will fail.
 
-### 8.3 Set Runtime Environment Variables
+### 7.3 Set Runtime Environment Variables
 
 ```env
 # App URLs
@@ -568,21 +559,21 @@ NODE_ENV=production
 PORT=3000
 ```
 
-### 8.4 Configure Domain
+### 7.4 Configure Domain
 
 Set domain to `https://app.example.com`. Coolify handles HTTPS.
 
-### 8.5 Set Port
+### 7.5 Set Port
 
 Set exposed port to `3000`.
 
-### 8.6 Deploy
+### 7.6 Deploy
 
 Click Deploy. After deployment, the frontend SSR server starts. Coolify routes HTTPS traffic to it.
 
 ---
 
-## Phase 9: Post-Deployment Verification
+## Phase 8: Post-Deployment Verification
 
 Work through these checks in order.
 
@@ -601,12 +592,12 @@ docker logs <frontend-container-id> --tail 50
 
 ### HTTP checks
 
-| URL | Expected Response |
-|-----|-------------------|
-| `https://api.example.com/health` | `{"status":"ok", ...}` |
-| `https://app.example.com` | Landing page loads |
-| `https://app.example.com/auth/login` | Login form renders |
-| `https://supabase.example.com` | Supabase Studio dashboard |
+| URL                                  | Expected Response         |
+| ------------------------------------ | ------------------------- |
+| `https://api.example.com/health`     | `{"status":"ok", ...}`    |
+| `https://app.example.com`            | Landing page loads        |
+| `https://app.example.com/auth/login` | Login form renders        |
+| `https://supabase.example.com`       | Supabase Studio dashboard |
 
 ### Functional checks
 
@@ -623,25 +614,28 @@ docker logs <frontend-container-id> --tail 50
 ### CORS verification
 
 Open browser DevTools → Network tab. Make an API call (loading documents). Confirm:
+
 - No CORS errors in the console
 - `Access-Control-Allow-Origin: https://app.example.com` header is in the response
 
 ---
 
-## Phase 10: CI/CD with Coolify
+## Phase 9: CI/CD with Coolify
 
 Coolify supports webhook-based auto-deploy on push.
 
-### 10.1 Enable Auto-Deploy
+### 9.1 Enable Auto-Deploy
 
 In each Coolify application:
+
 1. Go to **Deployments → Settings**
 2. Enable **Auto Deploy on Git Push**
 3. Copy the **Webhook URL**
 
-### 10.2 Add Webhook to GitHub
+### 9.2 Add Webhook to GitHub
 
 In your GitHub repository:
+
 1. Go to **Settings → Webhooks → Add webhook**
 2. Paste the Coolify webhook URL
 3. Set content type to `application/json`
@@ -650,7 +644,7 @@ In your GitHub repository:
 
 Now every push to `main` will trigger a rebuild and redeploy in Coolify.
 
-### 10.3 Database Migration on Deploy
+### 9.3 Database Migration on Deploy
 
 **Coolify does not automatically run migrations.** You must handle this manually or via a pre-deploy hook.
 
@@ -692,17 +686,17 @@ openssl rand -hex 32   # For JWT_SECRET, POSTGRES_PASSWORD, BETTER_AUTH_SECRET
 
 **Backend + Worker:**
 
-| Variable | Source | Notes |
-|----------|--------|-------|
-| `APP_ENV` | You | `production` |
-| `APP_DEBUG` | You | `false` |
-| `APP_VERSION` | You | e.g. `0.1.0` |
-| `CORS_ORIGINS` | You | `https://app.example.com` |
-| `SUPABASE_URL` | Supabase self-hosted | `https://supabase-api.example.com` |
-| `SUPABASE_PUBLISHABLE_KEY` | Supabase | Anon JWT |
-| `SUPABASE_SECRET_KEY` | Supabase | Service role JWT |
-| `DATABASE_URL` | Supabase | PostgreSQL connection string |
-| `REDIS_URL` | Coolify Redis | `redis://:<pw>@<host>:6379/0` |
+| Variable                   | Source               | Notes                              |
+| -------------------------- | -------------------- | ---------------------------------- |
+| `APP_ENV`                  | You                  | `production`                       |
+| `APP_DEBUG`                | You                  | `false`                            |
+| `APP_VERSION`              | You                  | e.g. `0.1.0`                       |
+| `CORS_ORIGINS`             | You                  | `https://app.example.com`          |
+| `SUPABASE_URL`             | Supabase self-hosted | `https://supabase-api.example.com` |
+| `SUPABASE_PUBLISHABLE_KEY` | Supabase             | Anon JWT                           |
+| `SUPABASE_SECRET_KEY`      | Supabase             | Service role JWT                   |
+| `DATABASE_URL`             | Supabase             | PostgreSQL connection string       |
+
 | `TIGRIS_ACCESS_KEY_ID` | Tigris dashboard | |
 | `TIGRIS_SECRET_ACCESS_KEY` | Tigris dashboard | |
 | `TIGRIS_ENDPOINT_URL` | Tigris | `https://fly.storage.tigris.dev` |
@@ -714,24 +708,24 @@ openssl rand -hex 32   # For JWT_SECRET, POSTGRES_PASSWORD, BETTER_AUTH_SECRET
 
 **Frontend (runtime env vars):**
 
-| Variable | Value |
-|----------|-------|
-| `APP_URL` | `https://app.example.com` |
-| `API_URL` | `https://api.example.com` |
-| `SUPABASE_URL` | `https://supabase-api.example.com` |
-| `SUPABASE_PUBLISHABLE_KEY` | Anon JWT |
-| `SUPABASE_SECRET_KEY` | Service role JWT |
-| `DATABASE_URL` | PostgreSQL URL (pooled) |
-| `DIRECT_URL` | PostgreSQL URL (direct) |
-| `NODE_ENV` | `production` |
-| `PORT` | `3000` |
+| Variable                   | Value                              |
+| -------------------------- | ---------------------------------- |
+| `APP_URL`                  | `https://app.example.com`          |
+| `API_URL`                  | `https://api.example.com`          |
+| `SUPABASE_URL`             | `https://supabase-api.example.com` |
+| `SUPABASE_PUBLISHABLE_KEY` | Anon JWT                           |
+| `SUPABASE_SECRET_KEY`      | Service role JWT                   |
+| `DATABASE_URL`             | PostgreSQL URL (pooled)            |
+| `DIRECT_URL`               | PostgreSQL URL (direct)            |
+| `NODE_ENV`                 | `production`                       |
+| `PORT`                     | `3000`                             |
 
 **Frontend (build arguments — not env vars):**
 
-| Argument | Value |
-|----------|-------|
-| `VITE_API_URL` | `https://api.example.com` |
-| `VITE_SCANBOT_LICENSE_KEY` | Your key or empty string |
+| Argument                   | Value                     |
+| -------------------------- | ------------------------- |
+| `VITE_API_URL`             | `https://api.example.com` |
+| `VITE_SCANBOT_LICENSE_KEY` | Your key or empty string  |
 
 ---
 
@@ -766,6 +760,7 @@ These are real issues in the current codebase that will cause problems in produc
 **What happens:** If you run backend SQL migrations before Prisma migrations, the SQL files may fail because the base tables don't exist yet.
 
 **Required order:**
+
 1. `npx prisma migrate deploy` (creates all base tables)
 2. `backend/migrations/001_ingestion_pipeline.sql`
 3. `backend/migrations/002_search_function.sql`
@@ -796,7 +791,7 @@ Before running any migrations. Supabase self-hosted ships with pgvector support 
 
 ### Issue 7: Worker Shares Nothing with the Web Process
 
-**What happens:** The ARQ worker runs ingestion tasks (FETCH → EXTRACT → CLASSIFY → EMBED → PERSIST) independently from the backend API. If the worker container is not running, new documents will stay in `QUEUED` status forever and never become `READY`.
+**What happens:** The PGMQ worker runs ingestion tasks (FETCH → EXTRACT → CLASSIFY → EMBED → PERSIST) independently from the backend API. If the worker container is not running, new documents will stay in `QUEUED` status forever and never become `READY`.
 
 **Symptom:** User uploads a document, waits on the processing page, document never completes.
 
@@ -818,6 +813,7 @@ Before running any migrations. Supabase self-hosted ships with pgvector support 
 **What happens:** The `docling` Python library downloads large machine learning models on first document ingestion. On a fresh container start, the first ingestion job will take significantly longer (several minutes) while the model downloads.
 
 **How to handle:**
+
 - The first job after a fresh deploy will be slow — this is expected.
 - Subsequent jobs use cached models in the container's filesystem.
 - If the worker container restarts frequently, you lose the model cache each time.
@@ -884,7 +880,7 @@ Enable Hetzner server snapshots as a secondary backup mechanism.
 - [ ] Prisma migrations applied
 - [ ] Backend SQL migrations applied (001 through 004, plus 005 if present)
 - [ ] Migration verification queries return expected results
-- [ ] Redis deployed and healthy
+- [ ] PGMQ extension enabled (included in Supabase)
 - [ ] Backend deployed with correct environment variables and CORS_ORIGINS set
 - [ ] Worker deployed with same environment variables, different CMD
 - [ ] Frontend deployed with correct runtime env vars AND build arguments (VITE_API_URL)

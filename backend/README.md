@@ -1,26 +1,26 @@
 # DocOrganizer Backend
 
-Python FastAPI backend that powers the DocOrganizer platform. Handles document uploads, AI-powered text extraction and classification, semantic search, and background ingestion via ARQ workers.
+Python FastAPI backend that powers the DocOrganizer platform. Handles document uploads, AI-powered text extraction and classification, semantic search, and background ingestion via PGMQ workers.
 
 ## Tech Stack
 
-| Component | Technology | Purpose |
-|-----------|-----------|---------|
-| Web Framework | FastAPI + Uvicorn | Async REST API |
-| Auth | Supabase Auth | JWT token validation |
-| Database | PostgreSQL (Supabase) | Document metadata, chunks, jobs |
-| Vector Search | pgvector + HNSW | Semantic similarity search |
-| Fuzzy Search | pg_trgm | Typo-tolerant fallback search |
-| Object Storage | Tigris (S3-compatible) | Document file storage |
-| Job Queue | ARQ + Redis | Async background processing |
-| Document Parsing | Docling + HybridChunker | Layout-aware text extraction |
-| AI Classification | OpenAI GPT-4o-mini | Category, title, summary, tags |
-| AI Query Understanding | OpenAI GPT-4o-mini | Multilingual query translation + expansion |
-| AI Vision Fallback | OpenAI GPT-4o-mini (vision) | Image text extraction when OCR fails |
-| AI Embeddings | OpenAI text-embedding-3-large | 1536-dim vector embeddings |
-| Cross-encoder Reranker | ms-marco-MiniLM-L6-v2 | Result re-scoring for precision |
-| Async DB Driver | psycopg 3 + psycopg_pool | True async PostgreSQL I/O |
-| Package Manager | uv | Fast Python dependency management |
+| Component              | Technology                    | Purpose                                    |
+| ---------------------- | ----------------------------- | ------------------------------------------ |
+| Web Framework          | FastAPI + Uvicorn             | Async REST API                             |
+| Auth                   | Supabase Auth                 | JWT token validation                       |
+| Database               | PostgreSQL (Supabase)         | Document metadata, chunks, jobs            |
+| Vector Search          | pgvector + HNSW               | Semantic similarity search                 |
+| Fuzzy Search           | pg_trgm                       | Typo-tolerant fallback search              |
+| Object Storage         | Tigris (S3-compatible)        | Document file storage                      |
+| Job Queue              | PGMQ (Postgres)               | Async background processing                |
+| Document Parsing       | Docling + HybridChunker       | Layout-aware text extraction               |
+| AI Classification      | OpenAI GPT-4o-mini            | Category, title, summary, tags             |
+| AI Query Understanding | OpenAI GPT-4o-mini            | Multilingual query translation + expansion |
+| AI Vision Fallback     | OpenAI GPT-4o-mini (vision)   | Image text extraction when OCR fails       |
+| AI Embeddings          | OpenAI text-embedding-3-large | 1536-dim vector embeddings                 |
+| Cross-encoder Reranker | ms-marco-MiniLM-L6-v2         | Result re-scoring for precision            |
+| Async DB Driver        | psycopg 3 + psycopg_pool      | True async PostgreSQL I/O                  |
+| Package Manager        | uv                            | Fast Python dependency management          |
 
 ## Directory Structure
 
@@ -31,7 +31,7 @@ backend/
 ├── models.py                 # Pydantic request/response models
 ├── auth.py                   # Supabase auth client & get_current_user dependency
 ├── storage.py                # Legacy S3 helpers
-├── worker.py                 # ARQ worker configuration
+├── worker.py                 # PGMQ worker polling loop
 │
 ├── routers/                  # API endpoint handlers
 │   ├── health.py             # GET /health
@@ -81,8 +81,7 @@ backend/
 
 - Python 3.11+
 - [uv](https://docs.astral.sh/uv/) package manager
-- Docker (for Redis)
-- Supabase project with pgvector extension enabled
+- Supabase project with pgvector and pgmq extensions enabled
 - Tigris storage bucket
 - OpenAI API key
 
@@ -102,24 +101,23 @@ cp .env.example .env
 
 #### Required Environment Variables
 
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `APP_ENV` | Environment mode | `development` |
-| `APP_DEBUG` | Debug mode | `true` |
-| `APP_VERSION` | API version | `0.1.0` |
-| `CORS_ORIGINS` | Allowed CORS origins (comma-separated) | `http://localhost:5173` |
-| `SUPABASE_URL` | Supabase project URL | `https://xxx.supabase.co` |
-| `SUPABASE_PUBLISHABLE_KEY` | Supabase anon key | `eyJ...` |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key | `eyJ...` |
-| `REDIS_URL` | Redis connection string | `redis://localhost:6379` |
-| `TIGRIS_ACCESS_KEY_ID` | Tigris S3 access key | `tid_...` |
-| `TIGRIS_SECRET_ACCESS_KEY` | Tigris S3 secret key | `tsec_...` |
-| `TIGRIS_ENDPOINT_URL` | Tigris S3 endpoint | `https://fly.storage.tigris.dev` |
-| `TIGRIS_BUCKET_NAME` | Tigris bucket name | `docorganizer-docs` |
-| `OPENAI_API_KEY` | OpenAI API key | `sk-...` |
-| `OPENAI_CHAT_MODEL` | Classification model | `gpt-4o-mini` |
-| `OPENAI_EMBEDDING_MODEL` | Embedding model | `text-embedding-3-small` |
-| `DATABASE_URL` | PostgreSQL connection (for vector search) | `postgresql://...` |
+| Variable                    | Description                               | Example                          |
+| --------------------------- | ----------------------------------------- | -------------------------------- |
+| `APP_ENV`                   | Environment mode                          | `development`                    |
+| `APP_DEBUG`                 | Debug mode                                | `true`                           |
+| `APP_VERSION`               | API version                               | `0.1.0`                          |
+| `CORS_ORIGINS`              | Allowed CORS origins (comma-separated)    | `http://localhost:5173`          |
+| `SUPABASE_URL`              | Supabase project URL                      | `https://xxx.supabase.co`        |
+| `SUPABASE_PUBLISHABLE_KEY`  | Supabase anon key                         | `eyJ...`                         |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key                 | `eyJ...`                         |
+| `TIGRIS_ACCESS_KEY_ID`      | Tigris S3 access key                      | `tid_...`                        |
+| `TIGRIS_SECRET_ACCESS_KEY`  | Tigris S3 secret key                      | `tsec_...`                       |
+| `TIGRIS_ENDPOINT_URL`       | Tigris S3 endpoint                        | `https://fly.storage.tigris.dev` |
+| `TIGRIS_BUCKET_NAME`        | Tigris bucket name                        | `docorganizer-docs`              |
+| `OPENAI_API_KEY`            | OpenAI API key                            | `sk-...`                         |
+| `OPENAI_CHAT_MODEL`         | Classification model                      | `gpt-4o-mini`                    |
+| `OPENAI_EMBEDDING_MODEL`    | Embedding model                           | `text-embedding-3-small`         |
+| `DATABASE_URL`              | PostgreSQL connection (for vector search) | `postgresql://...`               |
 
 ### Run Database Migrations
 
@@ -156,7 +154,7 @@ uv run uvicorn backend.app:app --reload --port 8000 --app-dir ..
 make dev-worker
 
 # Or directly
-PYTHONPATH=$(pwd) uv run arq backend.worker.WorkerSettings
+PYTHONPATH=$(pwd) uv run python -m backend.worker
 ```
 
 ### Run Tests
@@ -183,25 +181,26 @@ Authorization: Bearer <supabase_access_token>
 
 #### Health
 
-| Method | Path | Description | Auth |
-|--------|------|-------------|------|
-| `GET` | `/health` | Health check (status, version) | No |
+| Method | Path      | Description                    | Auth |
+| ------ | --------- | ------------------------------ | ---- |
+| `GET`  | `/health` | Health check (status, version) | No   |
 
 #### Auth
 
-| Method | Path | Description |
-|--------|------|-------------|
-| `GET` | `/auth/me` | Get current user (id, email, email_confirmed_at) |
+| Method | Path       | Description                                      |
+| ------ | ---------- | ------------------------------------------------ |
+| `GET`  | `/auth/me` | Get current user (id, email, email_confirmed_at) |
 
 #### Upload
 
-| Method | Path | Description |
-|--------|------|-------------|
-| `POST` | `/upload/presign` | Get presigned URL for direct S3 upload |
-| `POST` | `/upload/check-duplicate` | Check SHA-256 hashes for duplicates |
-| `POST` | `/upload/confirm` | Confirm upload, create document record, enqueue ingestion |
+| Method | Path                      | Description                                               |
+| ------ | ------------------------- | --------------------------------------------------------- |
+| `POST` | `/upload/presign`         | Get presigned URL for direct S3 upload                    |
+| `POST` | `/upload/check-duplicate` | Check SHA-256 hashes for duplicates                       |
+| `POST` | `/upload/confirm`         | Confirm upload, create document record, enqueue ingestion |
 
 **Presign Request:**
+
 ```json
 {
   "filename": "invoice.pdf",
@@ -212,6 +211,7 @@ Authorization: Bearer <supabase_access_token>
 ```
 
 **Confirm Request:**
+
 ```json
 {
   "object_key": "user123/uuid/invoice.pdf",
@@ -226,20 +226,20 @@ Authorization: Bearer <supabase_access_token>
 
 #### Documents
 
-| Method | Path | Description |
-|--------|------|-------------|
-| `GET` | `/documents` | List documents (query params: `limit`, `offset`, `status`, `category`, `search`) |
-| `GET` | `/documents/:id` | Get single document |
-| `PATCH` | `/documents/:id` | Update title, category, or tags |
-| `DELETE` | `/documents/:id` | Delete document (removes S3 file) |
-| `GET` | `/documents/:id/url` | Get presigned download URL |
+| Method   | Path                 | Description                                                                      |
+| -------- | -------------------- | -------------------------------------------------------------------------------- |
+| `GET`    | `/documents`         | List documents (query params: `limit`, `offset`, `status`, `category`, `search`) |
+| `GET`    | `/documents/:id`     | Get single document                                                              |
+| `PATCH`  | `/documents/:id`     | Update title, category, or tags                                                  |
+| `DELETE` | `/documents/:id`     | Delete document (removes S3 file)                                                |
+| `GET`    | `/documents/:id/url` | Get presigned download URL                                                       |
 
 #### Jobs
 
-| Method | Path | Description |
-|--------|------|-------------|
-| `GET` | `/jobs/:documentId/status` | Latest ingestion job status |
-| `GET` | `/jobs/:documentId/history` | All jobs for a document |
+| Method | Path                        | Description                 |
+| ------ | --------------------------- | --------------------------- |
+| `GET`  | `/jobs/:documentId/status`  | Latest ingestion job status |
+| `GET`  | `/jobs/:documentId/history` | All jobs for a document     |
 
 **Job status values:** `QUEUED`, `PROCESSING`, `COMPLETED`, `FAILED`
 
@@ -247,11 +247,12 @@ Authorization: Bearer <supabase_access_token>
 
 #### Search
 
-| Method | Path | Description |
-|--------|------|-------------|
+| Method | Path      | Description                                                        |
+| ------ | --------- | ------------------------------------------------------------------ |
 | `POST` | `/search` | Hybrid search (semantic + keyword + fuzzy) across user's documents |
 
 **Request:**
+
 ```json
 {
   "query": "tax return from last year",
@@ -263,6 +264,7 @@ Authorization: Bearer <supabase_access_token>
 Queries can be in **any language** — the Query Understanding Service translates and expands them automatically (e.g., "Trouve mes documents fiscaux" → English keyword terms).
 
 **Response:**
+
 ```json
 {
   "query": "tax return from last year",
@@ -286,13 +288,13 @@ Queries can be in **any language** — the Query Understanding Service translate
 
 #### Usage
 
-| Method | Path | Description |
-|--------|------|-------------|
-| `GET` | `/usage` | User's resource usage (storage, documents, tokens, cost) |
+| Method | Path     | Description                                              |
+| ------ | -------- | -------------------------------------------------------- |
+| `GET`  | `/usage` | User's resource usage (storage, documents, tokens, cost) |
 
 ## Ingestion Pipeline
 
-The document processing pipeline runs asynchronously via ARQ workers:
+The document processing pipeline runs asynchronously via PGMQ workers:
 
 ### Stages
 
@@ -315,16 +317,16 @@ job_timeout = 600     # 10 minutes per document
 
 ### Supported File Types
 
-| MIME Type | Extension | Extraction Method |
-|-----------|-----------|-------------------|
-| `application/pdf` | .pdf | Docling (layout-aware) |
-| `application/vnd.openxmlformats-officedocument.wordprocessingml.document` | .docx | Docling |
-| `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` | .xlsx | Docling |
-| `image/png` | .png | Docling OCR → GPT Vision fallback if ≤30 chars |
-| `image/jpeg` | .jpg/.jpeg | Docling OCR → GPT Vision fallback if ≤30 chars |
-| `image/heic` | .heic | Docling OCR (macOS Vision) |
-| `text/plain` | .txt | Plain-text fallback (1000-char chunks) |
-| `text/csv` | .csv | Plain-text fallback |
+| MIME Type                                                                 | Extension  | Extraction Method                              |
+| ------------------------------------------------------------------------- | ---------- | ---------------------------------------------- |
+| `application/pdf`                                                         | .pdf       | Docling (layout-aware)                         |
+| `application/vnd.openxmlformats-officedocument.wordprocessingml.document` | .docx      | Docling                                        |
+| `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`       | .xlsx      | Docling                                        |
+| `image/png`                                                               | .png       | Docling OCR → GPT Vision fallback if ≤30 chars |
+| `image/jpeg`                                                              | .jpg/.jpeg | Docling OCR → GPT Vision fallback if ≤30 chars |
+| `image/heic`                                                              | .heic      | Docling OCR (macOS Vision)                     |
+| `text/plain`                                                              | .txt       | Plain-text fallback (1000-char chunks)         |
+| `text/csv`                                                                | .csv       | Plain-text fallback                            |
 
 **Max file size:** 100 MB
 
@@ -332,10 +334,10 @@ job_timeout = 600     # 10 minutes per document
 
 Token usage is tracked per document and aggregated per user:
 
-| Model | Rate |
-|-------|------|
-| GPT-4o-mini (input) | $0.15 / 1M tokens |
-| GPT-4o-mini (output) | $0.60 / 1M tokens |
+| Model                  | Rate              |
+| ---------------------- | ----------------- |
+| GPT-4o-mini (input)    | $0.15 / 1M tokens |
+| GPT-4o-mini (output)   | $0.60 / 1M tokens |
 | text-embedding-3-large | $0.13 / 1M tokens |
 
 ## Database Schema
@@ -343,11 +345,13 @@ Token usage is tracked per document and aggregated per user:
 ### Tables
 
 #### `documents`
+
 Primary document metadata table with full-text search via `tsvector`.
 
 Key columns: `id`, `user_id`, `title`, `filename`, `content_type`, `file_size`, `sha256_hash`, `object_key`, `status`, `category`, `summary`, `tags`, `document_date`, `language`, `tokens_used`, `estimated_cost`, `page_count`, `chunk_count`, `search_vector`
 
 Indexes:
+
 - `idx_documents_user_hash` — (user_id, sha256_hash) for deduplication
 - `idx_documents_user_id` — user document listing
 - `idx_documents_search_vector` — GIN index for full-text search
@@ -357,24 +361,29 @@ Indexes:
 - `idx_documents_tags_trgm` — GIN trigram index for fuzzy tag matching
 
 #### `document_chunks`
+
 Text chunks with vector embeddings for semantic search.
 
 Key columns: `id`, `document_id`, `chunk_index`, `content`, `token_count`, `embedding` (vector(1536)), `embedding_model`, `meta` (JSONB)
 
 Indexes:
+
 - `idx_document_chunks_document_id` — chunk lookup by document
 - `idx_document_chunks_embedding` — HNSW index for cosine similarity search
 
 #### `ingestion_jobs`
+
 Background job tracking with stage-level granularity.
 
 Key columns: `id`, `document_id`, `status`, `stage`, `error_message`, `attempt`, `tokens_used`, `estimated_cost`, `started_at`, `completed_at`
 
 Indexes:
+
 - `idx_ingestion_jobs_document_id`
 - `idx_ingestion_jobs_status`
 
 #### `user_usage`
+
 Per-user aggregate usage statistics.
 
 Key columns: `user_id`, `storage_used`, `document_count`, `total_tokens_used`, `total_cost`
@@ -386,6 +395,7 @@ Key columns: `user_id`, `storage_used`, `document_count`, `total_tokens_used`, `
 ### Tables (Search Infrastructure)
 
 #### `search_analytics`
+
 Fire-and-forget search telemetry for data-driven improvements.
 
 Key columns: `id`, `user_id`, `query`, `result_count`, `latency_ms`, `top_result_id`, `top_result_score`, `category_filter`, `embedding_source`, `created_at`

@@ -25,19 +25,19 @@
 
 The search system implements a **hybrid retrieval pipeline** that combines two fundamentally different search strategies:
 
-| Strategy | What It Does | Powered By |
-|----------|-------------|------------|
-| **Semantic (Vector) Search** | Finds documents by *meaning* — understands that "tax return" and "W-2 form" are related even without shared words | OpenAI `text-embedding-3-large` + pgvector HNSW index |
-| **Keyword (Full-Text) Search** | Finds documents by *exact terms* — fast and precise when the user knows the right words | PostgreSQL `tsvector` + GIN index with weighted fields |
+| Strategy                       | What It Does                                                                                                      | Powered By                                             |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| **Semantic (Vector) Search**   | Finds documents by _meaning_ — understands that "tax return" and "W-2 form" are related even without shared words | OpenAI `text-embedding-3-large` + pgvector HNSW index  |
+| **Keyword (Full-Text) Search** | Finds documents by _exact terms_ — fast and precise when the user knows the right words                           | PostgreSQL `tsvector` + GIN index with weighted fields |
 
 These two result sets are fused using **Reciprocal Rank Fusion (RRF)**, then re-scored by a **cross-encoder reranker** (`ms-marco-MiniLM-L6-v2`) that reads each query-document pair in context to produce a final relevance ranking.
 
 ### Latency Profile (Current)
 
-| Scenario | Expected Latency |
-|----------|-----------------|
-| Cached embedding (warm) | **80–130 ms** |
-| Cold embedding (first query) | **280–580 ms** |
+| Scenario                               | Expected Latency |
+| -------------------------------------- | ---------------- |
+| Cached embedding (warm)                | **80–130 ms**    |
+| Cold embedding (first query)           | **280–580 ms**   |
 | First-ever request (model + pool init) | **1500–3000 ms** |
 
 ---
@@ -89,19 +89,19 @@ These two result sets are fused using **Reciprocal Rank Fusion (RRF)**, then re-
 
 ### Files Involved
 
-| File | Role |
-|------|------|
-| `routers/search.py` | HTTP endpoint, dependency injection, error handling |
-| `services/search_service.py` | Core orchestrator — parallel execution, RRF merge, confidence scoring |
-| `services/embedding_service.py` | OpenAI embedding generation (sync for ingestion, async for search) |
-| `services/reranking_service.py` | Cross-encoder reranking with `ms-marco-MiniLM-L6-v2` |
-| `services/query_expansion_service.py` | GPT-4o-mini query expansion (⚠️ **exists but NOT integrated**) |
-| `models.py` | Pydantic schemas: `SearchRequest`, `SearchResponse`, `SearchResultItem` |
-| `migrations/001_ingestion_pipeline.sql` | Creates `document_chunks` table, HNSW index, `search_vector` column + trigger |
-| `migrations/002_search_function.sql` | `match_document_chunks()` SQL function (legacy — superseded by inline SQL) |
-| `migrations/003_search_performance.sql` | Composite + partial indexes for search query optimization |
-| `tasks/ingest.py` | Ingestion pipeline that makes documents searchable (extract → classify → embed → persist) |
-| `tasks/reindex.py` | Re-embeds all documents when embedding model changes |
+| File                                    | Role                                                                                      |
+| --------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `routers/search.py`                     | HTTP endpoint, dependency injection, error handling                                       |
+| `services/search_service.py`            | Core orchestrator — parallel execution, RRF merge, confidence scoring                     |
+| `services/embedding_service.py`         | OpenAI embedding generation (sync for ingestion, async for search)                        |
+| `services/reranking_service.py`         | Cross-encoder reranking with `ms-marco-MiniLM-L6-v2`                                      |
+| `services/query_expansion_service.py`   | GPT-4o-mini query expansion (⚠️ **exists but NOT integrated**)                            |
+| `models.py`                             | Pydantic schemas: `SearchRequest`, `SearchResponse`, `SearchResultItem`                   |
+| `migrations/001_ingestion_pipeline.sql` | Creates `document_chunks` table, HNSW index, `search_vector` column + trigger             |
+| `migrations/002_search_function.sql`    | `match_document_chunks()` SQL function (legacy — superseded by inline SQL)                |
+| `migrations/003_search_performance.sql` | Composite + partial indexes for search query optimization                                 |
+| `tasks/ingest.py`                       | Ingestion pipeline that makes documents searchable (extract → classify → embed → persist) |
+| `tasks/reindex.py`                      | Re-embeds all documents when embedding model changes                                      |
 
 ---
 
@@ -112,6 +112,7 @@ These two result sets are fused using **Reciprocal Rank Fusion (RRF)**, then re-
 **What it does:** Exposes a single `POST /search` endpoint that accepts a JSON body and returns ranked results.
 
 **Request Model (`SearchRequest`):**
+
 ```python
 {
     "query": "tax documents 2024",   # 1–500 chars, required
@@ -121,6 +122,7 @@ These two result sets are fused using **Reciprocal Rank Fusion (RRF)**, then re-
 ```
 
 **Response Model (`SearchResponse`):**
+
 ```python
 {
     "query": "tax documents 2024",
@@ -142,6 +144,7 @@ These two result sets are fused using **Reciprocal Rank Fusion (RRF)**, then re-
 ```
 
 **Key design decisions:**
+
 - The `SearchService` is instantiated once via `@lru_cache` and reused across all requests — this avoids repeated model loading and connection pool creation.
 - All search errors are caught and returned as `503 Service Unavailable` to prevent leaking internal details.
 - The endpoint is protected by `get_current_user` — all results are scoped to the authenticated user.
@@ -150,7 +153,7 @@ These two result sets are fused using **Reciprocal Rank Fusion (RRF)**, then re-
 
 ### 3.2 Embedding Service (`services/embedding_service.py`)
 
-**What it does:** Converts text into 1536-dimensional vectors using OpenAI's `text-embedding-3-large` model. These vectors capture *semantic meaning* — similar concepts produce vectors that are close together in vector space.
+**What it does:** Converts text into 1536-dimensional vectors using OpenAI's `text-embedding-3-large` model. These vectors capture _semantic meaning_ — similar concepts produce vectors that are close together in vector space.
 
 **How it works:**
 
@@ -182,6 +185,7 @@ These two result sets are fused using **Reciprocal Rank Fusion (RRF)**, then re-
 **What it does:** Finds documents whose chunk embeddings are closest to the query embedding using cosine distance.
 
 **The SQL (simplified):**
+
 ```sql
 -- Step 1: Find the closest chunk embeddings
 WITH sem_chunks AS (
@@ -203,6 +207,7 @@ ORDER BY document_id, distance;
 ```
 
 **Key design decisions:**
+
 - **`scan_limit = limit × 5`** — Over-fetches chunks so that `DISTINCT ON` has enough candidates per document. A document may have 50 chunks but we only want the single best-matching one.
 - **HNSW parameters** — `ef_search = 64` (lowered from 100) and `iterative_scan = relaxed_order` are set via `SET LOCAL` in a single round-trip.
 - **Connection retry** — Automatically retries once on connection errors, closing the broken connection so the pool doesn't reuse it.
@@ -214,6 +219,7 @@ ORDER BY document_id, distance;
 **What it does:** Finds documents using PostgreSQL's full-text search engine, matching against a pre-built `tsvector` column.
 
 **The SQL:**
+
 ```sql
 SELECT d.id, d.title, ...,
        ts_rank_cd(d.search_vector, websearch_to_tsquery('english', :query)) AS kw_score
@@ -238,6 +244,7 @@ search_vector :=
 This means title matches rank higher than summary matches, which rank higher than filename matches. The `ts_rank_cd` function considers both term frequency and the weights above.
 
 **`websearch_to_tsquery`** is used (not `plainto_tsquery`) — this gives users Google-like syntax support:
+
 - `tax return` → matches documents containing both words
 - `"tax return"` → matches the exact phrase
 - `tax OR return` → matches either word
@@ -251,13 +258,14 @@ This means title matches rank higher than summary matches, which rank higher tha
 
 **How RRF works:**
 
-For each result, a score is calculated based on its *rank* (not its raw score) in each list:
+For each result, a score is calculated based on its _rank_ (not its raw score) in each list:
 
 ```
 RRF_score(doc) = Σ  1 / (k + rank_in_list)
 ```
 
 Where `k = 50` (a smoothing constant). This means:
+
 - Rank 1 in a list contributes `1/51 ≈ 0.0196`
 - Rank 2 contributes `1/52 ≈ 0.0192`
 - Rank 10 contributes `1/60 ≈ 0.0167`
@@ -265,10 +273,12 @@ Where `k = 50` (a smoothing constant). This means:
 A document that appears in **both** lists gets scores from both, naturally boosting it to the top.
 
 **Filtering logic:**
+
 - A document is kept if its cosine similarity ≥ 0.3 (the `MIN_SIMILARITY` threshold) **OR** it appeared in the keyword results.
 - This prevents low-quality vector matches from polluting results, while ensuring keyword matches (which are always relevant by definition) are never filtered out.
 
 **Why RRF over alternatives:**
+
 - RRF is rank-based, not score-based, so it doesn't require normalizing the wildly different scales of cosine similarity (0–1) and BM25/ts_rank scores (0–∞).
 - It's simple, fast (<1 ms), and well-studied in information retrieval literature.
 
@@ -276,7 +286,7 @@ A document that appears in **both** lists gets scores from both, naturally boost
 
 ### 3.7 Reranker Service (`services/reranking_service.py`)
 
-**What it does:** Re-scores the merged results using a **cross-encoder** model that reads the query and each document snippet *together* to produce a fine-grained relevance score.
+**What it does:** Re-scores the merged results using a **cross-encoder** model that reads the query and each document snippet _together_ to produce a fine-grained relevance score.
 
 **Model:** `cross-encoder/ms-marco-MiniLM-L6-v2` — a lightweight (22M params, ~100 MB) model trained on the MS MARCO passage ranking dataset.
 
@@ -288,8 +298,9 @@ A document that appears in **both** lists gets scores from both, naturally boost
 4. Attaches the raw `rerank_score` to each result for downstream confidence scoring.
 
 **Why this matters:**
-- Vector search uses a **bi-encoder** — it embeds the query and document *independently*, then measures distance. This is fast but loses nuance.
-- The cross-encoder reads query + document *together* using full attention, catching subtle relevance signals the bi-encoder misses.
+
+- Vector search uses a **bi-encoder** — it embeds the query and document _independently_, then measures distance. This is fast but loses nuance.
+- The cross-encoder reads query + document _together_ using full attention, catching subtle relevance signals the bi-encoder misses.
 - Example: For query "bank statement", a bi-encoder might rank "river bank erosion study" high because "bank" is semantically loaded. The cross-encoder understands the full context and demotes it.
 
 **Startup optimization:** The model is pre-loaded in a background thread at module import time, so the 500–1500 ms model load never hits a user request.
@@ -302,14 +313,15 @@ A document that appears in **both** lists gets scores from both, naturally boost
 
 **Input signals and their weights:**
 
-| Signal | Weight | Description |
-|--------|--------|-------------|
-| RRF confidence | 0.45 | Normalized RRF score (relative to top result) |
-| Similarity confidence | 0.25 | Cosine similarity rescaled from `[MIN_SIMILARITY, 1.0]` → `[0, 1]` |
-| Keyword confidence | 0.15 | Log-scaled keyword score (relative to top keyword result) |
-| Rank confidence | 0.15 | Position-based decay: rank 1 = 1.0, last = 0.0 |
+| Signal                | Weight | Description                                                        |
+| --------------------- | ------ | ------------------------------------------------------------------ |
+| RRF confidence        | 0.45   | Normalized RRF score (relative to top result)                      |
+| Similarity confidence | 0.25   | Cosine similarity rescaled from `[MIN_SIMILARITY, 1.0]` → `[0, 1]` |
+| Keyword confidence    | 0.15   | Log-scaled keyword score (relative to top keyword result)          |
+| Rank confidence       | 0.15   | Position-based decay: rank 1 = 1.0, last = 0.0                     |
 
 **If reranking is active**, the final score is:
+
 ```
 confidence = (sigmoid(rerank_score) × 0.65) + (retrieval_confidence × 0.35)
 ```
@@ -325,6 +337,7 @@ confidence = (sigmoid(rerank_score) × 0.65) + (retrieval_confidence × 0.35)
 **✅ IMPLEMENTED** — Replaces the old unused `QueryExpansionService`. Now fully integrated into the search pipeline as Phase 0.
 
 **Key capabilities:**
+
 - **Multilingual translation** — "Trouve tous mes documents avec un neq" → English keyword terms
 - **Domain abbreviation expansion** — "NEQ" → "NEQ numéro entreprise Québec business number registration"
 - **Semantic gap bridging** — "find my rut number" → "RUT Rol Único Tributario Chilean tax ID identification number"
@@ -374,20 +387,20 @@ Phase 7: ░░░░░░░░░░░░░░░░░░░░░░░�
 
 ### Tables
 
-| Table | Purpose |
-|-------|---------|
-| `documents` | One row per uploaded document. Contains metadata, classification, and the `search_vector` tsvector column. |
-| `document_chunks` | One row per text chunk. Contains the chunk text, its embedding vector, and the embedding model name. |
+| Table             | Purpose                                                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------------------------------- |
+| `documents`       | One row per uploaded document. Contains metadata, classification, and the `search_vector` tsvector column. |
+| `document_chunks` | One row per text chunk. Contains the chunk text, its embedding vector, and the embedding model name.       |
 
 ### Indexes
 
-| Index | Type | Purpose |
-|-------|------|---------|
-| `idx_document_chunks_embedding` | HNSW (`vector_cosine_ops`) | Approximate nearest neighbor search on chunk embeddings |
-| `idx_documents_search_vector` | GIN | Full-text search on the `search_vector` tsvector column |
-| `idx_documents_user_status_category` | B-tree composite | Covers the WHERE clause of both search queries |
-| `idx_documents_ready` | B-tree partial (WHERE status='READY') | Skips non-READY rows entirely (~95%+ of queries) |
-| `idx_chunks_model_doc` | B-tree composite (WHERE embedding IS NOT NULL) | Covers the vector search JOIN filter |
+| Index                                | Type                                           | Purpose                                                 |
+| ------------------------------------ | ---------------------------------------------- | ------------------------------------------------------- |
+| `idx_document_chunks_embedding`      | HNSW (`vector_cosine_ops`)                     | Approximate nearest neighbor search on chunk embeddings |
+| `idx_documents_search_vector`        | GIN                                            | Full-text search on the `search_vector` tsvector column |
+| `idx_documents_user_status_category` | B-tree composite                               | Covers the WHERE clause of both search queries          |
+| `idx_documents_ready`                | B-tree partial (WHERE status='READY')          | Skips non-READY rows entirely (~95%+ of queries)        |
+| `idx_chunks_model_doc`               | B-tree composite (WHERE embedding IS NOT NULL) | Covers the vector search JOIN filter                    |
 
 ### Connection Pool
 
@@ -414,7 +427,7 @@ Upload → Extract (Docling) → Classify (GPT-4o-mini) → Embed (OpenAI) → P
 4. **Persist** — Chunks + embeddings are written to `document_chunks`. The document row is updated with classification data, which triggers the `search_vector` update via the PostgreSQL trigger.
 5. **Status** — Document status is set to `READY`, making it eligible for search queries.
 
-**Re-indexing** (`tasks/reindex.py`) — When the embedding model changes, all documents are re-chunked and re-embedded. This is resumable via Redis progress tracking.
+**Re-indexing** (`tasks/reindex.py`) — When the embedding model changes, all documents are re-chunked and re-embedded. This is resumable via PGMQ progress tracking.
 
 ---
 
@@ -430,7 +443,7 @@ The search system is already well-engineered in several ways:
 
 4. **Cross-encoder reranking** — Most search systems stop at bi-encoder retrieval. Adding a cross-encoder dramatically improves ranking quality for minimal latency cost (~30 ms).
 
-5. **Confidence scoring** — The multi-signal weighted average (with reranker override and monotonicity enforcement) produces scores that are *interpretable* by the frontend, not just relative orderings.
+5. **Confidence scoring** — The multi-signal weighted average (with reranker override and monotonicity enforcement) produces scores that are _interpretable_ by the frontend, not just relative orderings.
 
 6. **Connection resilience** — Automatic retry on connection errors with proper broken-connection cleanup prevents cascading failures.
 
@@ -533,6 +546,7 @@ The `category` filter accepts a single string. Users can't search across multipl
 **Severity: Low**
 
 `test_search_service.py` now has **5 tests** (was 3):
+
 - RRF merge retains keyword scores
 - Confidence scores are monotonic and normalized
 - Post-rerank confidence scores work correctly
@@ -546,13 +560,15 @@ Still missing: edge cases, connection failure handling, concurrent stress.
 ## 9. Improvement Proposals
 
 ### Improvement 1: Integrate Query Expansion
+
 **Priority: 🔴 High | Effort: Small | Impact: High**
 
 Wire the existing `QueryExpansionService` into the search pipeline for short queries (≤3 words).
 
 **What to change:**
+
 - In `SearchService.search()`, call `QueryExpansionService.expand()` on the raw query before passing it to the keyword search.
-- Use the *original* query for the embedding (since OpenAI embeddings handle short queries well) but the *expanded* query for keyword search.
+- Use the _original_ query for the embedding (since OpenAI embeddings handle short queries well) but the _expanded_ query for keyword search.
 
 **Benefit to the app:** Users typing short, vague queries ("tax", "medical", "car") will get dramatically better keyword results. The infrastructure cost is one GPT-4o-mini call (~$0.0001) only for queries ≤3 words, and only on the keyword path. This is the single highest-ROI change because the code is already written.
 
@@ -618,7 +634,7 @@ ts_headline('english', c.content,
 
 For vector-only matches (no keyword hit), extract the most relevant 300-char window by finding the chunk region with the highest density of query terms.
 
-**Benefit to the app:** Users immediately see *why* a document matched their query, not just the beginning of some chunk. Highlighted terms create a visual "scent of relevance" that helps users quickly scan results and click the right one. This directly improves perceived search quality and reduces time-to-find.
+**Benefit to the app:** Users immediately see _why_ a document matched their query, not just the beginning of some chunk. Highlighted terms create a visual "scent of relevance" that helps users quickly scan results and click the right one. This directly improves perceived search quality and reduces time-to-find.
 
 ---
 
@@ -662,6 +678,7 @@ async with pool.acquire() as conn:
 ```
 
 **Benefit to the app:**
+
 - Eliminates thread pool overhead and the 4-worker concurrency bottleneck.
 - True async I/O means the event loop is never blocked — other requests (uploads, document listing) aren't delayed by concurrent searches.
 - Supports more concurrent searches with fewer system resources (threads are expensive; async coroutines are cheap).
@@ -720,6 +737,7 @@ CREATE TABLE search_analytics (
 ```
 
 Insert a row at the end of every search. Periodically analyze for:
+
 - Zero-result queries (→ improve coverage)
 - Popular queries (→ pre-warm cache)
 - Slow queries (→ performance investigation)
@@ -750,45 +768,47 @@ Update SQL: `AND (%(categories)s IS NULL OR d.category = ANY(%(categories)s))`.
 ## 10. Implementation Status
 
 ### ✅ Completed
-| # | Improvement | Status |
-|---|------------|--------|
-| 1 | Query understanding (multilingual + domain expansion) | ✅ Implemented — replaces old unused QueryExpansionService |
-| 2 | Tags in search_vector | ✅ Migration 004 |
-| 3 | Typo tolerance (pg_trgm + fuzzy fallback) | ✅ Migration 004 + `_fuzzy_search()` |
-| 6 | psycopg3 async migration | ✅ `AsyncConnectionPool` + `dict_row` + pgvector |
-| 9 | Search analytics | ✅ `search_analytics` table + fire-and-forget INSERT |
-| — | GPT Vision fallback for poor image OCR | ✅ Extract + classify in one call |
-| — | Enriched classification (number pattern detection) | ✅ Updated prompt detects RUT, NEQ, SSN, etc. |
-| — | Expanded test coverage | ✅ 5 tests (was 3) |
+
+| #   | Improvement                                           | Status                                                     |
+| --- | ----------------------------------------------------- | ---------------------------------------------------------- |
+| 1   | Query understanding (multilingual + domain expansion) | ✅ Implemented — replaces old unused QueryExpansionService |
+| 2   | Tags in search_vector                                 | ✅ Migration 004                                           |
+| 3   | Typo tolerance (pg_trgm + fuzzy fallback)             | ✅ Migration 004 + `_fuzzy_search()`                       |
+| 6   | psycopg3 async migration                              | ✅ `AsyncConnectionPool` + `dict_row` + pgvector           |
+| 9   | Search analytics                                      | ✅ `search_analytics` table + fire-and-forget INSERT       |
+| —   | GPT Vision fallback for poor image OCR                | ✅ Extract + classify in one call                          |
+| —   | Enriched classification (number pattern detection)    | ✅ Updated prompt detects RUT, NEQ, SSN, etc.              |
+| —   | Expanded test coverage                                | ✅ 5 tests (was 3)                                         |
 
 ### 📅 Remaining
-| # | Improvement | Effort |
-|---|------------|--------|
-| 4 | Smart snippets with highlights | ~1 day |
-| 5 | Recency boosting | ~1 hour |
-| 7 | Search pagination | ~1 hour |
-| 8 | Unify document list search | ~1 day |
-| 10 | Multi-category filter | ~30 min |
+
+| #   | Improvement                    | Effort  |
+| --- | ------------------------------ | ------- |
+| 4   | Smart snippets with highlights | ~1 day  |
+| 5   | Recency boosting               | ~1 hour |
+| 7   | Search pagination              | ~1 hour |
+| 8   | Unify document list search     | ~1 day  |
+| 10  | Multi-category filter          | ~30 min |
 
 ---
 
 ## Appendix: File Reference
 
-| File | Role |
-|------|------|
-| `routers/search.py` | HTTP endpoint + service wiring |
-| `services/search_service.py` | Core hybrid search orchestrator (psycopg3 async) |
-| `services/embedding_service.py` | OpenAI embedding generation (sync + async) |
-| `services/reranking_service.py` | Cross-encoder reranking (ms-marco-MiniLM-L6-v2) |
-| `services/query_expansion_service.py` | Multilingual query understanding + domain expansion |
-| `services/extraction_service.py` | Docling extraction + GPT Vision fallback |
-| `services/classification_service.py` | GPT-4o-mini classification (with number pattern detection) |
-| `services/document_service.py` | Document CRUD (has separate ILIKE search) |
-| `models.py` | Pydantic schemas |
-| `migrations/001_ingestion_pipeline.sql` | Core tables + indexes |
-| `migrations/002_search_function.sql` | Legacy SQL function |
-| `migrations/003_search_performance.sql` | Composite + partial indexes |
-| `migrations/004_search_tags_trgm_analytics.sql` | Tags in search_vector, pg_trgm, search_analytics |
-| `tasks/ingest.py` | Ingestion pipeline (with vision classification skip) |
-| `tasks/reindex.py` | Re-embedding pipeline |
-| `tests/test_search_service.py` | Search tests (5 tests) |
+| File                                            | Role                                                       |
+| ----------------------------------------------- | ---------------------------------------------------------- |
+| `routers/search.py`                             | HTTP endpoint + service wiring                             |
+| `services/search_service.py`                    | Core hybrid search orchestrator (psycopg3 async)           |
+| `services/embedding_service.py`                 | OpenAI embedding generation (sync + async)                 |
+| `services/reranking_service.py`                 | Cross-encoder reranking (ms-marco-MiniLM-L6-v2)            |
+| `services/query_expansion_service.py`           | Multilingual query understanding + domain expansion        |
+| `services/extraction_service.py`                | Docling extraction + GPT Vision fallback                   |
+| `services/classification_service.py`            | GPT-4o-mini classification (with number pattern detection) |
+| `services/document_service.py`                  | Document CRUD (has separate ILIKE search)                  |
+| `models.py`                                     | Pydantic schemas                                           |
+| `migrations/001_ingestion_pipeline.sql`         | Core tables + indexes                                      |
+| `migrations/002_search_function.sql`            | Legacy SQL function                                        |
+| `migrations/003_search_performance.sql`         | Composite + partial indexes                                |
+| `migrations/004_search_tags_trgm_analytics.sql` | Tags in search_vector, pg_trgm, search_analytics           |
+| `tasks/ingest.py`                               | Ingestion pipeline (with vision classification skip)       |
+| `tasks/reindex.py`                              | Re-embedding pipeline                                      |
+| `tests/test_search_service.py`                  | Search tests (5 tests)                                     |

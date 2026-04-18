@@ -1,25 +1,23 @@
 import logging
 from contextlib import asynccontextmanager
 
-from arq.connections import create_pool
 from fastapi import FastAPI
 
 from backend.config import get_settings
+from backend.queue import close_queue_pool, init_queue_pool
 from backend.routers import auth, documents, health, jobs, search, upload, usage
-from backend.worker import get_redis_settings
 
 logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: create ARQ pool for job enqueuing
+    # Startup: create PGMQ queue pool for job enqueuing
     try:
-        app.state.arq_pool = await create_pool(get_redis_settings())
-        logger.info("ARQ Redis pool connected")
+        await init_queue_pool()
+        logger.info("PGMQ queue pool connected")
     except Exception:
-        logger.warning("Redis not available — jobs will not be enqueued")
-        app.state.arq_pool = None
+        logger.warning("PGMQ queue pool not available — jobs will not be enqueued")
 
     # ── Search subsystem warm-up ────────────────────────────────────────
     # The reranker model is already pre-loading via a background thread
@@ -39,8 +37,7 @@ async def lifespan(app: FastAPI):
         await close_pool()
     except Exception as exc:
         logger.warning("Search DB pool close failed: %s", exc)
-    if getattr(app.state, "arq_pool", None):
-        await app.state.arq_pool.close()
+    await close_queue_pool()
 
 
 def create_app() -> FastAPI:

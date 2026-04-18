@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from backend.auth import get_current_user, get_supabase_client
 from backend.config import get_settings
+from backend.queue import send_job
 from backend.services.job_service import JobService
 from backend.services.document_service import DocumentService
 
@@ -70,9 +71,7 @@ async def retry_document(
     doc_svc.set_status(document_id, "PENDING_UPLOAD")
 
     # Enqueue the worker task
-    redis = getattr(request.app.state, "arq_pool", None)
-    if redis:
-        await redis.enqueue_job("process_document", document_id, job_id)
+    await send_job("ingestion_jobs", {"document_id": document_id, "job_id": job_id})
 
     return {"job_id": job_id, "status": "queued"}
 
@@ -102,9 +101,7 @@ async def reprocess_document(
     doc_svc.set_status(document_id, "PENDING_UPLOAD")
 
     # Enqueue the worker task (same pipeline as a fresh upload)
-    redis = getattr(request.app.state, "arq_pool", None)
-    if redis:
-        await redis.enqueue_job("process_document", document_id, job_id)
+    await send_job("ingestion_jobs", {"document_id": document_id, "job_id": job_id})
 
     return {"job_id": job_id, "status": "queued"}
 
@@ -129,10 +126,5 @@ async def trigger_reindex(request: Request):
 
         await _auth(request)
 
-    from arq import create_pool
-
-    from backend.worker import get_redis_settings
-
-    redis = await create_pool(get_redis_settings())
-    job = await redis.enqueue_job("reindex_all_documents")
-    return {"job_id": job.job_id, "status": "queued"}
+    msg_id = await send_job("reindex_jobs", {"run": "manual"})
+    return {"job_id": str(msg_id), "status": "queued"}

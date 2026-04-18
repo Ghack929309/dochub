@@ -15,12 +15,10 @@ from backend.services.upload_service import UploadService
 router = APIRouter(prefix="/upload", tags=["upload"])
 
 
-def _get_upload_service(request: Request) -> UploadService:
-    redis = getattr(request.app.state, "arq_pool", None)
+def _get_upload_service() -> UploadService:
     return UploadService(
         supabase=get_supabase_client(),
         storage=StorageService(),
-        redis=redis,
     )
 
 

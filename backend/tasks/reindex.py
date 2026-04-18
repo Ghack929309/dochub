@@ -43,9 +43,11 @@ async def reindex_all_documents(ctx: dict) -> dict:
     Re-chunk and re-embed every READY document using the current
     embedding model and chunking settings.
 
-    Resumable: tracks processed doc IDs in Redis so retries skip
-    documents that were already successfully re-indexed.
+    Resumable: tracks processed doc IDs in the reindex_progress Postgres
+    table so retries skip documents that were already successfully re-indexed.
     """
+    import psycopg
+
     settings = get_settings()
     supabase = create_client(
         settings.supabase_url,
@@ -59,14 +61,16 @@ async def reindex_all_documents(ctx: dict) -> dict:
     extraction = _extraction()
     current_model = embedding.model_name
 
-    # ── Resume support via Redis set ──────────────────────────────────────
-    redis = ctx.get("redis")
-    progress_key = "reindex:processed_ids"
+    # ── Resume support via reindex_progress table ─────────────────────────
+    reindex_run = ctx.get("run", "default")
 
     already_done: set[str] = set()
-    if redis:
-        raw = await redis.smembers(progress_key)
-        already_done = {m.decode() if isinstance(m, bytes) else m for m in raw}
+    with psycopg.connect(settings.database_url) as conn:
+        rows = conn.execute(
+            "SELECT document_id FROM reindex_progress WHERE reindex_run = %s",
+            [reindex_run],
+        ).fetchall()
+        already_done = {r[0] for r in rows}
         if already_done:
             logger.info(
                 "🔄 [reindex] Resuming — %d documents already completed in previous attempt",
@@ -177,8 +181,11 @@ async def reindex_all_documents(ctx: dict) -> dict:
             )
 
             # Mark this document as done so retries skip it
-            if redis:
-                await redis.sadd(progress_key, doc_id)
+            with psycopg.connect(settings.database_url) as conn:
+                conn.execute(
+                    "INSERT INTO reindex_progress (reindex_run, document_id) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+                    [reindex_run, doc_id],
+                )
 
         except Exception as exc:
             doc_s = time.perf_counter() - t_doc
@@ -196,10 +203,14 @@ async def reindex_all_documents(ctx: dict) -> dict:
     )
 
     # Clean up progress tracking now that the full batch is done
-    if redis and not failed:
-        await redis.delete(progress_key)
+    if not failed:
+        with psycopg.connect(settings.database_url) as conn:
+            conn.execute(
+                "DELETE FROM reindex_progress WHERE reindex_run = %s",
+                [reindex_run],
+            )
         logger.info("🔄 [reindex] Cleared resume state (all docs succeeded)")
-    elif redis and failed:
+    else:
         logger.info(
             "🔄 [reindex] Kept resume state (%d failed docs will retry next run)",
             failed,
