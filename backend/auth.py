@@ -67,18 +67,32 @@ async def get_current_user(request: Request):
         )
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token has expired")
-    except (jwt.InvalidTokenError, jwt.exceptions.PyJWKClientError) as e:
-        # JWKS verification failed (no keys published, network issue, etc.)
-        # Fall back to remote Supabase auth
-        logger.warning("JWKS verification failed: %s — falling back to remote auth", e)
-        client = get_supabase_client()
-        try:
-            response = client.auth.get_user(token)
-        except Exception:
-            raise HTTPException(status_code=401, detail="Invalid token")
-        if response.user is None:
-            raise HTTPException(status_code=401, detail="Invalid or expired token")
-        return response.user
+    except (jwt.InvalidTokenError, jwt.exceptions.PyJWKClientError, jwt.exceptions.PyJWKSetError) as e:
+        # JWKS verification failed — try HS256 with the configured JWT secret
+        settings = get_settings()
+        if settings.supabase_jwt_secret:
+            try:
+                payload = jwt.decode(
+                    token,
+                    settings.supabase_jwt_secret,
+                    algorithms=["HS256"],
+                    audience="authenticated",
+                )
+            except jwt.ExpiredSignatureError:
+                raise HTTPException(status_code=401, detail="Token has expired")
+            except jwt.InvalidTokenError:
+                raise HTTPException(status_code=401, detail="Invalid token")
+        else:
+            # Last resort: remote Supabase auth
+            logger.warning("JWKS verification failed: %s — falling back to remote auth", e)
+            client = get_supabase_client()
+            try:
+                response = client.auth.get_user(token)
+            except Exception:
+                raise HTTPException(status_code=401, detail="Invalid token")
+            if response.user is None:
+                raise HTTPException(status_code=401, detail="Invalid or expired token")
+            return response.user
 
     user_id = payload.get("sub")
     email = payload.get("email", "")

@@ -113,7 +113,7 @@ async def reprocess_document(
 async def trigger_reindex(request: Request):
     """Trigger re-indexing of all documents with current embedding model.
 
-    Accepts either a valid user JWT or the SUPABASE_SECRET_KEY as Bearer token.
+    Accepts either a valid user JWT or the SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_ANON_KEY) as Bearer token.
     """
     auth_header = request.headers.get("authorization", "")
     if not auth_header.startswith("Bearer "):
@@ -123,7 +123,7 @@ async def trigger_reindex(request: Request):
     settings = get_settings()
 
     # Allow service-key auth for admin/CLI callers
-    if token != settings.supabase_secret_key:
+    if token != settings.supabase_key:
         # Fall back to normal user auth
         from backend.auth import get_current_user as _auth
 
