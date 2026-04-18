@@ -11,7 +11,7 @@ import { env } from "~/utils/env.server";
  * Reads and writes session cookies from/to the request/response.
  */
 export function createSupabaseClient(request: Request, headers: Headers) {
-  return createServerClient(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY, {
+  return createServerClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
     cookies: {
       getAll() {
         return parseCookieHeader(request.headers.get("Cookie") ?? "").map(
@@ -37,5 +37,5 @@ export function createSupabaseClient(request: Request, headers: Headers) {
  */
 export const supabaseAdmin = createClient(
   env.SUPABASE_URL,
-  env.SUPABASE_SECRET_KEY,
+  env.SUPABASE_SERVICE_ROLE_KEY,
 );
