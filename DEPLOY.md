@@ -7,9 +7,8 @@ The guide assumes this target architecture:
 - Frontend SSR app on one public domain, such as `https://example.com`
 - FastAPI backend on a separate API subdomain, such as `https://api.example.com`
 - Better Auth running inside the frontend app
-- PostgreSQL with `pgvector` running on the Hetzner server
-- Redis running on the Hetzner server
-- ARQ worker running on the Hetzner server
+- PostgreSQL with `pgvector` and `pgmq` running on the Hetzner server
+- PGMQ worker running on the Hetzner server
 - Tigris kept as the object storage provider
 - OpenAI kept as the AI provider
 - Caddy used as the reverse proxy and HTTPS terminator
@@ -60,15 +59,14 @@ You will run six services on the Hetzner server:
 | `caddy`    | HTTPS, reverse proxy, automatic certificates | Yes                |
 | `frontend` | React Router SSR app and Better Auth         | Yes                |
 | `backend`  | FastAPI application                          | Yes, through Caddy |
-| `worker`   | ARQ background worker for ingestion jobs     | No                 |
-| `postgres` | PostgreSQL + `pgvector`                      | No                 |
-| `redis`    | Job queue backing store                      | No                 |
+| `worker`   | PGMQ background worker for ingestion jobs    | No                 |
+| `postgres` | PostgreSQL + `pgvector` + `pgmq`             | No                 |
 
 Important clarification:
 
 - `No` in the `Public?` column does not mean these services run somewhere else.
 - It means they still run on the Hetzner server, but they are private internal services.
-- In practice, `worker`, `postgres`, and `redis` should run on the same Hetzner machine through Docker Compose, but they should not be exposed directly to the public internet.
+- In practice, `worker` and `postgres` should run on the same Hetzner machine through Docker Compose, but they should not be exposed directly to the public internet.
 - Only Caddy and the application entrypoints should be reachable from outside the server.
 
 You will keep these external services:
@@ -92,7 +90,6 @@ Practical recommendation:
 Because file uploads are stored in Tigris, local disk is mostly used for:
 
 - PostgreSQL data
-- Redis append-only storage
 - Docker images and container layers
 - logs and backups
 
@@ -144,10 +141,6 @@ openssl rand -hex 32
 - `POSTGRES_PASSWORD`
 - `DATABASE_URL`
 - `DIRECT_URL`
-
-### Redis
-
-- `REDIS_URL`
 
 ### Tigris
 
@@ -337,8 +330,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
     healthcheck:
       test:
         [
@@ -356,20 +347,11 @@ services:
       dockerfile: backend/Dockerfile
     restart: unless-stopped
     command:
-      [
-        "uv",
-        "run",
-        "--directory",
-        "backend",
-        "arq",
-        "backend.worker.WorkerSettings",
-      ]
+      ["uv", "run", "--directory", "backend", "python", "-m", "backend.worker"]
     env_file:
       - .env.production
     depends_on:
       postgres:
-        condition: service_healthy
-      redis:
         condition: service_healthy
 
   postgres:
@@ -390,24 +372,10 @@ services:
       retries: 5
       start_period: 20s
 
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-
 volumes:
   caddy_data:
   caddy_config:
   postgres_data:
-  redis_data:
 ```
 
 ### 7. Add A Caddyfile
@@ -472,9 +440,6 @@ POSTGRES_PASSWORD=replace_me
 DATABASE_URL=postgresql://dochub:replace_me@postgres:5432/dochub
 DIRECT_URL=postgresql://dochub:replace_me@postgres:5432/dochub
 
-# Redis
-REDIS_URL=redis://redis:6379/0
-
 # Tigris
 TIGRIS_ACCESS_KEY_ID=replace_me
 TIGRIS_SECRET_ACCESS_KEY=replace_me
@@ -509,7 +474,7 @@ Recommended local checks:
 
 ```bash
 docker compose --env-file .env.production config
-docker compose --env-file .env.production up -d postgres redis
+docker compose --env-file .env.production up -d postgres
 docker compose --env-file .env.production run --rm frontend npx prisma migrate deploy
 docker compose --env-file .env.production exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < backend/migrations/001_ingestion_pipeline.sql
 docker compose --env-file .env.production exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < backend/migrations/002_search_function.sql
@@ -542,7 +507,6 @@ Allow inbound traffic only for:
 Do not expose these ports publicly:
 
 - `5432` PostgreSQL
-- `6379` Redis
 - internal app ports like `3000` and `8000`
 
 ### 3. Create DNS Records
@@ -647,10 +611,10 @@ If they do not exist yet, add them locally, commit them, and push them before co
 Run:
 
 ```bash
-docker compose --env-file .env.production up -d postgres redis
+docker compose --env-file .env.production up -d postgres
 ```
 
-This gives PostgreSQL and Redis time to initialize before the app starts.
+This gives PostgreSQL time to initialize before the app starts.
 
 ### 2. Run Prisma Migrations
 
@@ -697,7 +661,7 @@ Look for:
 
 - frontend server started successfully
 - backend server started successfully
-- worker connected to Redis
+- worker connected to PGMQ queue
 - Caddy obtained certificates
 - PostgreSQL accepted connections
 
@@ -721,7 +685,7 @@ Check these in order.
 - upload flow can request a presigned URL
 - file upload reaches Tigris
 - confirm-upload creates a document record
-- ARQ worker picks up the ingestion job
+- PGMQ worker picks up the ingestion job
 - search works
 
 ### Container checks
@@ -777,7 +741,7 @@ Before going live, confirm all of these are true:
 
 - SSH login uses keys, not passwords
 - PostgreSQL is not exposed publicly
-- Redis is not exposed publicly
+- PostgreSQL is not exposed publicly
 - only ports `80`, `443`, and controlled `22` are open
 - `.env.production` exists only on the server and is not committed to Git
 - Better Auth secret is strong and unique
@@ -865,9 +829,9 @@ Check:
 
 Check:
 
-- Redis is healthy
+- PostgreSQL is healthy
 - worker container is running
-- backend can connect to Redis
+- backend can connect to PGMQ queues
 - logs from `worker` and `backend`
 
 ### Upload succeeds but ingestion fails
@@ -993,7 +957,7 @@ jobs:
             set -e
             cd /opt/dochub/app
             git pull --ff-only
-            docker compose --env-file .env.production up -d postgres redis
+            docker compose --env-file .env.production up -d postgres
             docker compose --env-file .env.production run --rm frontend npx prisma migrate deploy
             docker compose --env-file .env.production exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < backend/migrations/001_ingestion_pipeline.sql
             docker compose --env-file .env.production exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < backend/migrations/002_search_function.sql
@@ -1024,7 +988,7 @@ Before announcing the app publicly, verify all of these:
 
 - Better Auth migration is complete
 - Supabase dependencies are removed from runtime paths
-- frontend, backend, worker, postgres, redis, and caddy all run in Docker Compose
+- frontend, backend, worker, postgres, and caddy all run in Docker Compose
 - DNS is correct for frontend and API domains
 - HTTPS works on both domains
 - database migrations run cleanly

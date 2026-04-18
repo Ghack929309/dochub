@@ -49,9 +49,6 @@ class Settings(BaseSettings):
         """
         return self.supabase_service_role_key or self.supabase_anon_key
 
-    # Redis / arq worker queue (Phase 4+)
-    redis_url: str = "redis://localhost:6379"
-
     # Tigris — S3-compatible object storage (Phase 3+)
     tigris_access_key_id: str = ""
     tigris_secret_access_key: str = ""

@@ -1,4 +1,4 @@
-.PHONY: dev dev-backend dev-frontend dev-worker dev-redis \
+.PHONY: dev dev-backend dev-frontend dev-worker \
         dev-selfhosted dev-backend-selfhosted dev-frontend-selfhosted dev-worker-selfhosted \
         install-backend install-frontend test-backend \
         migrate-cloud migrate-selfhosted \
@@ -18,8 +18,6 @@ SCP         := scp -i $(HETZNER_KEY) -o StrictHostKeyChecking=no
 dev:
 	@echo "Starting all services… [cloud Supabase] (Ctrl+C to stop)"
 	@trap 'kill 0; wait' INT TERM EXIT; \
-	( $(MAKE) dev-redis  2>&1 | sed 's/^/[redis]    /' ) & \
-	sleep 1; \
 	( $(MAKE) dev-backend 2>&1 | sed 's/^/[backend]  /' ) & \
 	( $(MAKE) dev-worker  2>&1 | sed 's/^/[worker]   /' ) & \
 	( $(MAKE) dev-frontend 2>&1 | sed 's/^/[frontend] /' ) & \
@@ -34,9 +32,9 @@ dev-backend:
 dev-frontend:
 	cd frontend && npm run dev --host
 
-## ARQ ingestion worker
+## PGMQ ingestion worker
 dev-worker:
-	PYTHONPATH=$(CURDIR) uv run --directory backend arq backend.worker.WorkerSettings
+	PYTHONPATH=$(CURDIR) uv run --directory backend python -m backend.worker
 
 ## ─── Self-Hosted Supabase ─────────────────────────────────────────────────────
 
@@ -44,8 +42,6 @@ dev-worker:
 dev-selfhosted:
 	@echo "Starting all services… [self-hosted Supabase] (Ctrl+C to stop)"
 	@trap 'kill 0; wait' INT TERM EXIT; \
-	( $(MAKE) dev-redis                2>&1 | sed 's/^/[redis]    /' ) & \
-	sleep 1; \
 	( $(MAKE) dev-backend-selfhosted   2>&1 | sed 's/^/[backend]  /' ) & \
 	( $(MAKE) dev-worker-selfhosted    2>&1 | sed 's/^/[worker]   /' ) & \
 	( $(MAKE) dev-frontend-selfhosted  2>&1 | sed 's/^/[frontend] /' ) & \
@@ -60,9 +56,9 @@ dev-backend-selfhosted:
 dev-frontend-selfhosted:
 	cd frontend && npm run dev:selfhosted --host
 
-## ARQ worker pointing at self-hosted Supabase
+## PGMQ worker pointing at self-hosted Supabase
 dev-worker-selfhosted:
-	APP_ENV=production PYTHONPATH=$(CURDIR) uv run --directory backend arq backend.worker.WorkerSettings
+	APP_ENV=production PYTHONPATH=$(CURDIR) uv run --directory backend python -m backend.worker
 
 ## ─── Shared ───────────────────────────────────────────────────────────────────
 
@@ -72,8 +68,6 @@ dev-worker-selfhosted:
 dev-selfhosted:
 	@echo "Starting all services… [self-hosted Supabase] (Ctrl+C to stop)"
 	@trap 'kill 0; wait' INT TERM EXIT; \
-	( $(MAKE) dev-redis                2>&1 | sed 's/^/[redis]    /' ) & \
-	sleep 1; \
 	( $(MAKE) dev-backend-selfhosted   2>&1 | sed 's/^/[backend]  /' ) & \
 	( $(MAKE) dev-worker-selfhosted    2>&1 | sed 's/^/[worker]   /' ) & \
 	( $(MAKE) dev-frontend-selfhosted  2>&1 | sed 's/^/[frontend] /' ) & \
@@ -88,16 +82,11 @@ dev-backend-selfhosted:
 dev-frontend-selfhosted:
 	cd frontend && npm run dev:selfhosted --host
 
-## ARQ worker pointing at self-hosted Supabase
+## PGMQ worker pointing at self-hosted Supabase
 dev-worker-selfhosted:
-	APP_ENV=production PYTHONPATH=$(CURDIR) uv run --directory backend arq backend.worker.WorkerSettings
+	APP_ENV=production PYTHONPATH=$(CURDIR) uv run --directory backend python -m backend.worker
 
 ## ─── Shared ───────────────────────────────────────────────────────────────────
-
-## Redis (requires Docker)
-dev-redis:
-	@docker rm -f dochub-redis 2>/dev/null || true
-	docker run --rm --name dochub-redis -p 6379:6379 redis:alpine
 
 ## Install backend Python dependencies
 install-backend:

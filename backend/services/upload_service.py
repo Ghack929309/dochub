@@ -3,7 +3,6 @@ from datetime import datetime
 from pathlib import PurePosixPath
 from uuid import uuid4
 
-from arq.connections import ArqRedis
 from fastapi import HTTPException
 from supabase import Client
 
@@ -17,6 +16,7 @@ from backend.models import (
     PresignRequest,
     PresignResponse,
 )
+from backend.queue import send_job
 from backend.services.job_service import JobService
 from backend.services.storage_service import StorageService
 
@@ -30,11 +30,9 @@ class UploadService:
         self,
         supabase: Client,
         storage: StorageService,
-        redis: ArqRedis | None = None,
     ):
         self._db = supabase
         self._storage = storage
-        self._redis = redis
 
     @staticmethod
     def _derive_title(filename: str) -> str:
@@ -111,12 +109,13 @@ class UploadService:
         job_svc = JobService(self._db)
         job = job_svc.create_job(document_id)
 
-        if self._redis and job:
+        if job:
             import asyncio
 
             async def _enqueue():
-                await self._redis.enqueue_job(
-                    "process_document", document_id, job["id"]
+                await send_job(
+                    "ingestion_jobs",
+                    {"document_id": document_id, "job_id": job["id"]},
                 )
 
             try:

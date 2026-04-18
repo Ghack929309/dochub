@@ -1,5 +1,5 @@
 """
-Ingestion pipeline task — runs inside the ARQ worker.
+Ingestion pipeline task — runs inside the PGMQ worker.
 
 Flow: download → extract (Docling) → classify (GPT-4o) → embed (OpenAI) → persist → reorganize S3
 """
