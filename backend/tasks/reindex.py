@@ -76,12 +76,11 @@ async def reindex_all_documents(ctx: dict) -> dict:
         settings.database_url, autocommit=True
     ) as pg_conn:
         # Read already-completed documents from a previous attempt
-        async with pg_conn.cursor() as cur:
-            await cur.execute(
-                "SELECT document_id FROM reindex_progress WHERE reindex_run = %s",
-                [reindex_run],
-            )
-            rows = await cur.fetchall()
+        cur = await pg_conn.execute(
+            "SELECT document_id FROM reindex_progress WHERE reindex_run = %s",
+            [reindex_run],
+        )
+        rows = await cur.fetchall()
         already_done: set[str] = {r[0] for r in rows}
         if already_done:
             logger.info(
@@ -188,12 +187,11 @@ async def reindex_all_documents(ctx: dict) -> dict:
                 )
 
                 # Mark this document as done so retries skip it
-                async with pg_conn.cursor() as cur:
-                    await cur.execute(
-                        "INSERT INTO reindex_progress (reindex_run, document_id)"
-                        " VALUES (%s, %s) ON CONFLICT DO NOTHING",
-                        [reindex_run, doc_id],
-                    )
+                await pg_conn.execute(
+                    "INSERT INTO reindex_progress (reindex_run, document_id)"
+                    " VALUES (%s, %s) ON CONFLICT DO NOTHING",
+                    [reindex_run, doc_id],
+                )
 
             except Exception as exc:
                 doc_s = time.perf_counter() - t_doc
@@ -212,11 +210,10 @@ async def reindex_all_documents(ctx: dict) -> dict:
 
         # Clean up progress tracking now that the full batch is done
         if not failed:
-            async with pg_conn.cursor() as cur:
-                await cur.execute(
-                    "DELETE FROM reindex_progress WHERE reindex_run = %s",
-                    [reindex_run],
-                )
+            await pg_conn.execute(
+                "DELETE FROM reindex_progress WHERE reindex_run = %s",
+                [reindex_run],
+            )
             logger.info("🔄 [reindex] Cleared resume state (all docs succeeded)")
         else:
             logger.info(
