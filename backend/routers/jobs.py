@@ -126,14 +126,5 @@ async def trigger_reindex(request: Request):
 
         await _auth(request)
 
-    try:
-        msg_id = await send_job("reindex_jobs", {"run": "manual"})
-    except Exception as exc:
-        raise HTTPException(
-            status_code=503,
-            detail=(
-                "Reindex queue is unavailable. Ensure the worker and queue database "
-                "are running before triggering reindex."
-            ),
-        ) from exc
+    msg_id = await send_job("reindex_jobs", {"run": "manual"})
     return {"job_id": str(msg_id), "status": "queued"}

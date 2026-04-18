@@ -1,7 +1,7 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from backend.config import get_settings
@@ -53,7 +53,7 @@ def create_app() -> FastAPI:
     )
 
     @app.exception_handler(QueueUnavailableError)
-    async def queue_unavailable_handler(request, exc: QueueUnavailableError):
+    async def queue_unavailable_handler(request: Request, exc: QueueUnavailableError):
         return JSONResponse(
             status_code=503,
             content={"detail": "Job queue is currently unavailable. Please try again later."},
