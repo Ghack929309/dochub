@@ -2,9 +2,10 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 
 from backend.config import get_settings
-from backend.queue import close_queue_pool, init_queue_pool
+from backend.queue import QueueUnavailableError, close_queue_pool, init_queue_pool
 from backend.routers import auth, documents, health, jobs, search, upload, usage
 
 logger = logging.getLogger(__name__)
@@ -50,6 +51,13 @@ def create_app() -> FastAPI:
         openapi_url="/api/openapi.json",
         lifespan=lifespan,
     )
+
+    @app.exception_handler(QueueUnavailableError)
+    async def queue_unavailable_handler(request, exc: QueueUnavailableError):
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Job queue is currently unavailable. Please try again later."},
+        )
 
     # Mount routers
     app.include_router(health.router)
