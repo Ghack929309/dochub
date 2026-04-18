@@ -1,14 +1,25 @@
+import os
 from functools import lru_cache
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-_ENV_FILE = Path(__file__).resolve().parent / ".env"
+_BASE_DIR = Path(__file__).resolve().parent
+_APP_ENV = os.getenv("APP_ENV", "development")
+print(f"app_env={_APP_ENV}")
+
+# Load env-specific file first (higher priority), fall back to .env.
+# pydantic-settings gives priority to the FIRST file in the list.
+_ENV_FILES: tuple[str, ...] = tuple(
+    str(p)
+    for p in [_BASE_DIR / f".env.{_APP_ENV}", _BASE_DIR / ".env"]
+    if p.exists()
+)
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=str(_ENV_FILE),
+        env_file=_ENV_FILES,
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -23,14 +34,20 @@ class Settings(BaseSettings):
 
     # Supabase (Phase 2+)
     supabase_url: str = ""
-    supabase_publishable_key: str = ""
+    supabase_anon_key: str = ""
+    supabase_anon_key: str = ""
     supabase_service_role_key: str = ""
-    supabase_secret_key: str = ""
+    supabase_jwt_secret: str = ""
 
     @property
     def supabase_key(self) -> str:
-        """Resolve the Supabase service key from either env var name."""
-        return self.supabase_service_role_key or self.supabase_secret_key
+        """Resolve the best available Supabase key.
+
+        Prefers service_role key (bypasses RLS) when present; falls back to
+        anon key for self-hosted instances that have not configured a separate
+        service role key yet.
+        """
+        return self.supabase_service_role_key or self.supabase_anon_key
 
     # Redis / arq worker queue (Phase 4+)
     redis_url: str = "redis://localhost:6379"

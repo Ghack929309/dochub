@@ -113,6 +113,12 @@ model Document {
   tags             String[]          @default([])
   metadata         Json?
 
+  // Backend pipeline fields
+  language         String?           @default("en")
+  extractedText    String?           @map("extracted_text")
+  pageCount        Int?              @default(0) @map("page_count")
+  chunkCount       Int?              @default(0) @map("chunk_count")
+
   // Embedding tracking
   embeddingModel   String?           @map("embedding_model")
   tokensUsed       Int?              @map("tokens_used")
@@ -150,8 +156,9 @@ model DocumentChunk {
   chunkIndex     Int                         @map("chunk_index")
   content        String
   tokenCount     Int                         @map("token_count")
-  embedding      Unsupported("vector(1536)")? 
+  embedding      Unsupported("vector(1536)")?
   embeddingModel String                      @map("embedding_model")
+  meta           Json?
   createdAt      DateTime                    @default(now()) @map("created_at")
 
   // Relations
@@ -169,6 +176,7 @@ model IngestionJob {
   stage         JobStage?
   attempt       Int       @default(0)
   error         String?
+  errorMessage  String?   @map("error_message")
   tokensUsed    Int?      @map("tokens_used")
   estimatedCost Float?    @map("estimated_cost")
   startedAt     DateTime? @map("started_at")
@@ -283,7 +291,7 @@ model UserUsage {
 
 model SearchAnalytics {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId          String   @map("user_id") @db.Uuid
+  userId          String   @map("user_id")
   query           String
   resultCount     Int      @map("result_count")
   latencyMs       Int      @map("latency_ms")
