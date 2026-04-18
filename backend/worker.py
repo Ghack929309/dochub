@@ -29,6 +29,8 @@ logging.basicConfig(
 
 logger = logging.getLogger(__name__)
 
+MAX_ATTEMPTS = 3  # 1 initial + 2 retries before dead-lettering (archive)
+
 _shutdown = False
 
 
@@ -43,27 +45,34 @@ async def _handle_ingestion(msg: QueueMessage) -> None:
     payload = msg.message
     document_id = payload["document_id"]
     job_id = payload["job_id"]
-    logger.info("Processing ingestion job: doc=%s job=%s", document_id, job_id)
+    logger.info("Processing ingestion job: doc=%s job=%s (attempt %d/%d)", document_id, job_id, msg.read_ct, MAX_ATTEMPTS)
     try:
         await process_document({}, document_id, job_id)
         await delete_job("ingestion_jobs", msg.msg_id)
         logger.info("Ingestion complete: doc=%s job=%s", document_id, job_id)
     except Exception:
-        logger.exception("Ingestion failed: doc=%s job=%s — message will reappear after VT", document_id, job_id)
-        # Message stays invisible until VT expires, then auto-retries
-        await archive_job("ingestion_jobs", msg.msg_id)
+        if msg.read_ct >= MAX_ATTEMPTS:
+            logger.exception("Ingestion failed after %d attempts — archiving to DLQ: doc=%s job=%s", msg.read_ct, document_id, job_id)
+            await archive_job("ingestion_jobs", msg.msg_id)
+        else:
+            logger.exception("Ingestion failed (attempt %d/%d) — will retry after VT: doc=%s job=%s", msg.read_ct, MAX_ATTEMPTS, document_id, job_id)
+            # Don't delete or archive — VT expires and message reappears automatically
 
 
 async def _handle_reindex(msg: QueueMessage) -> None:
     """Process a single reindex job message."""
-    logger.info("Processing reindex job: msg_id=%s", msg.msg_id)
+    logger.info("Processing reindex job: msg_id=%s (attempt %d/%d)", msg.msg_id, msg.read_ct, MAX_ATTEMPTS)
     try:
         result = await reindex_all_documents(msg.message)
         await delete_job("reindex_jobs", msg.msg_id)
         logger.info("Reindex complete: %s", result)
     except Exception:
-        logger.exception("Reindex failed — message will reappear after VT")
-        await archive_job("reindex_jobs", msg.msg_id)
+        if msg.read_ct >= MAX_ATTEMPTS:
+            logger.exception("Reindex failed after %d attempts — archiving to DLQ: msg_id=%s", msg.read_ct, msg.msg_id)
+            await archive_job("reindex_jobs", msg.msg_id)
+        else:
+            logger.exception("Reindex failed (attempt %d/%d) — will retry after VT: msg_id=%s", msg.read_ct, MAX_ATTEMPTS, msg.msg_id)
+            # Don't delete or archive — VT expires and message reappears automatically
 
 
 async def _poll_loop() -> None:
