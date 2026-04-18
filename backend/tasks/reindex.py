@@ -65,11 +65,13 @@ async def reindex_all_documents(ctx: dict) -> dict:
     reindex_run = ctx.get("run", "default")
 
     already_done: set[str] = set()
-    with psycopg.connect(settings.database_url) as conn:
-        rows = conn.execute(
-            "SELECT document_id FROM reindex_progress WHERE reindex_run = %s",
-            [reindex_run],
-        ).fetchall()
+    async with await psycopg.AsyncConnection.connect(settings.database_url) as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(
+                "SELECT document_id FROM reindex_progress WHERE reindex_run = %s",
+                [reindex_run],
+            )
+            rows = await cur.fetchall()
         already_done = {r[0] for r in rows}
         if already_done:
             logger.info(
