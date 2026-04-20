@@ -53,11 +53,11 @@ export const links: Route.LinksFunction = () => [
 
 export function meta() {
   return [
-    { title: "DocSavvy — Stop filing. Just ask." },
+    { title: "DocSavvy — Every document, one question away." },
     {
       name: "description",
       content:
-        "The AI personal document vault. DocSavvy reads every PDF, receipt, and Gmail attachment, files it into the right category, and finds anything in plain English.",
+        "The AI that finally understands your paperwork. Snap it, email it, or drop it in — DocSavvy reads every document, organizes them for you, and answers anything you ask in the language you think in.",
     },
   ];
 }
@@ -168,7 +168,7 @@ export default function Home() {
 
       <RetrieveSection />
 
-      <BilingualStrip />
+      <MultilingualStrip />
 
       <Pricing />
 
@@ -301,7 +301,7 @@ function LogoMark({ className = "" }: { className?: string }) {
 
 function Hero() {
   return (
-    <section className="relative z-10 px-4 pt-40 md:px-8 md:pt-48">
+    <section className="relative z-10 px-5 pt-32 sm:pt-40 md:px-8 md:pt-48">
       <div className="mx-auto flex max-w-[1240px] flex-col items-center text-center">
         <motion.div
           initial="hidden"
@@ -312,14 +312,14 @@ function Hero() {
           <motion.div variants={fadeUp}>
             <EyebrowPill>
               <span className="pulse-dot relative block h-1.5 w-1.5 rounded-full bg-violet-300 text-violet-300" />
-              The personal document vault, rebuilt with AI
+              The end of paper chaos
             </EyebrowPill>
           </motion.div>
 
           <motion.h1
             variants={fadeUp}
-            className="mt-8 max-w-[1080px] font-normal leading-[1.01] tracking-[-0.04em]"
-            style={{ fontSize: "clamp(3rem, 7.5vw, 6.75rem)" }}
+            className="mt-6 max-w-[1080px] px-2 font-normal leading-[1.01] tracking-[-0.04em] sm:mt-8 sm:px-0"
+            style={{ fontSize: "clamp(2.5rem, 8.2vw, 6.75rem)" }}
           >
             Stop filing.{" "}
             <span className="font-serif-accent italic font-normal">Just</span>{" "}
@@ -328,25 +328,25 @@ function Hero() {
 
           <motion.p
             variants={fadeUp}
-            className="mt-8 max-w-[660px] text-[17px] leading-[1.55] text-white/60 md:text-[19px]"
+            className="mt-7 max-w-[660px] px-2 text-[16px] leading-[1.55] text-white/60 sm:px-0 md:text-[19px]"
           >
-            DocSavvy reads every PDF, scan and Gmail attachment the moment it
-            arrives, files it into the right category, and brings it back the
-            second you ask — in English{" "}
-            <span className="font-serif-accent italic text-white/80">
-              or en français
-            </span>
-            .
+            That shoebox of receipts. The inbox drowning in attachments. The
+            folder you never named. DocSavvy quietly reads every piece of paper
+            in your life and brings back{" "}
+            <span className="font-serif-accent italic text-white/85">
+              any
+            </span>{" "}
+            answer in seconds — in whatever language you think in.
           </motion.p>
 
           <motion.div
             variants={fadeUp}
-            className="mt-11 flex flex-col items-center gap-3 sm:flex-row"
+            className="mt-10 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center"
           >
             <CtaPrimary to="/auth/login" label="Start free — no card" />
             <a
               href="#ingest"
-              className="group inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.04] px-6 py-3.5 text-[14px] font-medium text-white transition-colors hover:bg-white/[0.08]"
+              className="group inline-flex items-center justify-center gap-2.5 rounded-full border border-white/15 bg-white/[0.04] px-6 py-3.5 text-[14px] font-medium text-white transition-colors hover:bg-white/[0.08]"
             >
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10">
                 <Play
@@ -361,9 +361,9 @@ function Hero() {
 
           <motion.p
             variants={fadeUp}
-            className="mt-6 font-mono text-[11px] tracking-wider-xs text-white/35"
+            className="mt-6 px-4 text-center font-mono text-[10.5px] leading-[1.7] tracking-wider-xs text-white/35 sm:text-[11px]"
           >
-            FREE FOREVER UP TO 100 DOCS · SOC 2 TYPE II · EU + CA REGIONS
+            FREE FOREVER · 100 DOCUMENTS · NO CREDIT CARD
           </motion.p>
         </motion.div>
 
@@ -377,7 +377,7 @@ function HeroChatDemo() {
   const [stage, setStage] = useState<"typing" | "thinking" | "answer">(
     "typing"
   );
-  const query = "Find my T4 from last year and tell me the total income";
+  const query = "Find my tax return from last year and tell me the total income";
   const [typed, setTyped] = useState("");
 
   useEffect(() => {
@@ -475,7 +475,7 @@ function HeroChatDemo() {
             </aside>
 
             {/* Chat area */}
-            <div className="flex flex-1 flex-col gap-4 p-6 md:p-9">
+            <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6 md:p-9">
               <div className="flex items-center gap-2 font-mono text-[10.5px] tracking-wider-xs text-white/40">
                 <Sparkles className="h-3 w-3 text-violet-300" strokeWidth={1.25} />
                 ASK DOCSAVVY
@@ -526,20 +526,20 @@ function HeroChatDemo() {
                         </motion.div>
                       ) : (
                         <div className="space-y-3">
-                          <p className="text-[14.5px] leading-[1.6] text-white/90">
-                            Your 2024 T4 from{" "}
+                          <p className="text-[14px] leading-[1.6] text-white/90 sm:text-[14.5px]">
+                            Your 2024 tax return from{" "}
                             <span className="font-medium text-white">
                               Acme Labs Inc.
                             </span>{" "}
-                            reports{" "}
+                            shows{" "}
                             <span className="rounded-md bg-emerald-400/15 px-1.5 py-0.5 font-medium text-emerald-300">
                               $72,400.00
                             </span>{" "}
-                            in employment income, with{" "}
+                            in total income, with{" "}
                             <span className="rounded-md bg-indigo-400/15 px-1.5 py-0.5 font-medium text-indigo-300">
                               $12,840.56
                             </span>{" "}
-                            federal tax withheld. Issued 28 Feb 2025.
+                            already withheld. You filed it on Feb 28, 2025.
                           </p>
                           <motion.div
                             initial={{ opacity: 0, y: 8 }}
@@ -548,10 +548,10 @@ function HeroChatDemo() {
                             className="flex flex-wrap items-center gap-2"
                           >
                             <CitationChip>
-                              T4 – Emploi 2024 – $72,400.pdf
+                              tax-return-2024-acme.pdf
                             </CitationChip>
                             <CitationChip>
-                              acme-labs — box 14, 22
+                              acme-labs — income section
                             </CitationChip>
                           </motion.div>
                         </div>
@@ -651,16 +651,16 @@ function TrustStrip() {
     },
   ];
   return (
-    <section className="relative z-10 px-4 pt-32 pb-16 md:px-8">
+    <section className="relative z-10 px-5 pt-24 pb-14 sm:pt-32 sm:pb-16 md:px-8">
       <div className="mx-auto max-w-[1240px]">
         <motion.p
           initial="hidden"
           whileInView="show"
           viewport={{ once: true, margin: "-15%" }}
           variants={fadeUp}
-          className="text-center font-mono text-[11px] tracking-wider-xs text-white/40"
+          className="text-center font-mono text-[10.5px] tracking-wider-xs text-white/40 sm:text-[11px]"
         >
-          EVERY SOURCE PAPERWORK ACTUALLY ARRIVES FROM
+          IT SHOWS UP HOWEVER YOUR PAPERWORK DOES
         </motion.p>
         <motion.div
           initial="hidden"
@@ -693,17 +693,17 @@ function IngestSection() {
   return (
     <FeatureSection
       id="ingest"
-      eyebrow="01 · INGEST"
+      eyebrow="01 · HOW IT ARRIVES"
       title={
         <>
-          Paperwork, from{" "}
+          However your papers show up,{" "}
           <span className="font-serif-accent italic text-white/85">
-            wherever
+            we're
           </span>{" "}
-          it hides.
+          already there.
         </>
       }
-      lead="Drag a PDF. Snap a receipt on your phone with real-time edge detection. Connect Gmail, Outlook, Dropbox and OneDrive — DocSavvy watches every inbox and folder you own, deduplicating every file it ingests by SHA-256."
+      lead="Some documents land in your inbox. Others you snap with your phone at the checkout. A few still arrive in actual envelopes. DocSavvy catches them all — from Gmail, Outlook, Dropbox, OneDrive, and your camera — and starts understanding them before you've even set your phone down."
       demo={<IngestDemo />}
       reverse={false}
     />
@@ -728,14 +728,14 @@ function IngestDemo() {
         <div className="bezel-inner p-6 md:p-8">
           <div className="mb-5 flex items-center justify-between">
             <span className="font-mono text-[10.5px] tracking-wider-xs text-white/40">
-              PROCESSING QUEUE · LIVE
+              WHAT'S COMING IN RIGHT NOW
             </span>
             <span className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-wider-xs text-emerald-300/80">
               <span className="relative inline-flex h-1.5 w-1.5">
                 <span className="absolute inset-0 rounded-full bg-emerald-400 opacity-60 [animation:pulseDot_1.8s_ease-in-out_infinite]" />
                 <span className="relative h-1.5 w-1.5 rounded-full bg-emerald-400" />
               </span>
-              SYNCING
+              LIVE
             </span>
           </div>
 
@@ -763,10 +763,10 @@ function IngestDemo() {
                     <div className="text-[13px] text-white">{s.name}</div>
                     <div className="font-mono text-[10.5px] text-white/40">
                       {s.name === "Camera"
-                        ? "multi-page · edges detected"
+                        ? "snap and go"
                         : s.name === "Upload"
-                          ? "PDF / DOCX / JPG"
-                          : "oauth · read-only"}
+                          ? "drag anything in"
+                          : "watches silently"}
                     </div>
                   </div>
                   {inView && !reduced && (
@@ -789,20 +789,21 @@ function IngestDemo() {
             {/* Center pipeline */}
             <div className="col-span-12 md:col-span-8">
               <div className="relative h-full rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.03] to-transparent p-5">
-                <div className="mb-4 flex items-center justify-between">
+                <div className="mb-4 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 font-mono text-[10.5px] tracking-wider-xs text-white/45">
                     <Sparkles className="h-3 w-3 text-violet-300" strokeWidth={1.25} />
-                    DOCLING → GPT-4O → PGVECTOR
+                    <span className="hidden sm:inline">READING · UNDERSTANDING · FILING</span>
+                    <span className="sm:hidden">PROCESSING</span>
                   </div>
                   <div className="font-mono text-[10.5px] text-white/30">
-                    SHA-256 DEDUP · 3× RETRY
+                    NEVER TWICE
                   </div>
                 </div>
 
                 <div className="space-y-2.5">
                   <QueueRow
                     icon={<Receipt className="h-3.5 w-3.5 text-amber-300" strokeWidth={1.25} />}
-                    name="T4 – Acme Labs 2024.pdf"
+                    name="tax-return-2024.pdf"
                     stage="classify"
                     progress={0.62}
                     delay={0}
@@ -810,7 +811,7 @@ function IngestDemo() {
                   />
                   <QueueRow
                     icon={<Landmark className="h-3.5 w-3.5 text-emerald-300" strokeWidth={1.25} />}
-                    name="desjardins-mar-2025.pdf"
+                    name="bank-statement-march.pdf"
                     stage="embed"
                     progress={0.88}
                     delay={0.2}
@@ -818,7 +819,7 @@ function IngestDemo() {
                   />
                   <QueueRow
                     icon={<FileText className="h-3.5 w-3.5 text-sky-300" strokeWidth={1.25} />}
-                    name="hydroquebec-avril.pdf"
+                    name="electricity-bill-april.pdf"
                     stage="extract"
                     progress={0.32}
                     delay={0.4}
@@ -826,7 +827,7 @@ function IngestDemo() {
                   />
                   <QueueRow
                     icon={<Scale className="h-3.5 w-3.5 text-rose-300" strokeWidth={1.25} />}
-                    name="bail-st-denis.pdf"
+                    name="apartment-lease.pdf"
                     stage="done"
                     progress={1}
                     delay={0.6}
@@ -858,9 +859,9 @@ function QueueRow({
   inView: boolean;
 }) {
   const stageLabel = {
-    extract: "EXTRACTING",
-    classify: "CLASSIFYING",
-    embed: "EMBEDDING",
+    extract: "READING",
+    classify: "FILING",
+    embed: "LEARNING",
     done: "READY",
   }[stage];
   const stageColor = {
@@ -924,15 +925,15 @@ function UnderstandSection() {
   return (
     <FeatureSection
       id="understand"
-      eyebrow="02 · UNDERSTAND"
+      eyebrow="02 · WHAT IT SEES"
       title={
         <>
-          It reads{" "}
-          <span className="font-serif-accent italic text-white/85">every</span>{" "}
-          page. Every number. Every date.
+          It actually{" "}
+          <span className="font-serif-accent italic text-white/85">reads</span>{" "}
+          your documents.
         </>
       }
-      lead="docling pulls the text out — even from blurry phone photos. Then GPT-4o-mini writes a human-readable title, classifies it into one of 13 categories, extracts the issuing organization, document date, every dollar amount and named entity — and stamps a confidence score so you know when to double-check."
+      lead="Not a keyword scan. Not a filename guess. DocSavvy reads every page the way a brilliant assistant would — spotting the dates, the dollar amounts, the company that sent it, and writing a plain-language summary so you understand what it is before you even open it."
       demo={<UnderstandDemo />}
       reverse
     />
@@ -946,22 +947,22 @@ function UnderstandDemo() {
   const fields = [
     {
       label: "TITLE",
-      value: "T4 – Emploi 2024 – $72,400",
+      value: "Tax Return 2024 — Acme Labs — $72,400",
       tone: "white",
     },
     {
       label: "CATEGORY",
-      value: "Tax",
+      value: "Taxes",
       chip: { bg: "#FBBF2420", color: "#FBBF24" },
     },
     {
-      label: "ISSUING ORG",
+      label: "FROM",
       value: "Acme Labs Inc.",
       tone: "white",
     },
     {
-      label: "DOCUMENT DATE",
-      value: "28 February 2025",
+      label: "DATED",
+      value: "February 28, 2025",
       tone: "white",
     },
     {
@@ -969,8 +970,8 @@ function UnderstandDemo() {
       values: ["$72,400.00", "$12,840.56", "$2,890.15"],
     },
     {
-      label: "ENTITIES",
-      tags: ["Employer", "SIN", "Tax Year", "Box 14", "Box 22"],
+      label: "WHAT'S INSIDE",
+      tags: ["Employer", "Tax year", "Total income", "Tax withheld", "Benefits"],
     },
     {
       label: "CONFIDENCE",
@@ -986,23 +987,23 @@ function UnderstandDemo() {
           <div className="grid grid-cols-12">
             {/* Mock document preview */}
             <div className="col-span-12 border-b border-white/5 bg-gradient-to-br from-white/[0.02] to-transparent p-6 md:col-span-5 md:border-b-0 md:border-r">
-              <div className="relative mx-auto aspect-[1/1.25] w-full max-w-[260px] overflow-hidden rounded-lg bg-[#F6F4EE] text-[#111] shadow-[0_20px_60px_rgba(0,0,0,0.4)]">
+              <div className="relative mx-auto aspect-[1/1.25] w-full max-w-[240px] overflow-hidden rounded-lg bg-[#F6F4EE] text-[#111] shadow-[0_20px_60px_rgba(0,0,0,0.4)] sm:max-w-[260px]">
                 <div className="absolute inset-x-0 top-0 flex items-center justify-between bg-[#E5E1D6] px-3 py-1.5 font-mono text-[8.5px] uppercase tracking-wider-xs text-black/70">
-                  <span>Agence du revenu du Canada</span>
-                  <span>T4 · 2024</span>
+                  <span>Annual Tax Statement</span>
+                  <span>2024</span>
                 </div>
                 <div className="p-4 pt-7">
                   <div className="font-mono text-[9px] uppercase tracking-wider-xs text-black/50">
-                    Feuillet / Slip
+                    Official record
                   </div>
                   <div className="mt-1 h-2 w-3/4 rounded bg-black/80" />
                   <div className="mt-1.5 h-2 w-1/2 rounded bg-black/40" />
 
                   <div className="mt-4 grid grid-cols-2 gap-2">
-                    {Array.from({ length: 6 }).map((_, i) => (
-                      <div key={i} className="flex flex-col gap-1 rounded bg-black/5 p-2">
+                    {["Income", "Withheld", "Benefits", "Deductions", "Net", "Period"].map((label) => (
+                      <div key={label} className="flex flex-col gap-1 rounded bg-black/5 p-2">
                         <span className="font-mono text-[7px] uppercase text-black/45">
-                          Box {14 + i}
+                          {label}
                         </span>
                         <span className="h-1.5 w-3/4 rounded bg-black/60" />
                       </div>
@@ -1028,7 +1029,7 @@ function UnderstandDemo() {
 
               <div className="mt-4 flex items-center justify-center gap-2 font-mono text-[10px] tracking-wider-xs text-white/45">
                 <span className="h-1.5 w-1.5 rounded-full bg-violet-400" />
-                DOCLING · OCR · 3.2S
+                READING EVERY PAGE · 3.2 SECONDS
               </div>
             </div>
 
@@ -1047,7 +1048,7 @@ function UnderstandDemo() {
             >
               <div className="mb-3 flex items-center gap-2 font-mono text-[10.5px] tracking-wider-xs text-white/40">
                 <Sparkles className="h-3 w-3 text-violet-300" strokeWidth={1.25} />
-                GPT-4O-MINI · STRUCTURED OUTPUT
+                HERE'S WHAT IT FOUND
               </div>
 
               {fields.map((f) => (
@@ -1062,7 +1063,7 @@ function UnderstandDemo() {
                       transition: { duration: 0.7, ease: EASE_OUT_EXPO },
                     },
                   }}
-                  className="grid grid-cols-[110px_1fr] items-center gap-3 border-b border-white/5 py-2.5 last:border-b-0"
+                  className="grid grid-cols-[88px_1fr] items-center gap-2.5 border-b border-white/5 py-2.5 last:border-b-0 sm:grid-cols-[110px_1fr] sm:gap-3"
                 >
                   <span className="font-mono text-[10px] tracking-wider-xs text-white/40">
                     {f.label}
@@ -1102,8 +1103,8 @@ function UnderstandDemo() {
                         ))}
                       </div>
                     ) : f.confidence !== undefined ? (
-                      <div className="flex items-center gap-3">
-                        <div className="relative h-1.5 w-40 overflow-hidden rounded-full bg-white/10">
+                      <div className="flex items-center gap-2.5 sm:gap-3">
+                        <div className="relative h-1.5 w-full max-w-[160px] overflow-hidden rounded-full bg-white/10">
                           <motion.div
                             initial={{ width: 0 }}
                             whileInView={{ width: `${f.confidence * 100}%` }}
@@ -1116,7 +1117,7 @@ function UnderstandDemo() {
                             className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-lime-300"
                           />
                         </div>
-                        <span className="font-mono text-[12px] text-emerald-300">
+                        <span className="shrink-0 font-mono text-[12px] text-emerald-300">
                           {f.value}
                         </span>
                       </div>
@@ -1142,15 +1143,17 @@ function OrganizeSection() {
   return (
     <FeatureSection
       id="organize"
-      eyebrow="03 · ORGANIZE"
+      eyebrow="03 · WHERE IT GOES"
       title={
         <>
-          No folders.{" "}
-          <span className="font-serif-accent italic text-white/85">No</span>{" "}
-          renaming. Ever.
+          Finally. Never name{" "}
+          <span className="font-serif-accent italic text-white/85">
+            another
+          </span>{" "}
+          folder.
         </>
       }
-      lead="Every document lands in one of 13 categories automatically — Tax, Banking, Legal, Medical, Real Estate, Insurance, Receipts, 6 more. Disagree with a call? Fix it in two taps. DocSavvy logs the correction and tunes itself for next time."
+      lead="Every document finds its own home the second it lands. Taxes with taxes. Receipts with receipts. Medical with medical. You never drag, you never rename, you never click New Folder again. And on the rare occasion it guesses wrong, two taps teach it forever."
       demo={<OrganizeDemo />}
       reverse={false}
     />
@@ -1195,12 +1198,12 @@ function OrganizeDemo() {
   return (
     <div ref={ref} className="bezel">
       <div className="bezel-inner p-6 md:p-8">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <span className="font-mono text-[10.5px] tracking-wider-xs text-white/40">
-            AUTO-ROUTER · LIVE
+            FILING ITSELF · LIVE
           </span>
           <span className="font-mono text-[10.5px] tracking-wider-xs text-white/30">
-            13 CATEGORIES · 96% ACCURACY
+            13 HOMES · RIGHT 96% OF THE TIME
           </span>
         </div>
 
@@ -1214,11 +1217,11 @@ function OrganizeDemo() {
             className="sweep inline-flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5"
           >
             <Receipt className="h-4 w-4 text-amber-300" strokeWidth={1.25} />
-            <span className="font-mono text-[12px] text-white/90">
-              T4 – Acme Labs 2024.pdf
+            <span className="font-mono text-[11.5px] text-white/90 sm:text-[12px]">
+              tax-return-2024.pdf
             </span>
             <span className="rounded-md bg-white/5 px-2 py-0.5 font-mono text-[10px] text-white/50">
-              INCOMING
+              JUST IN
             </span>
           </motion.div>
         </div>
@@ -1251,8 +1254,8 @@ function OrganizeDemo() {
           </svg>
         </div>
 
-        {/* Category grid */}
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-7">
+        {/* Category grid — auto-fit so tiles balance at every size */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(110px,1fr))] gap-2">
           {categories.map((c, i) => {
             const active = activeIdx === i;
             const isTarget = i === 0;
@@ -1321,17 +1324,17 @@ function RetrieveSection() {
   return (
     <FeatureSection
       id="retrieve"
-      eyebrow="04 · RETRIEVE"
+      eyebrow="04 · HOW YOU FIND IT"
       title={
         <>
-          Ask like you would a{" "}
+          Ask it the way you'd ask a{" "}
           <span className="font-serif-accent italic text-white/85">
-            colleague
+            friend
           </span>
           .
         </>
       }
-      lead="Hybrid search fuses semantic embeddings (pgvector HNSW, 512-dim) with full-text tsvector search using Reciprocal Rank Fusion. Ask “income proof for 2023” and DocSavvy returns your T4s, pay stubs and employment letters — even when none of those words appear verbatim."
+      lead="Forget folder names. Forget filing systems. Forget the exact words you used. Ask for “last year's rent receipts” or “that thing from the doctor.” DocSavvy understands what you mean, matches the meaning and the keywords at the same time, and puts the right answer at the top — every time."
       demo={<RetrieveDemo />}
       reverse
     />
@@ -1340,19 +1343,19 @@ function RetrieveSection() {
 
 function RetrieveDemo() {
   const semantic = [
-    { name: "T4 – Emploi 2024 – $72,400", score: 0.94 },
-    { name: "Pay Stub — Acme Labs Apr 2024", score: 0.89 },
-    { name: "Letter of Employment — Acme 2023", score: 0.82 },
+    { name: "Tax Return 2024 — $72,400", score: 0.94 },
+    { name: "Pay Slip — Acme Labs, April", score: 0.89 },
+    { name: "Employment Letter — Acme", score: 0.82 },
   ];
   const keyword = [
-    { name: "T4 – Emploi 2024 – $72,400", score: 0.91 },
-    { name: "NOA 2023 – Revenu Québec", score: 0.77 },
-    { name: "RL-1 – Emploi 2023", score: 0.69 },
+    { name: "Tax Return 2024 — $72,400", score: 0.91 },
+    { name: "Annual Tax Summary 2023", score: 0.77 },
+    { name: "Tax Return 2023 — $68,100", score: 0.69 },
   ];
   const fused = [
-    { name: "T4 – Emploi 2024 – $72,400", score: 1.00, cat: "Tax", color: "#FBBF24" },
-    { name: "Pay Stub — Acme Labs Apr 2024", score: 0.78, cat: "Employment", color: "#A78BFA" },
-    { name: "NOA 2023 – Revenu Québec", score: 0.63, cat: "Tax", color: "#FBBF24" },
+    { name: "Tax Return 2024 — $72,400", score: 1.00, cat: "Taxes", color: "#FBBF24" },
+    { name: "Pay Slip — Acme Labs, April", score: 0.78, cat: "Work", color: "#A78BFA" },
+    { name: "Annual Tax Summary 2023", score: 0.63, cat: "Taxes", color: "#FBBF24" },
   ];
 
   const ref = useRef<HTMLDivElement>(null);
@@ -1364,31 +1367,31 @@ function RetrieveDemo() {
         <div className="border-b border-white/5 bg-black/30 p-4">
           <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5">
             <Search className="h-4 w-4 text-white/45" strokeWidth={1.25} />
-            <span className="text-[13.5px] text-white/85">
-              income proof for 2023
+            <span className="truncate text-[13px] text-white/85 sm:text-[13.5px]">
+              show me proof of income for 2024
             </span>
-            <span className="ml-auto flex items-center gap-1.5 font-mono text-[10px] tracking-wider-xs text-white/35">
+            <span className="ml-auto hidden items-center gap-1.5 font-mono text-[10px] tracking-wider-xs text-white/35 sm:flex">
               <span className="h-1 w-1 rounded-full bg-violet-400" /> 38MS
             </span>
           </div>
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <FilterChip label="Tax" color="#FBBF24" />
-            <FilterChip label="2023" color="#A78BFA" />
+            <FilterChip label="Taxes" color="#FBBF24" />
+            <FilterChip label="2024" color="#A78BFA" />
             <FilterChip label="Income" color="#34D399" />
-            <span className="font-mono text-[10px] text-white/30">
-              · suggested from query
+            <span className="hidden font-mono text-[10px] text-white/30 sm:inline">
+              · picked out from what you asked
             </span>
           </div>
         </div>
 
         <div className="grid grid-cols-12 gap-0">
-          {/* Semantic column */}
+          {/* Meaning column */}
           <div className="col-span-12 border-b border-white/5 p-5 md:col-span-4 md:border-b-0 md:border-r">
             <div className="mb-3 flex items-center justify-between">
               <span className="font-mono text-[10.5px] tracking-wider-xs text-indigo-300">
-                SEMANTIC · pgvector
+                BY MEANING
               </span>
-              <span className="font-mono text-[10px] text-white/30">HNSW</span>
+              <span className="font-mono text-[10px] text-white/30">smart match</span>
             </div>
             <div className="space-y-2">
               {semantic.map((r, i) => (
@@ -1409,9 +1412,9 @@ function RetrieveDemo() {
           <div className="col-span-12 border-b border-white/5 p-5 md:col-span-4 md:border-b-0 md:border-r">
             <div className="mb-3 flex items-center justify-between">
               <span className="font-mono text-[10.5px] tracking-wider-xs text-emerald-300">
-                KEYWORD · tsvector
+                BY KEYWORDS
               </span>
-              <span className="font-mono text-[10px] text-white/30">BM25</span>
+              <span className="font-mono text-[10px] text-white/30">exact words</span>
             </div>
             <div className="space-y-2">
               {keyword.map((r, i) => (
@@ -1432,9 +1435,9 @@ function RetrieveDemo() {
           <div className="col-span-12 p-5 md:col-span-4">
             <div className="mb-3 flex items-center justify-between">
               <span className="font-mono text-[10.5px] tracking-wider-xs text-white">
-                FUSED · RRF
+                YOUR ANSWER
               </span>
-              <span className="font-mono text-[10px] text-white/30">k=60</span>
+              <span className="font-mono text-[10px] text-white/30">best of both</span>
             </div>
             <div className="space-y-2">
               {fused.map((r, i) => (
@@ -1512,19 +1515,22 @@ function RetrieveDemo() {
         >
           <div className="mb-2 flex items-center gap-2 font-mono text-[10.5px] tracking-wider-xs text-white/40">
             <Sparkles className="h-3 w-3 text-violet-300" strokeWidth={1.25} />
-            CONTEXT SNIPPET · T4 – EMPLOI 2024 – $72,400.PDF
+            <span className="truncate">A PEEK INSIDE · TAX-RETURN-2024.PDF</span>
           </div>
           <p className="text-[13px] leading-[1.6] text-white/75">
-            “Revenus d'emploi (case 14){" "}
+            "Total employment income for the year:{" "}
             <mark className="rounded bg-emerald-400/20 px-1 text-emerald-200">
               $72,400.00
             </mark>{" "}
-            · Impôt fédéral retenu{" "}
+            — taxes withheld{" "}
             <mark className="rounded bg-indigo-400/20 px-1 text-indigo-200">
               $12,840.56
             </mark>{" "}
-            · Employeur <mark className="rounded bg-amber-400/20 px-1 text-amber-200">Acme Labs Inc.</mark>{" "}
-            · Année d'imposition 2024.”
+            — issued by{" "}
+            <mark className="rounded bg-amber-400/20 px-1 text-amber-200">
+              Acme Labs Inc.
+            </mark>{" "}
+            — tax year 2024."
           </p>
         </motion.div>
       </div>
@@ -1603,9 +1609,23 @@ function FilterChip({ label, color }: { label: string; color: string }) {
  * BILINGUAL STRIP
  * ============================================================================ */
 
-function BilingualStrip() {
+function MultilingualStrip() {
+  const languages = [
+    { label: "English", native: "Hello" },
+    { label: "Français", native: "Bonjour" },
+    { label: "Español", native: "Hola" },
+    { label: "Português", native: "Olá" },
+    { label: "Deutsch", native: "Hallo" },
+    { label: "Italiano", native: "Ciao" },
+    { label: "中文", native: "你好" },
+    { label: "日本語", native: "こんにちは" },
+    { label: "한국어", native: "안녕" },
+    { label: "العربية", native: "مرحبا" },
+    { label: "हिन्दी", native: "नमस्ते" },
+    { label: "Nederlands", native: "Hallo" },
+  ];
   return (
-    <section className="relative z-10 px-4 py-28 md:px-8 md:py-40">
+    <section className="relative z-10 px-4 py-24 md:px-8 md:py-40">
       <div className="mx-auto max-w-[1240px]">
         <motion.div
           initial={{ opacity: 0, y: 40, filter: "blur(10px)" }}
@@ -1614,50 +1634,68 @@ function BilingualStrip() {
           transition={{ duration: 1, ease: EASE_OUT_EXPO }}
           className="bezel"
         >
-          <div className="bezel-inner px-6 py-14 md:px-16 md:py-20">
-            <div className="grid grid-cols-12 items-center gap-8">
-              <div className="col-span-12 md:col-span-7">
+          <div className="bezel-inner px-5 py-12 sm:px-8 md:px-14 md:py-20">
+            <div className="grid grid-cols-12 items-center gap-8 md:gap-12">
+              <div className="col-span-12 md:col-span-6">
                 <span className="font-mono text-[10.5px] tracking-wider-xs text-violet-300">
-                  BUILT BILINGUAL
+                  WHEREVER YOU ARE
                 </span>
                 <h3
                   className="mt-4 font-normal leading-[1.05] tracking-[-0.035em]"
-                  style={{ fontSize: "clamp(2rem, 4.4vw, 3.5rem)" }}
+                  style={{ fontSize: "clamp(1.9rem, 4.4vw, 3.5rem)" }}
                 >
+                  It speaks{" "}
                   <span className="font-serif-accent italic text-white/85">
-                    Parle
+                    your
                   </span>{" "}
-                  français.
+                  language.
                 </h3>
-                <p className="mt-5 max-w-[520px] text-[16px] leading-[1.6] text-white/60">
-                  Fluent in T4s, RL-1s, NOAs, RAMQ and every form Revenu Québec
-                  has ever printed. The classification prompt is tuned for
-                  bilingual documents — English output for English queries,
-                  French pour les requêtes en français.
+                <p className="mt-5 max-w-[520px] text-[15.5px] leading-[1.65] text-white/60 md:text-[16px]">
+                  Your mortgage in English, your tax return in French, a
+                  doctor's note in Spanish, a utility bill in Portuguese. It
+                  doesn't matter. DocSavvy reads more than 50 languages
+                  natively — no translation step, no meaning lost. Ask in any
+                  language, get the answer back the same way.
                 </p>
               </div>
-              <div className="col-span-12 md:col-span-5">
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    "T4",
-                    "T1 Générale",
-                    "RL-1",
-                    "NOA",
-                    "RAMQ",
-                    "Hydro-Québec",
-                    "SAAQ",
-                    "Revenu Québec",
-                    "CNESST",
-                    "RRQ",
-                  ].map((t) => (
-                    <span
-                      key={t}
-                      className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 font-mono text-[11px] text-white/75"
+              <div className="col-span-12 md:col-span-6">
+                <motion.div
+                  initial="hidden"
+                  whileInView="show"
+                  viewport={{ once: true, margin: "-5%" }}
+                  variants={{
+                    hidden: {},
+                    show: {
+                      transition: { staggerChildren: 0.05, delayChildren: 0.2 },
+                    },
+                  }}
+                  className="flex flex-wrap gap-2"
+                >
+                  {languages.map((lang) => (
+                    <motion.span
+                      key={lang.label}
+                      variants={{
+                        hidden: { opacity: 0, y: 10, filter: "blur(6px)" },
+                        show: {
+                          opacity: 1,
+                          y: 0,
+                          filter: "blur(0px)",
+                          transition: { duration: 0.6, ease: EASE_OUT_EXPO },
+                        },
+                      }}
+                      className="group relative inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11.5px] text-white/80 transition-colors hover:bg-white/[0.07]"
                     >
-                      {t}
-                    </span>
+                      <span className="font-medium">{lang.label}</span>
+                      <span className="text-white/40">·</span>
+                      <span className="font-serif-accent italic text-white/60">
+                        {lang.native}
+                      </span>
+                    </motion.span>
                   ))}
-                </div>
+                  <span className="inline-flex items-center rounded-full border border-violet-400/30 bg-violet-400/10 px-3 py-1.5 font-mono text-[11px] text-violet-200">
+                    + 40 more
+                  </span>
+                </motion.div>
               </div>
             </div>
           </div>
@@ -1690,15 +1728,15 @@ function Pricing() {
       name: "Starter",
       price: "$0",
       cadence: "forever",
-      tagline: "For one person, one messy drawer.",
+      tagline: "The free plan that never ends.",
       cta: "Start free",
       style: "ghost",
       features: [
-        "100 documents",
-        "Unlimited AI chat",
-        "Camera scan + upload",
-        "Gmail + Dropbox sources",
-        "Hybrid search",
+        "100 documents to play with",
+        "Ask anything, as often as you want",
+        "Phone camera + drag-and-drop",
+        "Gmail and Dropbox, connected",
+        "The same smart search as Pro",
       ],
       color: "#94A3B8",
     },
@@ -1706,17 +1744,17 @@ function Pricing() {
       name: "Pro",
       price: "$9",
       cadence: "/month",
-      tagline: "For anyone drowning in paperwork.",
-      cta: "Upgrade to Pro",
+      tagline: "When your paper life gets real.",
+      cta: "Go Pro",
       style: "primary",
       highlight: true,
       badge: "MOST PICKED",
       features: [
-        "Unlimited documents",
-        "All 6 integrations · Outlook + OneDrive",
-        "Priority processing queue",
-        "Tax prep export (CSV + PDF)",
-        "Smart reminders for renewals",
+        "Every document you'll ever own",
+        "All 6 sources — Outlook + OneDrive too",
+        "Your files jump the queue",
+        "One-click tax-season export",
+        "Nudges before anything expires",
       ],
       color: "#A78BFA",
     },
@@ -1724,22 +1762,22 @@ function Pricing() {
       name: "Household",
       price: "$19",
       cadence: "/month",
-      tagline: "One vault for the whole family.",
+      tagline: "One vault. Everyone under your roof.",
       cta: "Start 14-day trial",
       style: "ghost",
       features: [
         "Everything in Pro",
-        "Up to 4 members",
-        "Owner / Member / Viewer roles",
-        "Shared audit log",
-        "Data export + backup",
+        "Bring up to 4 people in",
+        "You choose who can see what",
+        "A shared history of every action",
+        "Download everything, any time",
       ],
       color: "#22D3EE",
     },
   ];
 
   return (
-    <section id="pricing" className="relative z-10 px-4 py-28 md:px-8 md:py-44">
+    <section id="pricing" className="relative z-10 px-5 py-24 sm:px-6 sm:py-28 md:px-8 md:py-44">
       <div className="mx-auto max-w-[1240px]">
         <div className="mx-auto mb-16 max-w-[820px] text-center">
           <motion.div
@@ -1754,20 +1792,20 @@ function Pricing() {
             <motion.h2
               variants={fadeUp}
               className="mt-6 font-normal leading-[1.03] tracking-[-0.035em]"
-              style={{ fontSize: "clamp(2.25rem, 4.6vw, 3.75rem)" }}
+              style={{ fontSize: "clamp(2rem, 4.6vw, 3.75rem)" }}
             >
-              One library. Every document you'll{" "}
+              Start free.{" "}
               <span className="font-serif-accent italic text-white/85">
-                ever
+                Stay
               </span>{" "}
-              need.
+              free if you like.
             </motion.h2>
             <motion.p
               variants={fadeUp}
-              className="mt-5 text-[16px] leading-[1.6] text-white/55"
+              className="mt-5 px-2 text-[15.5px] leading-[1.6] text-white/55 sm:px-0 sm:text-[16px]"
             >
-              Start free. Upgrade the day your pile outgrows it. Cancel
-              anytime.
+              Your first 100 documents don't cost a thing. Forever. Upgrade
+              the day you outgrow it — or never. Cancel anytime in two clicks.
             </motion.p>
           </motion.div>
         </div>
@@ -1876,7 +1914,7 @@ function Pricing() {
 
 function FinalCta() {
   return (
-    <section className="relative z-10 overflow-hidden px-4 py-28 md:px-8 md:py-44">
+    <section className="relative z-10 overflow-hidden px-5 py-24 sm:px-6 sm:py-28 md:px-8 md:py-44">
       <div
         className="absolute inset-0 -z-10"
         style={{
@@ -1895,13 +1933,13 @@ function FinalCta() {
           <motion.div variants={fadeUp}>
             <EyebrowPill>
               <span className="pulse-dot relative block h-1.5 w-1.5 rounded-full bg-violet-300 text-violet-300" />
-              READY WHEN YOU ARE
+              YOUR PAPER CHAOS ENDS HERE
             </EyebrowPill>
           </motion.div>
           <motion.h2
             variants={fadeUp}
-            className="mt-7 font-normal leading-[1.02] tracking-[-0.045em]"
-            style={{ fontSize: "clamp(2.75rem, 7vw, 6.5rem)" }}
+            className="mt-7 px-2 font-normal leading-[1.02] tracking-[-0.045em] sm:px-0"
+            style={{ fontSize: "clamp(2.5rem, 7.6vw, 6.5rem)" }}
           >
             Stop searching.{" "}
             <span className="font-serif-accent italic text-white/85">
@@ -1911,25 +1949,25 @@ function FinalCta() {
           </motion.h2>
           <motion.p
             variants={fadeUp}
-            className="mt-6 max-w-[600px] text-[16.5px] leading-[1.6] text-white/60"
+            className="mt-6 max-w-[600px] px-2 text-[15.5px] leading-[1.6] text-white/60 sm:px-0 sm:text-[16.5px]"
           >
-            Three minutes to your first answer. No credit card. Free forever up
-            to 100 documents.
+            Three minutes to set up. Your first answer before your coffee
+            cools. No credit card, no commitment, no catch.
           </motion.p>
           <motion.div
             variants={fadeUp}
-            className="mt-10 flex flex-col items-center gap-3 sm:flex-row"
+            className="mt-10 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center"
           >
             <CtaPrimary
               to="/auth/login"
-              label="Start organizing — free"
+              label="Claim your free vault"
               size="lg"
             />
             <a
               href="mailto:sales@docsavvy.app"
-              className="group inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.04] px-6 py-4 text-[15px] font-medium text-white transition-colors hover:bg-white/[0.08]"
+              className="group inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.04] px-6 py-4 text-[14.5px] font-medium text-white transition-colors hover:bg-white/[0.08] sm:text-[15px]"
             >
-              Book a 15-min walkthrough
+              See a quick walkthrough
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5">
                 <ArrowRight className="h-3 w-3" strokeWidth={1.5} />
               </span>
@@ -1947,7 +1985,7 @@ function FinalCta() {
 
 function Footer() {
   return (
-    <footer className="relative z-10 border-t border-white/5 px-4 pb-10 pt-20 md:px-8">
+    <footer className="relative z-10 border-t border-white/5 px-5 pb-10 pt-16 sm:pt-20 md:px-8">
       <div className="mx-auto max-w-[1240px]">
         <div className="grid grid-cols-2 gap-10 md:grid-cols-5">
           <div className="col-span-2 flex max-w-[300px] flex-col gap-5">
@@ -1956,8 +1994,8 @@ function Footer() {
               <span className="text-[15px] font-medium">DocSavvy</span>
             </Link>
             <p className="text-[13px] leading-[1.6] text-white/45">
-              The AI vault for the paper life of one person, one couple or one
-              family. Built in Québec.
+              The AI vault for every paper you'll ever sign, scan, or save.
+              Made for the whole world.
             </p>
             <div className="flex items-center gap-2.5">
               <SocialIcon label="X">
@@ -1992,7 +2030,7 @@ function Footer() {
         <div className="mt-14 h-px w-full bg-white/5" />
         <div className="mt-6 flex flex-col items-start justify-between gap-3 md:flex-row md:items-center">
           <span className="font-mono text-[11px] text-white/35">
-            © 2026 DocSavvy, Inc. · Fait à Montréal
+            © 2026 DocSavvy, Inc. · Made for the world
           </span>
           <div className="flex items-center gap-3">
             <span className="relative inline-flex h-2 w-2">
@@ -2074,32 +2112,32 @@ function FeatureSection({
   reverse: boolean;
 }) {
   return (
-    <section id={id} className="relative z-10 px-4 py-28 md:px-8 md:py-40">
+    <section id={id} className="relative z-10 px-5 py-24 sm:px-6 sm:py-28 md:px-8 md:py-40">
       <div className="mx-auto max-w-[1240px]">
         <motion.div
           initial="hidden"
           whileInView="show"
           viewport={{ once: true, margin: "-12%" }}
           variants={stagger}
-          className="grid grid-cols-12 items-start gap-10 md:gap-16"
+          className="grid grid-cols-12 items-start gap-8 sm:gap-10 md:gap-16"
         >
           <div
             className={`col-span-12 md:col-span-5 ${reverse ? "md:order-2" : ""}`}
           >
-            <div className="md:sticky md:top-32 flex flex-col gap-5">
+            <div className="flex flex-col gap-5 md:sticky md:top-32">
               <motion.div variants={fadeUp}>
                 <EyebrowPill>{eyebrow}</EyebrowPill>
               </motion.div>
               <motion.h2
                 variants={fadeUp}
-                className="font-normal leading-[1.02] tracking-[-0.035em]"
-                style={{ fontSize: "clamp(2.25rem, 4.4vw, 3.75rem)" }}
+                className="font-normal leading-[1.04] tracking-[-0.035em]"
+                style={{ fontSize: "clamp(1.9rem, 4.4vw, 3.75rem)" }}
               >
                 {title}
               </motion.h2>
               <motion.p
                 variants={fadeUp}
-                className="max-w-[440px] text-[16px] leading-[1.65] text-white/60"
+                className="max-w-[440px] text-[15.5px] leading-[1.65] text-white/60 sm:text-[16px]"
               >
                 {lead}
               </motion.p>
