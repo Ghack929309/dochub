@@ -40,120 +40,40 @@ Hetzner Server (Ubuntu 22.04 / 24.04 LTS)
 
 ---
 
-## Pre-Deployment Code Fixes (Do These First)
+## Pre-Deployment Code Fixes
 
-**These changes are required. The app will not work in production without them.**
+**All four fixes below have been applied to this codebase. This section is kept for reference.**
 
-### Fix 1: Add CORS Middleware to Backend
+### Fix 1: CORS Middleware ✅ Applied
 
-The backend defines `cors_origins` in config but never applies it. Without this, all browser API calls from the frontend domain to the API domain will be blocked.
+`backend/app.py` now registers `CORSMiddleware` inside `create_app()`, reading allowed origins from the `CORS_ORIGINS` env var.
 
-Open `backend/app.py` and add CORS middleware:
+### Fix 2: Backend Dockerfile ✅ Applied
 
-```python
-from fastapi.middleware.cors import CORSMiddleware
-from backend.config import get_settings
+`backend/Dockerfile` has been created. Multi-stage build: deps layer (uv + Python 3.11-slim) → runtime layer. Build context must be the **repo root** (not `backend/`), because the container needs both the `backend/` package and the repo root on `PYTHONPATH`.
 
-settings = get_settings()
+### Fix 3: Frontend Dockerfile ✅ Applied
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors_origins.split(","),
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-```
+`frontend/Dockerfile` now:
+- Accepts `ARG VITE_API_URL` and `ARG VITE_SCANBOT_LICENSE_KEY` in the build stage (baked into the Vite bundle)
+- Runs `npx prisma generate` before `npm run build` (Prisma client lives at `./generated/prisma`)
+- Copies `generated/` to the final runtime stage
+- Sets `ENV PORT=3000` and `EXPOSE 3000`
 
-Make sure this is added **before** route registration. The `cors_origins` field already exists in `backend/config.py`.
+### Fix 4: vite.config.ts ✅ Applied
 
-### Fix 2: Create Backend Dockerfile
+Removed hardcoded ngrok tunnel from `allowedHosts`.
 
-The backend has no Dockerfile. Create `backend/Dockerfile`:
-
-```dockerfile
-FROM python:3.11-slim
-
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
-
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl build-essential \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN pip install --no-cache-dir uv
-
-WORKDIR /app
-
-COPY backend/pyproject.toml backend/uv.lock /app/backend/
-RUN cd /app/backend && uv sync --frozen
-
-COPY . /app
-
-ENV PATH="/app/backend/.venv/bin:$PATH"
-ENV PYTHONPATH=/app
-
-EXPOSE 8000
-
-CMD ["uv", "run", "--directory", "backend", "uvicorn", "backend.app:app", "--host", "0.0.0.0", "--port", "8000", "--app-dir", ".."]
-```
-
-The same image is used for the PGMQ worker — only the CMD changes in deployment.
-
-### Fix 3: Fix Frontend Dockerfile Build Args
-
-The current frontend `Dockerfile` does not accept `VITE_API_URL` at build time. Vite bakes this value into the browser bundle when `npm run build` runs. If it is not set then, the browser falls back to `/api`, which is only valid in local development.
-
-Update the build stage in `frontend/Dockerfile`:
-
-```dockerfile
-FROM node:20-alpine AS build-env
-
-# Accept build-time variables
-ARG VITE_API_URL
-ARG VITE_SCANBOT_LICENSE_KEY
-
-# Make them available during npm run build
-ENV VITE_API_URL=$VITE_API_URL
-ENV VITE_SCANBOT_LICENSE_KEY=$VITE_SCANBOT_LICENSE_KEY
-
-COPY . /app/
-COPY --from=development-dependencies-env /app/node_modules /app/node_modules
-WORKDIR /app
-RUN npm run build
-```
-
-Also expose PORT at the end of the file:
-
-```dockerfile
-FROM node:20-alpine
-COPY ./package.json package-lock.json /app/
-COPY --from=production-dependencies-env /app/node_modules /app/node_modules
-COPY --from=build-env /app/build /app/build
-WORKDIR /app
-EXPOSE 3000
-ENV PORT=3000
-CMD ["npm", "run", "start"]
-```
-
-### Fix 4: Remove Hardcoded ngrok Host from vite.config.ts
-
-`frontend/vite.config.ts` has a hardcoded ngrok tunnel in the `allowedHosts` list. This is not a production blocker but should be cleaned up before pushing:
-
-```ts
-// Remove or keep only what you use in development
-allowedHosts: ["localhost"],
-```
+---
 
 ### Summary of Required Changes
 
-| File                  | Change                                | Impact if Skipped                                 |
-| --------------------- | ------------------------------------- | ------------------------------------------------- |
-| `backend/app.py`      | Add CORSMiddleware                    | All browser → API calls fail (CORS error)         |
-| `backend/Dockerfile`  | Create file                           | Backend cannot be containerized                   |
-| `frontend/Dockerfile` | Add `ARG VITE_API_URL` to build stage | Browser always calls `/api` instead of API domain |
-
-Commit and push these changes to your repository before continuing.
+| File                  | Change                                | Status   |
+| --------------------- | ------------------------------------- | -------- |
+| `backend/app.py`      | Add CORSMiddleware                    | ✅ Done  |
+| `backend/Dockerfile`  | Create file                           | ✅ Done  |
+| `frontend/Dockerfile` | Add VITE build args + EXPOSE + PORT   | ✅ Done  |
+| `frontend/vite.config.ts` | Remove hardcoded ngrok host       | ✅ Done  |
 
 ---
 

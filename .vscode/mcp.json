@@ -1,0 +1,9 @@
+{
+	"servers": {
+		"supabase": {
+			"type": "http",
+			"url": "https://supabase.app.docsavvy.io/mcp?read_only=true&features=debugging,docs,database,development"
+		}
+	},
+	"inputs": []
+}
