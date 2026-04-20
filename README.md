@@ -1,4 +1,4 @@
-# DocOrganizer
+# DocSavvy
 
 An AI-powered personal document management platform that automatically reads, understands, and organizes your documents. Upload or scan any document — the system extracts text, classifies it, generates summaries and tags, and makes everything searchable via natural language.
 
@@ -33,19 +33,19 @@ An AI-powered personal document management platform that automatically reads, un
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | React Router 7 (SSR) + Vite + Tailwind CSS 4 + TypeScript |
-| Backend | Python 3.11+ + FastAPI + Uvicorn |
-| Database | PostgreSQL (Supabase) + pgvector + Prisma ORM |
-| Auth | Supabase Auth (email, Google OAuth, Apple OAuth) |
-| Storage | Tigris (S3-compatible object storage) |
-| Job Queue | ARQ + Redis |
-| AI - Classification | OpenAI GPT-4o-mini |
-| AI - Embeddings | OpenAI text-embedding-3-small (1536 dimensions) |
-| Document Parsing | Docling (PDF, DOCX, XLSX with layout preservation) |
-| Document Scanning | Scanbot Web SDK (camera capture, edge detection) |
-| Package Managers | `uv` (backend), `npm` (frontend) |
+| Layer               | Technology                                                |
+| ------------------- | --------------------------------------------------------- |
+| Frontend            | React Router 7 (SSR) + Vite + Tailwind CSS 4 + TypeScript |
+| Backend             | Python 3.11+ + FastAPI + Uvicorn                          |
+| Database            | PostgreSQL (Supabase) + pgvector + Prisma ORM             |
+| Auth                | Supabase Auth (email, Google OAuth, Apple OAuth)          |
+| Storage             | Tigris (S3-compatible object storage)                     |
+| Job Queue           | ARQ + Redis                                               |
+| AI - Classification | OpenAI GPT-4o-mini                                        |
+| AI - Embeddings     | OpenAI text-embedding-3-small (1536 dimensions)           |
+| Document Parsing    | Docling (PDF, DOCX, XLSX with layout preservation)        |
+| Document Scanning   | Scanbot Web SDK (camera capture, edge detection)          |
+| Package Managers    | `uv` (backend), `npm` (frontend)                          |
 
 ## Features
 
@@ -126,31 +126,31 @@ cp backend/.env.example backend/.env
 
 Required variables:
 
-| Variable | Description |
-|----------|-------------|
-| `SUPABASE_URL` | Supabase project URL |
-| `SUPABASE_PUBLISHABLE_KEY` | Supabase anon/public key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server-side) |
-| `REDIS_URL` | Redis connection string (default: `redis://localhost:6379`) |
-| `TIGRIS_ACCESS_KEY_ID` | Tigris S3 access key |
-| `TIGRIS_SECRET_ACCESS_KEY` | Tigris S3 secret key |
-| `TIGRIS_ENDPOINT_URL` | Tigris endpoint (default: `https://fly.storage.tigris.dev`) |
-| `TIGRIS_BUCKET_NAME` | Tigris bucket name |
-| `OPENAI_API_KEY` | OpenAI API key |
-| `DATABASE_URL` | PostgreSQL connection string (for vector search) |
+| Variable                    | Description                                                 |
+| --------------------------- | ----------------------------------------------------------- |
+| `SUPABASE_URL`              | Supabase project URL                                        |
+| `SUPABASE_PUBLISHABLE_KEY`  | Supabase anon/public key                                    |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server-side)                     |
+| `REDIS_URL`                 | Redis connection string (default: `redis://localhost:6379`) |
+| `TIGRIS_ACCESS_KEY_ID`      | Tigris S3 access key                                        |
+| `TIGRIS_SECRET_ACCESS_KEY`  | Tigris S3 secret key                                        |
+| `TIGRIS_ENDPOINT_URL`       | Tigris endpoint (default: `https://fly.storage.tigris.dev`) |
+| `TIGRIS_BUCKET_NAME`        | Tigris bucket name                                          |
+| `OPENAI_API_KEY`            | OpenAI API key                                              |
+| `DATABASE_URL`              | PostgreSQL connection string (for vector search)            |
 
 **Frontend** — create `frontend/.env`:
 
-| Variable | Description |
-|----------|-------------|
-| `SUPABASE_URL` | Supabase project URL |
-| `SUPABASE_PUBLISHABLE_KEY` | Supabase anon/public key |
-| `SUPABASE_SECRET_KEY` | Supabase service role key |
-| `DATABASE_URL` | PostgreSQL connection string (pooled) |
-| `DIRECT_URL` | PostgreSQL connection string (direct, for migrations) |
-| `APP_URL` | Frontend URL (default: `http://localhost:5173`) |
-| `API_URL` | Backend URL (default: `http://localhost:8000`) |
-| `VITE_SCANBOT_LICENSE_KEY` | Scanbot SDK license key (optional) |
+| Variable                   | Description                                           |
+| -------------------------- | ----------------------------------------------------- |
+| `SUPABASE_URL`             | Supabase project URL                                  |
+| `SUPABASE_PUBLISHABLE_KEY` | Supabase anon/public key                              |
+| `SUPABASE_SECRET_KEY`      | Supabase service role key                             |
+| `DATABASE_URL`             | PostgreSQL connection string (pooled)                 |
+| `DIRECT_URL`               | PostgreSQL connection string (direct, for migrations) |
+| `APP_URL`                  | Frontend URL (default: `http://localhost:5173`)       |
+| `API_URL`                  | Backend URL (default: `http://localhost:8000`)        |
+| `VITE_SCANBOT_LICENSE_KEY` | Scanbot SDK license key (optional)                    |
 
 ### 3. Run Database Migrations
 
@@ -171,6 +171,7 @@ make dev
 ```
 
 This runs in parallel:
+
 - **Redis** — Docker container on port 6379
 - **Backend** — FastAPI on `http://localhost:8000` (hot reload)
 - **Worker** — ARQ ingestion pipeline worker
@@ -248,22 +249,22 @@ Upload → Confirm → Enqueue Job
 
 ## API Endpoints
 
-| Method | Path | Description |
-|--------|------|-------------|
-| `GET` | `/health` | Health check |
-| `GET` | `/auth/me` | Current user info |
-| `POST` | `/upload/presign` | Get presigned upload URL |
-| `POST` | `/upload/check-duplicate` | Check for duplicate files |
-| `POST` | `/upload/confirm` | Confirm upload & start ingestion |
-| `GET` | `/documents` | List user documents (with filters) |
-| `GET` | `/documents/:id` | Get document details |
-| `PATCH` | `/documents/:id` | Update document metadata |
-| `DELETE` | `/documents/:id` | Delete document |
-| `GET` | `/documents/:id/url` | Get presigned download URL |
-| `GET` | `/jobs/:documentId/status` | Ingestion job status |
-| `GET` | `/jobs/:documentId/history` | Job history |
-| `POST` | `/search` | Semantic search |
-| `GET` | `/usage` | User usage statistics |
+| Method   | Path                        | Description                        |
+| -------- | --------------------------- | ---------------------------------- |
+| `GET`    | `/health`                   | Health check                       |
+| `GET`    | `/auth/me`                  | Current user info                  |
+| `POST`   | `/upload/presign`           | Get presigned upload URL           |
+| `POST`   | `/upload/check-duplicate`   | Check for duplicate files          |
+| `POST`   | `/upload/confirm`           | Confirm upload & start ingestion   |
+| `GET`    | `/documents`                | List user documents (with filters) |
+| `GET`    | `/documents/:id`            | Get document details               |
+| `PATCH`  | `/documents/:id`            | Update document metadata           |
+| `DELETE` | `/documents/:id`            | Delete document                    |
+| `GET`    | `/documents/:id/url`        | Get presigned download URL         |
+| `GET`    | `/jobs/:documentId/status`  | Ingestion job status               |
+| `GET`    | `/jobs/:documentId/history` | Job history                        |
+| `POST`   | `/search`                   | Semantic search                    |
+| `GET`    | `/usage`                    | User usage statistics              |
 
 All endpoints except `/health` require a valid `Authorization: Bearer <token>` header.
 
@@ -279,21 +280,22 @@ All endpoints except `/health` require a valid `Authorization: Bearer <token>` h
 ### Prisma Models (Frontend)
 
 The frontend Prisma schema also defines models for future phases:
+
 - **`Workspace`** / **`WorkspaceMember`** — Team collaboration
 - **`SyncHistory`** — Cloud source sync tracking
 - **`AuditLog`** — Compliance/audit trail
 
 ## Roadmap (v1)
 
-| Phase | Name | Status |
-|-------|------|--------|
-| 1 | Foundation & App Shell | Complete |
-| 2 | Auth (Email + OAuth) | Complete |
-| 3 | Upload & Storage | Complete |
-| 4 | Ingestion Pipeline | Complete |
-| 5 | Document Library & Search | Complete |
-| 6 | Cloud Connectors (Gmail, Drive, Dropbox) | Planned |
-| 7 | Teams & Multi-tenancy | Planned |
+| Phase | Name                                     | Status   |
+| ----- | ---------------------------------------- | -------- |
+| 1     | Foundation & App Shell                   | Complete |
+| 2     | Auth (Email + OAuth)                     | Complete |
+| 3     | Upload & Storage                         | Complete |
+| 4     | Ingestion Pipeline                       | Complete |
+| 5     | Document Library & Search                | Complete |
+| 6     | Cloud Connectors (Gmail, Drive, Dropbox) | Planned  |
+| 7     | Teams & Multi-tenancy                    | Planned  |
 
 ## License
 

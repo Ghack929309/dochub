@@ -1,4 +1,4 @@
-# DocOrganizer
+# Docsavvy
 
 ## Complete Product Description — All Features
 
@@ -6,7 +6,7 @@
 
 ## What It Is
 
-DocOrganizer is an AI-powered personal document management SaaS. It ingests documents from multiple sources — direct uploads, camera scans, email attachments, and cloud storage — and automatically reads, understands, and organizes them using AI. Users never rename a file, create a folder, or manually tag a document. Instead, they get a searchable, structured, intelligent archive of every document in their life, accessible from any device.
+Docsavvy is an AI-powered personal document management SaaS. It ingests documents from multiple sources — direct uploads, camera scans, email attachments, and cloud storage — and automatically reads, understands, and organizes them using AI. Users never rename a file, create a folder, or manually tag a document. Instead, they get a searchable, structured, intelligent archive of every document in their life, accessible from any device.
 
 The core promise: **ask for any document in plain English and get it back in seconds**, regardless of how or when it was added.
 
