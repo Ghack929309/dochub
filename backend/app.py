@@ -5,7 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from backend.config import get_settings
-from backend.queue import QueueUnavailableError, close_queue_pool, init_queue_pool
+from backend.pgmq import QueueUnavailableError, close_queue_pool, init_queue_pool
 from backend.routers import auth, documents, health, jobs, search, upload, usage
 
 logger = logging.getLogger(__name__)

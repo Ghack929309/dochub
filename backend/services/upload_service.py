@@ -16,7 +16,7 @@ from backend.models import (
     PresignRequest,
     PresignResponse,
 )
-from backend.queue import send_job
+from backend.pgmq import send_job
 from backend.services.job_service import JobService
 from backend.services.storage_service import StorageService
 

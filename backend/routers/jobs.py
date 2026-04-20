@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from backend.auth import get_current_user, get_supabase_client
 from backend.config import get_settings
-from backend.queue import send_job
+from backend.pgmq import send_job
 from backend.services.job_service import JobService
 from backend.services.document_service import DocumentService
 
