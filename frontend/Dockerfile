@@ -27,7 +27,7 @@ COPY . /app/
 COPY --from=development-dependencies-env /app/node_modules /app/node_modules
 WORKDIR /app
 
-# Generate Prisma client before building (client output is at ./generated/prisma)
+# Generate Prisma client before building (schema output is prisma/generated/prisma)
 RUN npx prisma generate
 RUN npm run build
 
@@ -37,8 +37,8 @@ FROM node:20-alpine
 COPY ./package.json package-lock.json /app/
 COPY --from=production-dependencies-env /app/node_modules /app/node_modules
 COPY --from=build-env /app/build /app/build
-# Prisma client is generated to ./generated/prisma — copy it alongside the build
-COPY --from=build-env /app/generated /app/generated
+# Prisma client is generated to prisma/generated/prisma — copy the actual output path
+COPY --from=build-env /app/prisma/generated /app/prisma/generated
 WORKDIR /app
 
 ENV NODE_ENV=production
