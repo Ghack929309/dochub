@@ -18,6 +18,10 @@ logger = logging.getLogger(__name__)
 _pool: AsyncConnectionPool | None = None
 
 
+class QueueUnavailableError(Exception):
+    """Raised when the PGMQ connection pool is not initialised or unavailable."""
+
+
 async def init_queue_pool() -> None:
     """Create the shared async connection pool used for queue operations."""
     global _pool
@@ -45,7 +49,9 @@ async def close_queue_pool() -> None:
 
 def _get_pool() -> AsyncConnectionPool:
     if _pool is None:
-        raise RuntimeError("Queue pool not initialised — call init_queue_pool() first")
+        raise QueueUnavailableError(
+            "Queue pool not initialised — the job queue is currently unavailable"
+        )
     return _pool
 
 

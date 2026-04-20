@@ -427,7 +427,7 @@ Upload → Extract (Docling) → Classify (GPT-4o-mini) → Embed (OpenAI) → P
 4. **Persist** — Chunks + embeddings are written to `document_chunks`. The document row is updated with classification data, which triggers the `search_vector` update via the PostgreSQL trigger.
 5. **Status** — Document status is set to `READY`, making it eligible for search queries.
 
-**Re-indexing** (`tasks/reindex.py`) — When the embedding model changes, all documents are re-chunked and re-embedded. This is resumable via PGMQ progress tracking.
+**Re-indexing** (`tasks/reindex.py`) — When the embedding model changes, all documents are re-chunked and re-embedded. This is resumable via the `reindex_progress` table in Postgres.
 
 ---
 
