@@ -1,22 +1,48 @@
+## ─── Stage 1: install all deps (dev + prod) for the build ───────────────────
 FROM node:20-alpine AS development-dependencies-env
 COPY . /app
 WORKDIR /app
 RUN npm ci
 
+
+## ─── Stage 2: install prod-only deps for the runtime image ──────────────────
 FROM node:20-alpine AS production-dependencies-env
 COPY ./package.json package-lock.json /app/
 WORKDIR /app
 RUN npm ci --omit=dev
 
+
+## ─── Stage 3: build the application ─────────────────────────────────────────
 FROM node:20-alpine AS build-env
+
+# Accept Vite build-time variables.
+# VITE_* values are baked into the browser bundle during `npm run build`.
+# Set these as Build Arguments in Coolify — NOT as runtime environment variables.
+ARG VITE_API_URL
+ARG VITE_SCANBOT_LICENSE_KEY
+ENV VITE_API_URL=$VITE_API_URL
+ENV VITE_SCANBOT_LICENSE_KEY=$VITE_SCANBOT_LICENSE_KEY
+
 COPY . /app/
 COPY --from=development-dependencies-env /app/node_modules /app/node_modules
 WORKDIR /app
+
+# Generate Prisma client before building (client output is at ./generated/prisma)
+RUN npx prisma generate
 RUN npm run build
 
+
+## ─── Stage 4: production runtime ─────────────────────────────────────────────
 FROM node:20-alpine
 COPY ./package.json package-lock.json /app/
 COPY --from=production-dependencies-env /app/node_modules /app/node_modules
 COPY --from=build-env /app/build /app/build
+# Prisma client is generated to ./generated/prisma — copy it alongside the build
+COPY --from=build-env /app/generated /app/generated
 WORKDIR /app
+
+ENV NODE_ENV=production
+ENV PORT=3000
+EXPOSE 3000
+
 CMD ["npm", "run", "start"]
