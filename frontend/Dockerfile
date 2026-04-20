@@ -1,13 +1,13 @@
 ## ─── Stage 1: install all deps (dev + prod) for the build ───────────────────
 FROM node:20-alpine AS development-dependencies-env
-COPY ./package.json package-lock.json /app/
+COPY ./package.json ./package-lock.json /app/
 WORKDIR /app
 RUN npm ci
 
 
 ## ─── Stage 2: install prod-only deps for the runtime image ──────────────────
 FROM node:20-alpine AS production-dependencies-env
-COPY ./package.json package-lock.json /app/
+COPY ./package.json ./package-lock.json /app/
 WORKDIR /app
 RUN npm ci --omit=dev
 
@@ -34,7 +34,7 @@ RUN npm run build
 
 ## ─── Stage 4: production runtime ─────────────────────────────────────────────
 FROM node:20-alpine
-COPY ./package.json package-lock.json /app/
+COPY ./package.json ./package-lock.json /app/
 COPY --from=production-dependencies-env /app/node_modules /app/node_modules
 COPY --from=build-env /app/build /app/build
 # Prisma client is generated to prisma/generated/prisma — copy the actual output path
