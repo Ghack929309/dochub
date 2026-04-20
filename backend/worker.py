@@ -9,7 +9,7 @@ import asyncio
 import logging
 import signal
 
-from backend.queue import (
+from backend.pgmq import (
     QueueMessage,
     archive_job,
     close_queue_pool,

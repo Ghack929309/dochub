@@ -19,7 +19,7 @@ export default defineConfig({
     allowedHosts: ["localhost", "6c11-76-71-170-91.ngrok-free.app"],
     proxy: {
       "/api": {
-        target: "https://api.app.docsavvy.io",
+        target: process.env.API_URL ?? "http://localhost:8000",
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ""),
       },

@@ -8,11 +8,11 @@ _BASE_DIR = Path(__file__).resolve().parent
 _APP_ENV = os.getenv("APP_ENV", "development")
 print(f"app_env={_APP_ENV}")
 
-# Load env-specific file first (higher priority), fall back to .env.
-# pydantic-settings gives priority to the FIRST file in the list.
+# pydantic-settings gives priority to the LAST file in the tuple.
+# Load .env first (base defaults), then .env.{APP_ENV} second (overrides).
 _ENV_FILES: tuple[str, ...] = tuple(
     str(p)
-    for p in [_BASE_DIR / f".env.{_APP_ENV}", _BASE_DIR / ".env"]
+    for p in [_BASE_DIR / ".env", _BASE_DIR / f".env.{_APP_ENV}"]
     if p.exists()
 )
 
@@ -63,6 +63,7 @@ class Settings(BaseSettings):
 
     # Direct Postgres connection (for vector search)
     database_url: str = ""
+    direct_url: str = ""
 
     # OAuth connectors (Phase 6)
     google_client_id: str = ""

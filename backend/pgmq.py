@@ -28,14 +28,49 @@ async def init_queue_pool() -> None:
     if _pool is not None:
         return
     settings = get_settings()
+    # Prefer the direct/session-mode connection for the queue pool.
+    # pgmq.read_with_poll() uses internal pg_sleep() polling which is
+    # incompatible with PgBouncer/Supavisor transaction-mode (port 6543).
+    # The transaction-mode pooler may also remap the connecting role,
+    # causing "permission denied" even when the postgres role has grants.
+    conninfo = settings.direct_url or settings.database_url
     _pool = AsyncConnectionPool(
-        conninfo=settings.database_url,
+        conninfo=conninfo,
         min_size=1,
         max_size=5,
         open=False,
+        kwargs={"prepare_threshold": 0},
     )
     await _pool.open()
-    logger.info("PGMQ queue pool opened")
+
+    # Diagnose the actual connection state for permission debugging
+    async with _pool.connection() as conn:
+        row = await conn.execute("SELECT current_user, session_user")
+        result = await row.fetchone()
+        host = conninfo.split("@")[1].split("/")[0] if "@" in conninfo else "unknown"
+        logger.info(
+            "PGMQ pool opened (current_user=%s, session_user=%s, host=%s)",
+            result[0], result[1], host,
+        )
+
+        # Check table ownership, RLS, and privileges on the actual DB
+        cur = await conn.execute("""
+            SELECT t.tablename, t.tableowner,
+                   c.relrowsecurity AS rls_enabled,
+                   has_table_privilege(current_user, 'pgmq.' || t.tablename, 'SELECT') AS can_select,
+                   has_table_privilege(current_user, 'pgmq.' || t.tablename, 'UPDATE') AS can_update
+              FROM pg_tables t
+              JOIN pg_class c ON c.relname = t.tablename
+              JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = t.schemaname
+             WHERE t.schemaname = 'pgmq'
+               AND t.tablename LIKE 'q_%'
+        """)
+        rows = await cur.fetchall()
+        for r in rows:
+            logger.info(
+                "  pgmq.%s — owner=%s rls=%s can_select=%s can_update=%s",
+                r[0], r[1], r[2], r[3], r[4],
+            )
 
 
 async def close_queue_pool() -> None:
