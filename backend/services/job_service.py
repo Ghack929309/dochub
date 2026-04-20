@@ -17,6 +17,7 @@ class JobService:
             "document_id": document_id,
             "status": "QUEUED",
             "attempt": 0,
+            "updated_at": datetime.utcnow().isoformat(),
         }
         result = self._db.table("ingestion_jobs").insert(row).execute()
         return result.data[0] if result.data else {}
