@@ -383,6 +383,8 @@ function HeroChatDemo() {
   useEffect(() => {
     let i = 0;
     let raf: number;
+    let thinkingTimeout: ReturnType<typeof setTimeout> | undefined;
+    let answerTimeout: ReturnType<typeof setTimeout> | undefined;
     const start = performance.now();
     const tick = (t: number) => {
       const elapsed = t - start;
@@ -394,12 +396,16 @@ function HeroChatDemo() {
       }
       if (next < query.length) raf = requestAnimationFrame(tick);
       else {
-        setTimeout(() => setStage("thinking"), 350);
-        setTimeout(() => setStage("answer"), 1500);
+        thinkingTimeout = setTimeout(() => setStage("thinking"), 350);
+        answerTimeout = setTimeout(() => setStage("answer"), 1500);
       }
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      if (thinkingTimeout) clearTimeout(thinkingTimeout);
+      if (answerTimeout) clearTimeout(answerTimeout);
+    };
   }, []);
 
   return (
