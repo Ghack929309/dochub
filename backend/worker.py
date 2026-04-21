@@ -59,7 +59,7 @@ async def _handle_ingestion(msg: QueueMessage) -> None:
         await delete_job("ingestion_jobs", msg.msg_id)
         logger.info("Ingestion complete: doc=%s job=%s", document_id, job_id)
         # Release Docling document objects and extraction buffers promptly
-        gc.collect()
+        await asyncio.to_thread(gc.collect)
     except Exception:
         if msg.read_ct >= MAX_ATTEMPTS:
             logger.exception("Ingestion failed after %d attempts — archiving to DLQ: doc=%s job=%s", msg.read_ct, document_id, job_id)
