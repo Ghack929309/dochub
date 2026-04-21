@@ -1,27 +1,42 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, redirect } from "react-router";
 import {
-  MessageCircle,
-  User,
+  motion,
+  useInView,
+  useScroll,
+  useTransform,
+  AnimatePresence,
+  useReducedMotion,
+  type Variants,
+} from "framer-motion";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Sparkles,
+  Upload,
+  Camera,
+  Mail,
+  Cloud,
+  FileText,
+  Folder,
+  Receipt,
+  Landmark,
+  Scale,
+  HeartPulse,
+  Briefcase,
+  Building2,
   ShieldCheck,
-  Scan,
-  Files,
+  Search,
   Check,
   Play,
-  ArrowRight,
-  Share2,
-  Upload,
-  FileText,
-  Receipt,
-  Folder,
-  Sparkles,
-  Stethoscope,
-  ChevronLeft,
-  ChevronRight,
-  Quote,
+  CircleCheck,
 } from "lucide-react";
 import { createSupabaseClient } from "~/services/supabase.server";
 import type { Route } from "./+types/home";
+
+/* ============================================================================
+ * FONTS + ROUTE CONFIG
+ * ============================================================================ */
 
 export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -32,17 +47,17 @@ export const links: Route.LinksFunction = () => [
   },
   {
     rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap",
+    href: "https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap",
   },
 ];
 
 export function meta() {
   return [
-    { title: "DocSavvy — Documents that think for you." },
+    { title: "DocSavvy — Every document, one question away." },
     {
       name: "description",
       content:
-        "The AI workspace for every PDF, receipt, contract and note you own. Drop a file, ask anything, get answers with source pins.",
+        "The AI that finally understands your paperwork. Snap it, email it, or drop it in — DocSavvy reads every document, organizes them for you, and answers anything you ask in the language you think in.",
     },
   ];
 }
@@ -57,1195 +72,2103 @@ export async function loader({ request }: Route.LoaderArgs) {
   if (user) {
     throw redirect("/dashboard", { headers });
   }
-
   return Response.json(null, { headers });
 }
 
-const MARQUEE_LOGOS = [
-  "Notion",
-  "Figma",
-  "Linear",
-  "Vercel",
-  "Stripe",
-  "Framer",
-  "Supabase",
-  "Arc",
-  "Raycast",
-  "Cursor",
-];
+/* ============================================================================
+ * MOTION PRIMITIVES
+ * ============================================================================ */
 
-const PRO_FEATURES = [
-  "Unlimited documents",
-  "GPT-5 + Claude Opus models",
-  "Shared workspaces (5 seats)",
-  "Export to QBO / Xero / Notion",
-  "Priority support",
-];
+const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
+const EASE_IO = [0.32, 0.72, 0, 1] as const;
 
-const STARTER_FEATURES = [
-  "100 documents",
-  "Unlimited AI chat",
-  "OCR + auto-sort",
-  "Web + mobile",
-];
+const fadeUp: Variants = {
+  hidden: { opacity: 0, y: 36, filter: "blur(10px)" },
+  show: {
+    opacity: 1,
+    y: 0,
+    filter: "blur(0px)",
+    transition: { duration: 0.95, ease: EASE_OUT_EXPO },
+  },
+};
 
-const ENTERPRISE_FEATURES = [
-  "SAML SSO + SCIM",
-  "EU / US data residency",
-  "Audit logs + retention",
-  "Dedicated CSM",
-];
+const stagger: Variants = {
+  hidden: {},
+  show: {
+    transition: { staggerChildren: 0.08, delayChildren: 0.05 },
+  },
+};
+
+/* ============================================================================
+ * PAGE
+ * ============================================================================ */
 
 export default function Home() {
-  useEffect(() => {
-    const els = document.querySelectorAll<HTMLElement>("[data-reveal]");
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-in");
-            io.unobserve(entry.target);
-          }
-        });
-      },
-      { rootMargin: "-6% 0px -4% 0px", threshold: 0.08 }
-    );
-    els.forEach((el) => io.observe(el));
-
-    const mock = document.getElementById("v3-mock");
-    const glowA = document.getElementById("v3-glow-a");
-    const glowB = document.getElementById("v3-glow-b");
-    const statement = document.getElementById("v3-statement");
-    let raf = 0;
-    const onScroll = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        const y = window.scrollY;
-        if (mock) {
-          const rise = Math.min(y * 0.12, 80);
-          const scale = Math.min(1 + y * 0.00015, 1.04);
-          mock.style.transform = `translate3d(0, ${-rise}px, 0) scale(${scale})`;
-        }
-        if (glowA) glowA.style.transform = `translate3d(${y * 0.05}px, ${-y * 0.04}px, 0)`;
-        if (glowB) glowB.style.transform = `translate3d(${-y * 0.07}px, ${y * 0.03}px, 0)`;
-        if (statement) {
-          const rect = statement.getBoundingClientRect();
-          const vh = window.innerHeight;
-          const progress = Math.min(
-            Math.max((vh - rect.top) / (vh + rect.height * 0.6), 0),
-            1
-          );
-          statement.style.setProperty("--scrub", String(progress));
-        }
-        raf = 0;
-      });
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => {
-      io.disconnect();
-      window.removeEventListener("scroll", onScroll);
-    };
-  }, []);
+  const { scrollYProgress } = useScroll();
+  const glowA = useTransform(scrollYProgress, [0, 1], [0, 240]);
+  const glowB = useTransform(scrollYProgress, [0, 1], [0, -180]);
 
   return (
     <main
-      className="overflow-x-hidden w-full max-w-full bg-[#05050A] text-white antialiased"
+      className="relative min-h-[100dvh] w-full max-w-full overflow-x-hidden bg-[#050505] text-white antialiased"
       style={{
         fontFamily:
-          '"Outfit", ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif',
+          '"Geist", ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif',
       }}
     >
-      <style>{`
-        [data-reveal] { opacity: 0; transform: translateY(32px); transition: opacity 1.1s cubic-bezier(.2,.7,.2,1), transform 1.1s cubic-bezier(.2,.7,.2,1); will-change: opacity, transform; }
-        [data-reveal].is-in { opacity: 1; transform: translateY(0); }
-        [data-reveal][data-delay="1"] { transition-delay: 80ms; }
-        [data-reveal][data-delay="2"] { transition-delay: 160ms; }
-        [data-reveal][data-delay="3"] { transition-delay: 240ms; }
-        [data-reveal][data-delay="4"] { transition-delay: 320ms; }
-        [data-reveal][data-delay="5"] { transition-delay: 400ms; }
-        [data-reveal][data-delay="6"] { transition-delay: 480ms; }
-
-        @keyframes v3-marquee { from { transform: translate3d(0,0,0); } to { transform: translate3d(-50%,0,0); } }
-        .v3-marquee-track { animation: v3-marquee 38s linear infinite; }
-
-        @keyframes v3-pulse { 0%, 100% { opacity: 1; transform: scale(1);} 50% { opacity: .55; transform: scale(1.5);} }
-        .v3-pulse { animation: v3-pulse 1.8s ease-in-out infinite; }
-
-        @keyframes v3-type {
-          0%   { width: 0; }
-          45%  { width: 100%; }
-          55%  { width: 100%; }
-          100% { width: 0; }
-        }
-        @keyframes v3-blink { 0%, 49% { opacity: 1 } 50%, 100% { opacity: 0 } }
-        .v3-caret::after { content: ""; display: inline-block; width: 7px; height: 1em; margin-left: 3px; background: #A78BFA; vertical-align: text-bottom; animation: v3-blink 1s steps(1) infinite; }
-
-        .v3-mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
-
-        .v3-glass { background: rgba(12,12,20,.58); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); }
-
-        .v3-gradient-text { background: linear-gradient(110deg, #FFFFFF 0%, #C9C9D6 45%, #A78BFA 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-
-        .v3-noise { background-image: radial-gradient(rgba(255,255,255,.04) 1px, transparent 1px); background-size: 3px 3px; }
-
-        .v3-card { transition: transform .7s cubic-bezier(.2,.7,.2,1), border-color .4s, box-shadow .4s; }
-        .v3-card:hover { transform: translateY(-4px); border-color: rgba(167,139,250,.35); box-shadow: 0 20px 60px -20px rgba(167,139,250,.35); }
-
-        .v3-scrub [data-word] {
-          opacity: calc(0.12 + var(--scrub) * 1);
-          transition: opacity .3s linear;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          [data-reveal] { opacity: 1; transform: none; transition: none; }
-          .v3-marquee-track, .v3-pulse { animation: none; }
-        }
-      `}</style>
+      <GlobalStyle />
 
       {/* Ambient fixed background */}
       <div className="pointer-events-none fixed inset-0 z-0">
+        <motion.div
+          style={{ y: glowA }}
+          className="absolute -top-40 left-1/3 h-[720px] w-[960px] -translate-x-1/2 rounded-full blur-[140px]"
+        >
+          <div
+            className="h-full w-full opacity-60"
+            style={{
+              background:
+                "radial-gradient(closest-side, rgba(120,91,255,.55), rgba(120,91,255,0))",
+            }}
+          />
+        </motion.div>
+        <motion.div
+          style={{ y: glowB }}
+          className="absolute top-[46%] -left-40 h-[620px] w-[720px] rounded-full blur-[140px]"
+        >
+          <div
+            className="h-full w-full opacity-55"
+            style={{
+              background:
+                "radial-gradient(closest-side, rgba(52,211,153,.35), rgba(52,211,153,0))",
+            }}
+          />
+        </motion.div>
         <div
-          id="v3-glow-a"
-          className="absolute -top-40 left-1/3 w-[860px] h-[560px] rounded-full blur-[120px] opacity-70"
+          className="absolute bottom-0 right-[-10%] h-[520px] w-[640px] rounded-full blur-[140px] opacity-50"
           style={{
             background:
-              "radial-gradient(closest-side, rgba(99,102,241,.55), rgba(99,102,241,0))",
+              "radial-gradient(closest-side, rgba(99,102,241,.45), rgba(99,102,241,0))",
           }}
         />
-        <div
-          id="v3-glow-b"
-          className="absolute top-[42%] -left-40 w-[660px] h-[540px] rounded-full blur-[120px] opacity-60"
-          style={{
-            background:
-              "radial-gradient(closest-side, rgba(167,139,250,.45), rgba(167,139,250,0))",
-          }}
-        />
-        <div
-          className="absolute top-[72%] -right-24 w-[560px] h-[440px] rounded-full blur-[120px] opacity-50"
-          style={{
-            background:
-              "radial-gradient(closest-side, rgba(34,211,238,.35), rgba(34,211,238,0))",
-          }}
-        />
-        <div className="absolute inset-0 v3-noise opacity-40" />
+        <div className="absolute inset-0 opacity-[0.045] [background-image:radial-gradient(rgba(255,255,255,0.8)_0.5px,transparent_0.5px)] [background-size:3px_3px]" />
       </div>
 
-      {/* ================== NAV ================== */}
-      <nav className="fixed top-5 left-1/2 -translate-x-1/2 z-50 v3-glass border border-white/10 rounded-full pl-6 pr-1.5 py-1.5 flex items-center gap-2 md:gap-8 shadow-[0_10px_40px_rgba(0,0,0,.6)]">
-        <Link to="/" className="flex items-center gap-2.5 pr-2">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#6366F1] to-[#A78BFA] shadow-[0_0_20px_rgba(167,139,250,.5)]" />
-          <span className="text-[15px] font-semibold tracking-tight">
-            DocSavvy
-          </span>
-        </Link>
-        <div className="hidden md:flex items-center gap-7 text-[14px] text-[#C9C9D6]">
-          <a href="#product" className="hover:text-white transition-colors">
-            Product
-          </a>
-          <a href="#workflow" className="hover:text-white transition-colors">
-            How it works
-          </a>
-          <a href="#pricing" className="hover:text-white transition-colors">
-            Pricing
-          </a>
-          <a href="#testimonial" className="hover:text-white transition-colors">
-            Customers
-          </a>
-        </div>
-        <Link
-          to="/auth/login"
-          className="bg-white text-[#05050A] text-[13.5px] font-semibold rounded-full px-5 py-2.5 hover:bg-white/90 transition-colors"
-        >
-          Start free
-        </Link>
-      </nav>
+      <NavIsland />
 
-      {/* ================== HERO ================== */}
-      <section className="relative z-10 pt-40 md:pt-52 pb-32 md:pb-40 px-6">
-        <div className="mx-auto max-w-[1280px] flex flex-col items-center text-center">
-          <div
-            data-reveal
-            className="inline-flex items-center gap-2.5 rounded-full bg-white/5 border border-white/15 px-4 py-1.5 v3-mono text-[11.5px] tracking-[.12em] text-[#E6E6F0]"
-          >
-            <span className="relative flex w-1.5 h-1.5">
-              <span className="absolute inset-0 rounded-full bg-[#A78BFA] v3-pulse" />
-              <span className="relative rounded-full w-1.5 h-1.5 bg-[#A78BFA]" />
-            </span>
-            NEW · AI CHAT v2 WITH CITATION PINS
-          </div>
+      <Hero />
 
-          <h1
-            data-reveal
-            data-delay="1"
-            className="mt-7 max-w-[1100px] font-semibold tracking-[-0.04em] leading-[1.02] v3-gradient-text"
-            style={{ fontSize: "clamp(3rem, 6.4vw, 6rem)" }}
-          >
-            Documents that think
-            <br />
-            for you.
-          </h1>
+      <TrustStrip />
 
-          <p
-            data-reveal
-            data-delay="2"
-            className="mt-7 max-w-[680px] text-[17px] md:text-[19px] leading-[1.55] text-[#A8A8BA]"
-          >
-            The AI workspace for every PDF, receipt, contract and note you own.
-            Drop a file, ask anything, get answers with source pins.
-          </p>
+      <IngestSection />
 
-          <div
-            data-reveal
-            data-delay="3"
-            className="mt-10 flex flex-col sm:flex-row items-center gap-3.5"
-          >
-            <Link
-              to="/auth/login"
-              className="group relative inline-flex items-center gap-2 bg-white text-[#05050A] text-[15px] font-semibold rounded-full px-7 py-4 shadow-[0_12px_40px_rgba(167,139,250,.45)] hover:shadow-[0_18px_60px_rgba(167,139,250,.6)] transition-shadow"
-            >
-              Start free — no card
-              <ArrowRight
-                className="w-4 h-4 transition-transform group-hover:translate-x-1"
-                strokeWidth={2.5}
-              />
-            </Link>
-            <a
-              href="#product"
-              className="inline-flex items-center gap-2.5 bg-white/5 border border-white/20 text-white text-[15px] font-medium rounded-full px-6 py-4 hover:bg-white/10 transition-colors"
-            >
-              <Play className="w-4 h-4" fill="currentColor" strokeWidth={0} />
-              Watch the 90-sec demo
-            </a>
-          </div>
+      <UnderstandSection />
 
-          <p
-            data-reveal
-            data-delay="4"
-            className="mt-6 v3-mono text-[11px] tracking-[.18em] text-[#6D6D80] uppercase"
-          >
-            Free forever up to 100 docs · SOC 2 Type II · EU + US regions
-          </p>
+      <OrganizeSection />
 
-          {/* Mock product */}
-          <div
-            id="v3-mock"
-            data-reveal
-            data-delay="5"
-            className="mt-20 md:mt-24 w-full max-w-[1160px] rounded-[22px] border border-white/10 bg-[#0C0C14] shadow-[0_40px_120px_rgba(0,0,0,.7)] overflow-hidden will-change-transform"
-          >
-            <div className="flex items-center gap-2.5 px-4 h-10 bg-[#0F0F18] border-b border-white/5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F57]" />
-              <span className="w-2.5 h-2.5 rounded-full bg-[#FEBC2E]" />
-              <span className="w-2.5 h-2.5 rounded-full bg-[#28C840]" />
-              <div className="mx-auto v3-mono text-[11px] text-[#9A9AAD] bg-[#17171F] rounded-md px-3 py-1">
-                docsavvy.app / workspace / ask
-              </div>
-            </div>
-            <div className="flex min-h-[360px]">
-              <aside className="hidden md:flex flex-col gap-1.5 w-[240px] border-r border-white/5 bg-[#0A0A12] p-4">
-                <span className="v3-mono text-[10px] tracking-[.18em] text-[#6D6D80] px-2 mb-1.5">
-                  WORKSPACE
-                </span>
-                <SidebarItem
-                  icon={<MessageCircle className="w-3.5 h-3.5" />}
-                  label="Ask anything"
-                  active
-                />
-                <SidebarItem
-                  icon={<Folder className="w-3.5 h-3.5" />}
-                  label="All documents"
-                />
-                <SidebarItem
-                  icon={<Receipt className="w-3.5 h-3.5" />}
-                  label="Receipts"
-                />
-                <SidebarItem
-                  icon={<FileText className="w-3.5 h-3.5" />}
-                  label="Contracts"
-                />
-                <SidebarItem
-                  icon={<Stethoscope className="w-3.5 h-3.5" />}
-                  label="Medical"
-                />
-              </aside>
-              <div className="flex-1 p-6 md:p-8 flex flex-col gap-3.5">
-                <h3 className="text-[19px] font-semibold">
-                  Ask anything about your documents
-                </h3>
-                <div className="rounded-xl border border-white/10 bg-[#12121C] px-4 py-3 flex items-center gap-2.5">
-                  <User className="w-4 h-4 text-[#A78BFA]" />
-                  <span className="text-[13.5px] text-[#E6E6F0]">
-                    What did I spend on travel in Q1 and which receipts are
-                    missing GST?
-                  </span>
-                </div>
-                <div className="flex flex-col gap-2 pt-1">
-                  <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 rounded-md bg-gradient-to-br from-[#6366F1] to-[#A78BFA]" />
-                    <span className="v3-mono text-[11px] tracking-[.12em] text-[#9A9AAD]">
-                      DOCSAVVY
-                    </span>
-                  </div>
-                  <p className="text-[13.5px] leading-[1.55] text-[#E6E6F0] v3-caret">
-                    You spent $4,218 across 31 travel receipts in Q1. 3 are
-                    missing GST: Air Canada — Feb 12, Lyft — Mar 04, Sheraton —
-                    Mar 18.
-                  </p>
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {[
-                      "receipts / air-canada-feb12.pdf",
-                      "receipts / lyft-mar04.pdf",
-                      "receipts / sheraton-mar18.pdf",
-                    ].map((c) => (
-                      <span
-                        key={c}
-                        className="v3-mono text-[10px] rounded-full border border-[#6366F1]/40 bg-[#6366F1]/10 text-[#C4B5FD] px-2.5 py-1"
-                      >
-                        {c}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <RetrieveSection />
 
-      {/* ================== MARQUEE ================== */}
-      <section className="relative z-10 py-16 md:py-20 border-y border-white/5">
-        <p
-          data-reveal
-          className="text-center v3-mono text-[11.5px] tracking-[.22em] text-[#6D6D80] mb-8"
-        >
-          USED INSIDE TEAMS AT
-        </p>
-        <div className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
-          <div className="flex gap-20 v3-marquee-track w-max whitespace-nowrap">
-            {[...MARQUEE_LOGOS, ...MARQUEE_LOGOS].map((name, i) => (
-              <span
-                key={i}
-                className="shrink-0 text-[22px] font-semibold tracking-[-0.02em] text-white/45"
-              >
-                {name}
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
+      <MultilingualStrip />
 
-      {/* ================== BENTO ================== */}
-      <section id="product" className="relative z-10 px-6 py-32 md:py-48">
-        <div className="mx-auto max-w-[1280px]">
-          <div className="flex flex-col items-center text-center gap-5 mb-16">
-            <h2
-              data-reveal
-              className="max-w-[1000px] font-semibold tracking-[-0.03em] leading-[1.05]"
-              style={{ fontSize: "clamp(2.25rem, 4.2vw, 3.75rem)" }}
-            >
-              One workspace. Every document.
-              <br />
-              <span className="v3-gradient-text">Any question.</span>
-            </h2>
-            <p
-              data-reveal
-              data-delay="1"
-              className="max-w-[640px] text-[16px] leading-[1.55] text-[#9A9AAD]"
-            >
-              Stop flipping between folders, PDF readers and spreadsheets.
-              DocSavvy turns your pile into a single searchable, conversational
-              surface.
-            </p>
-          </div>
+      <Pricing />
 
-          <div className="grid grid-cols-4 grid-flow-dense gap-4">
-            {/* Card 1: AI Chat — col-span 2 */}
-            <article
-              data-reveal
-              className="v3-card col-span-4 md:col-span-2 row-span-1 rounded-2xl border border-white/10 bg-[#0C0C14] p-7 md:p-8 flex flex-col gap-5 h-[380px]"
-            >
-              <div className="flex flex-col gap-2.5">
-                <span className="v3-mono text-[10.5px] tracking-[.22em] text-[#A78BFA]">
-                  AI CHAT
-                </span>
-                <h3 className="text-[24px] md:text-[26px] font-semibold tracking-[-0.02em] leading-[1.15]">
-                  Ask in plain English. Get pinned answers.
-                </h3>
-              </div>
-              <div className="flex-1 rounded-xl border border-white/5 bg-[#08080F] p-5 flex flex-col gap-3">
-                <div className="rounded-lg bg-[#12121C] px-3.5 py-2.5 text-[12.5px] text-[#E6E6F0]">
-                  Summarize the indemnity clause in acme-msa.pdf
-                </div>
-                <p className="text-[12.5px] leading-[1.55] text-[#C9C9D6]">
-                  Acme caps indemnity at 12 months of fees. Mutual carve-outs
-                  for IP infringement and confidentiality breach are uncapped.
-                  Notice required within 30 days.
-                </p>
-                <span className="self-start v3-mono text-[10px] rounded-full border border-[#6366F1]/40 bg-[#6366F1]/10 text-[#C4B5FD] px-2.5 py-1">
-                  acme-msa.pdf § 8.2
-                </span>
-              </div>
-            </article>
+      <FinalCta />
 
-            {/* Card 2: Auto-sort — col-span 1 */}
-            <article
-              data-reveal
-              data-delay="1"
-              className="v3-card col-span-2 md:col-span-1 row-span-1 rounded-2xl border border-white/10 bg-[#0C0C14] p-6 flex flex-col gap-4 h-[380px]"
-            >
-              <span className="v3-mono text-[10.5px] tracking-[.22em] text-[#22D3EE]">
-                AUTO-SORT
-              </span>
-              <h3 className="text-[22px] font-semibold tracking-[-0.02em] leading-[1.15]">
-                It files itself.
-              </h3>
-              <p className="text-[13px] leading-[1.55] text-[#9A9AAD]">
-                Tax, Banking, Legal, Medical, Personal — routed the moment you
-                upload.
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                <Chip color="#60A5FA">Tax</Chip>
-                <Chip color="#A3E635">Banking</Chip>
-                <Chip color="#F87171">Legal</Chip>
-              </div>
-              <div className="mt-auto flex flex-col gap-1.5">
-                <FileRow color="#60A5FA" name="w2-2025.pdf" dest="Tax" />
-                <FileRow color="#A3E635" name="chase-mar.pdf" dest="Banking" />
-              </div>
-            </article>
-
-            {/* Card 3: Search metric — col-span 1 (gradient stat) */}
-            <article
-              data-reveal
-              data-delay="2"
-              className="v3-card col-span-2 md:col-span-1 row-span-1 rounded-2xl p-6 h-[380px] flex flex-col justify-between relative overflow-hidden"
-              style={{
-                background:
-                  "linear-gradient(160deg, #6366F1 0%, #312E81 100%)",
-              }}
-            >
-              <div className="absolute -top-12 -right-10 w-52 h-52 rounded-full bg-white/10 blur-3xl" />
-              <span className="v3-mono text-[10.5px] tracking-[.22em] text-white/70 relative">
-                SEARCH
-              </span>
-              <div className="relative">
-                <div className="text-[56px] font-semibold tracking-[-0.04em] leading-none">
-                  38<span className="text-[28px] opacity-70">ms</span>
-                </div>
-                <p className="mt-2 text-[13px] text-white/80 leading-[1.45]">
-                  median query across 10k docs
-                </p>
-              </div>
-            </article>
-
-            {/* Card 4: Security — col-span 1 */}
-            <article
-              data-reveal
-              className="v3-card col-span-2 md:col-span-1 row-span-1 rounded-2xl border border-white/10 bg-[#0C0C14] p-6 flex flex-col justify-between h-[380px]"
-            >
-              <div className="w-12 h-12 rounded-xl bg-[#22D3EE]/12 border border-[#22D3EE]/25 flex items-center justify-center">
-                <ShieldCheck className="w-5 h-5 text-[#22D3EE]" />
-              </div>
-              <div className="flex flex-col gap-2">
-                <h3 className="text-[22px] font-semibold tracking-[-0.02em] leading-[1.15]">
-                  Built for paranoia.
-                </h3>
-                <p className="text-[13px] leading-[1.55] text-[#9A9AAD]">
-                  Per-workspace encryption keys, EU/US data residency, SOC 2
-                  Type II.
-                </p>
-              </div>
-            </article>
-
-            {/* Card 5: Scan — col-span 1 */}
-            <article
-              data-reveal
-              data-delay="1"
-              className="v3-card col-span-2 md:col-span-1 row-span-1 rounded-2xl border border-white/10 bg-[#0C0C14] p-6 flex flex-col gap-3.5 h-[380px] overflow-hidden"
-            >
-              <span className="v3-mono text-[10.5px] tracking-[.22em] text-[#F472B6]">
-                CAPTURE
-              </span>
-              <h3 className="text-[20px] font-semibold tracking-[-0.02em] leading-[1.2]">
-                Scan, receipt, screenshot — it all drops in.
-              </h3>
-              <div className="relative flex-1 rounded-xl border border-white/5 bg-[#08080F]">
-                <div className="absolute top-6 left-5 w-[108px] h-[150px] rounded-lg bg-[#17171F] border border-white/10 p-3 flex flex-col gap-1.5">
-                  <span className="block h-1 w-16 rounded bg-white/15" />
-                  <span className="block h-1 w-20 rounded bg-white/10" />
-                  <span className="block h-1 w-12 rounded bg-white/10" />
-                  <span className="block h-1 w-16 rounded bg-white/5" />
-                </div>
-                <div
-                  className="absolute top-12 left-[70px] w-[108px] h-[150px] rounded-lg bg-[#12121C] border border-[#A78BFA]/40 p-3 flex flex-col gap-1.5 shadow-[0_10px_40px_rgba(167,139,250,.25)]"
-                  style={{ transform: "rotate(6deg)" }}
-                >
-                  <span className="block h-1 w-12 rounded bg-[#A78BFA]/70" />
-                  <span className="block h-1 w-20 rounded bg-white/15" />
-                  <span className="block h-1 w-16 rounded bg-white/10" />
-                  <span className="block h-1 w-14 rounded bg-white/5" />
-                </div>
-                <div className="absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-[#05050A] border border-white/20 px-3 py-1">
-                  <Scan className="w-3.5 h-3.5 text-[#F472B6]" />
-                  <span className="v3-mono text-[10px] tracking-[.14em] text-white">
-                    OCR
-                  </span>
-                </div>
-              </div>
-            </article>
-
-            {/* Card 6: Activity — col-span 2 */}
-            <article
-              data-reveal
-              data-delay="2"
-              className="v3-card col-span-4 md:col-span-2 row-span-1 rounded-2xl border border-white/10 bg-[#0C0C14] p-7 md:p-8 flex flex-col gap-5 h-[380px]"
-            >
-              <div className="flex flex-col gap-2.5">
-                <span className="v3-mono text-[10.5px] tracking-[.22em] text-[#A3E635]">
-                  ACTIVITY
-                </span>
-                <h3 className="text-[24px] md:text-[26px] font-semibold tracking-[-0.02em] leading-[1.15]">
-                  Every change, pinned to a timeline.
-                </h3>
-              </div>
-              <div className="flex flex-col gap-2.5">
-                <ActivityItem
-                  icon={<Upload className="w-3.5 h-3.5 text-[#A3E635]" />}
-                  bg="#A3E635"
-                  title="Uploaded 14 receipts — routed to Tax"
-                  meta="jonathan@sunstonehealth.com · 2 min ago"
-                />
-                <ActivityItem
-                  icon={<MessageCircle className="w-3.5 h-3.5 text-[#A78BFA]" />}
-                  bg="#A78BFA"
-                  title="Asked about Q1 travel — 3 answers pinned to receipts"
-                  meta="jonathan@sunstonehealth.com · 14 min ago"
-                />
-                <ActivityItem
-                  icon={<Share2 className="w-3.5 h-3.5 text-[#22D3EE]" />}
-                  bg="#22D3EE"
-                  title="Shared acme-msa.pdf with accounting@acme.co"
-                  meta="jonathan@sunstonehealth.com · yesterday"
-                />
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      {/* ================== PINNED WORKFLOW (card stacking) ================== */}
-      <section id="workflow" className="relative z-10 px-6 py-32 md:py-48">
-        <div className="mx-auto max-w-[1280px] grid grid-cols-12 gap-8 md:gap-16">
-          <div className="col-span-12 md:col-span-5">
-            <div className="md:sticky md:top-32 flex flex-col gap-5">
-              <span
-                data-reveal
-                className="v3-mono text-[11.5px] tracking-[.22em] text-[#A78BFA]"
-              >
-                HOW IT WORKS
-              </span>
-              <h2
-                data-reveal
-                data-delay="1"
-                className="font-semibold tracking-[-0.035em] leading-[1.05]"
-                style={{ fontSize: "clamp(2.25rem, 4.2vw, 3.5rem)" }}
-              >
-                Three moves.
-                <br />
-                Zero filing.
-              </h2>
-              <p
-                data-reveal
-                data-delay="2"
-                className="max-w-[420px] text-[16px] leading-[1.6] text-[#9A9AAD]"
-              >
-                Drop in what you have. DocSavvy reads, classifies and indexes it
-                in the background. Then you talk to your library like it's a
-                coworker who's actually read every page.
-              </p>
-            </div>
-          </div>
-
-          <div className="col-span-12 md:col-span-7 flex flex-col gap-5">
-            <WorkflowCard
-              index="01"
-              title="Drop a folder, a file, or a phone scan"
-              body="PDFs, DOCX, images, screenshots, emails — all accepted. Per-file encryption before anything leaves your device."
-              top={120}
-              variant="plain"
-            />
-            <WorkflowCard
-              index="02"
-              title="AI reads, classifies, and embeds"
-              body="Each page is OCR'd, summarized, tagged with a category, and indexed into a private vector store scoped to your workspace."
-              top={148}
-              variant="accent"
-            />
-            <WorkflowCard
-              index="03"
-              title="Ask anything. Get cited answers."
-              body="Every answer comes with inline citations back to the source page. No hallucinated numbers. No context loss."
-              top={176}
-              variant="highlight"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ================== INLINE TYPOGRAPHY STATEMENT (scrub) ================== */}
-      <section
-        id="v3-statement"
-        className="relative z-10 px-6 py-32 md:py-48 v3-scrub"
-      >
-        <div className="mx-auto max-w-[1200px] flex flex-col items-center text-center gap-8">
-          <span className="v3-mono text-[11.5px] tracking-[.24em] text-[#6D6D80]">
-            WHY TEAMS SWITCH
-          </span>
-          <h2
-            className="font-semibold tracking-[-0.04em] leading-[1.05] flex flex-wrap items-center justify-center gap-x-5 gap-y-3"
-            style={{ fontSize: "clamp(2.25rem, 5vw, 4.5rem)" }}
-          >
-            <span data-word>We</span>
-            <span data-word>turn</span>
-            <span
-              data-word
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#17171F] border border-white/10"
-              style={{ fontSize: "0.58em" }}
-            >
-              <Files className="w-5 h-5 text-[#9A9AAD]" />
-              <span className="italic text-[#C9C9D6] font-medium">chaos</span>
-            </span>
-            <span data-word>into</span>
-            <span
-              data-word
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-white shadow-[0_10px_40px_rgba(167,139,250,.35)]"
-              style={{
-                fontSize: "0.58em",
-                background:
-                  "linear-gradient(120deg, #6366F1 0%, #A78BFA 100%)",
-              }}
-            >
-              <Sparkles className="w-5 h-5" />
-              <span className="font-semibold">answers</span>
-            </span>
-            <span data-word>—</span>
-            <span data-word>with</span>
-            <span data-word className="v3-gradient-text">
-              receipts.
-            </span>
-          </h2>
-          <p className="max-w-[680px] text-[16px] leading-[1.6] text-[#9A9AAD]">
-            No more frantic Cmd+F through a zipped drive the night before a tax
-            call. Every claim traceable. Every source one click away.
-          </p>
-        </div>
-      </section>
-
-      {/* ================== TESTIMONIAL ================== */}
-      <section
-        id="testimonial"
-        className="relative z-10 px-6 py-32 md:py-40 bg-[#0A0A0F]"
-      >
-        <div className="mx-auto max-w-[1280px] flex flex-col items-center gap-14">
-          <div className="flex flex-col items-center gap-4 text-center">
-            <span
-              data-reveal
-              className="v3-mono text-[11.5px] tracking-[.22em] text-[#22D3EE]"
-            >
-              OPERATORS SAY
-            </span>
-            <h2
-              data-reveal
-              data-delay="1"
-              className="max-w-[900px] font-semibold tracking-[-0.035em] leading-[1.08]"
-              style={{ fontSize: "clamp(2rem, 4vw, 3.25rem)" }}
-            >
-              The only doc tool our accountant
-              <br className="hidden md:block" /> didn't complain about.
-            </h2>
-          </div>
-
-          <div className="w-full flex items-stretch gap-5">
-            <button className="hidden md:flex w-14 h-14 my-auto shrink-0 rounded-full bg-white/5 border border-white/20 items-center justify-center hover:bg-white/10 transition-colors">
-              <ChevronLeft className="w-5 h-5 text-[#C9C9D6]" />
-            </button>
-
-            <article
-              data-reveal
-              className="flex-1 rounded-3xl border border-white/10 bg-[#0C0C14] p-8 md:p-12 flex flex-col md:flex-row items-center md:items-stretch gap-8 md:gap-12"
-            >
-              <div
-                className="relative shrink-0 w-32 h-40 md:w-36 md:h-48 rounded-2xl overflow-hidden flex items-center justify-center"
-                style={{
-                  background:
-                    "linear-gradient(135deg, #6366F1 0%, #1E1B4B 100%)",
-                }}
-              >
-                <span className="text-[56px] font-semibold tracking-[-0.04em] text-white/85">
-                  MR
-                </span>
-              </div>
-              <div className="flex-1 flex flex-col gap-5">
-                <Quote className="w-8 h-8 text-[#A78BFA]" />
-                <p className="text-[19px] md:text-[22px] leading-[1.5] font-medium tracking-[-0.01em] text-white">
-                  Three years of receipts loaded in one evening. Our accountant
-                  asked "wait, you already sent everything?" We used to dread
-                  tax week. This year it took an hour.
-                </p>
-                <div className="flex items-center gap-3">
-                  <span className="text-[15px] font-semibold">Maria Reyes</span>
-                  <span className="w-1 h-1 rounded-full bg-[#6D6D80]" />
-                  <span className="text-[14px] text-[#9A9AAD]">
-                    Finance lead, Northwind Co
-                  </span>
-                </div>
-              </div>
-            </article>
-
-            <button className="hidden md:flex w-14 h-14 my-auto shrink-0 rounded-full bg-white items-center justify-center hover:bg-white/90 transition-colors">
-              <ChevronRight className="w-5 h-5 text-[#05050A]" />
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <span className="w-8 h-1 rounded-full bg-white" />
-            <span className="w-4 h-1 rounded-full bg-white/20" />
-            <span className="w-4 h-1 rounded-full bg-white/20" />
-            <span className="w-4 h-1 rounded-full bg-white/20" />
-          </div>
-        </div>
-      </section>
-
-      {/* ================== PRICING ================== */}
-      <section id="pricing" className="relative z-10 px-6 py-32 md:py-48">
-        <div className="mx-auto max-w-[1280px] flex flex-col items-center gap-14">
-          <div className="flex flex-col items-center text-center gap-4">
-            <span
-              data-reveal
-              className="v3-mono text-[11.5px] tracking-[.22em] text-[#A3E635]"
-            >
-              PRICING
-            </span>
-            <h2
-              data-reveal
-              data-delay="1"
-              className="max-w-[860px] font-semibold tracking-[-0.035em] leading-[1.08]"
-              style={{ fontSize: "clamp(2rem, 4vw, 3.25rem)" }}
-            >
-              Plans that grow with your library.
-            </h2>
-            <p
-              data-reveal
-              data-delay="2"
-              className="max-w-[540px] text-[16px] leading-[1.6] text-[#9A9AAD]"
-            >
-              Start free. Upgrade the day your pile outgrows it. Cancel anytime.
-            </p>
-          </div>
-
-          <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
-            {/* Starter */}
-            <PricingCard
-              delay="1"
-              plan="Starter"
-              planColor="#9A9AAD"
-              price="$0"
-              cadence="/forever"
-              tagline="For personal piles under 100 docs."
-              ctaLabel="Start free"
-              ctaStyle="ghost"
-              features={STARTER_FEATURES}
-              featureColor="#A3E635"
-            />
-            {/* Pro (highlighted) */}
-            <PricingCard
-              delay="2"
-              plan="Pro"
-              planColor="#A78BFA"
-              price="$14"
-              cadence="/month"
-              tagline="For anyone drowning in receipts."
-              ctaLabel="Upgrade to Pro"
-              ctaStyle="primary"
-              features={PRO_FEATURES}
-              featureColor="#A78BFA"
-              highlight
-              badge="MOST PICKED"
-            />
-            {/* Enterprise */}
-            <PricingCard
-              delay="3"
-              plan="Enterprise"
-              planColor="#9A9AAD"
-              price="Custom"
-              tagline="SSO, audit logs, EU residency."
-              ctaLabel="Talk to sales"
-              ctaStyle="ghost"
-              features={ENTERPRISE_FEATURES}
-              featureColor="#22D3EE"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ================== CTA + FOOTER ================== */}
-      <section className="relative z-10">
-        <div
-          className="relative overflow-hidden px-6 py-32 md:py-44 flex flex-col items-center text-center gap-7"
-          style={{
-            background:
-              "radial-gradient(ellipse at center, #3B2D80 0%, #0A0814 55%, #05050A 100%)",
-          }}
-        >
-          <span
-            data-reveal
-            className="v3-mono text-[11.5px] tracking-[.24em] text-[#A78BFA]"
-          >
-            READY WHEN YOU ARE
-          </span>
-          <h2
-            data-reveal
-            data-delay="1"
-            className="max-w-[1040px] font-semibold tracking-[-0.045em] leading-[1.02] v3-gradient-text"
-            style={{ fontSize: "clamp(2.75rem, 7vw, 6.5rem)" }}
-          >
-            Stop searching.
-            <br />
-            Start asking.
-          </h2>
-          <p
-            data-reveal
-            data-delay="2"
-            className="max-w-[620px] text-[17px] leading-[1.55] text-[#A8A8BA]"
-          >
-            Three minutes to your first answer — no credit card, no sales call.
-          </p>
-          <div
-            data-reveal
-            data-delay="3"
-            className="flex flex-col sm:flex-row items-center gap-3.5 pt-3"
-          >
-            <Link
-              to="/auth/login"
-              className="group inline-flex items-center gap-2 bg-white text-[#05050A] text-[16px] font-semibold rounded-full px-8 py-4.5 shadow-[0_12px_50px_rgba(167,139,250,.55)] hover:shadow-[0_18px_70px_rgba(167,139,250,.7)] transition-shadow"
-              style={{ paddingTop: "1.125rem", paddingBottom: "1.125rem" }}
-            >
-              Start organizing — free
-              <ArrowRight
-                className="w-4 h-4 transition-transform group-hover:translate-x-1"
-                strokeWidth={2.5}
-              />
-            </Link>
-            <a
-              href="mailto:sales@docsavvy.app"
-              className="inline-flex items-center gap-2.5 bg-white/5 border border-white/20 text-white text-[16px] font-medium rounded-full px-7 py-4 hover:bg-white/10 transition-colors"
-            >
-              Book a 15-min walkthrough
-              <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
-            </a>
-          </div>
-        </div>
-
-        <footer className="px-6 pt-20 pb-10 border-t border-white/5">
-          <div className="mx-auto max-w-[1280px] flex flex-col gap-12">
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-10">
-              <div className="col-span-2 flex flex-col gap-5 max-w-[280px]">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#6366F1] to-[#A78BFA]" />
-                  <span className="text-[15px] font-semibold">DocSavvy</span>
-                </div>
-                <p className="text-[13px] leading-[1.55] text-[#6D6D80]">
-                  The AI workspace for your personal and team document pile.
-                </p>
-                <div className="flex items-center gap-2.5">
-                  <SocialIcon label="X">
-                    <BrandX />
-                  </SocialIcon>
-                  <SocialIcon label="GitHub">
-                    <BrandGithub />
-                  </SocialIcon>
-                  <SocialIcon label="LinkedIn">
-                    <BrandLinkedin />
-                  </SocialIcon>
-                </div>
-              </div>
-              <FooterCol
-                heading="Product"
-                items={["Features", "Pricing", "Changelog", "Roadmap"]}
-              />
-              <FooterCol
-                heading="Use cases"
-                items={[
-                  "Tax prep",
-                  "Contract review",
-                  "Receipts & expenses",
-                  "Medical records",
-                ]}
-              />
-              <FooterCol
-                heading="Company"
-                items={["About", "Careers", "Press kit", "Contact"]}
-              />
-            </div>
-            <div className="h-px bg-white/10" />
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-              <span className="v3-mono text-[11px] tracking-[.06em] text-[#6D6D80]">
-                © 2026 DocSavvy, Inc. · All rights reserved.
-              </span>
-              <div className="flex items-center gap-3">
-                <span className="relative flex w-2 h-2">
-                  <span className="absolute inset-0 rounded-full bg-[#A3E635] v3-pulse" />
-                  <span className="relative w-2 h-2 rounded-full bg-[#A3E635]" />
-                </span>
-                <span className="v3-mono text-[11px] text-[#C9C9D6]">
-                  All systems nominal
-                </span>
-              </div>
-            </div>
-          </div>
-        </footer>
-      </section>
+      <Footer />
     </main>
   );
 }
 
-/* ================== SUBCOMPONENTS ================== */
+/* ============================================================================
+ * GLOBAL STYLE (fonts, custom utilities)
+ * ============================================================================ */
 
-function SidebarItem({
-  icon,
-  label,
-  active = false,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  active?: boolean;
-}) {
+function GlobalStyle() {
+  return (
+    <style>{`
+      .font-mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-feature-settings: "ss01", "ss02"; }
+      .font-serif-accent { font-family: "Instrument Serif", ui-serif, Georgia, serif; }
+      .tracking-wider-xs { letter-spacing: .22em; }
+
+      .bezel {
+        border-radius: 2rem;
+        padding: 6px;
+        background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+        box-shadow:
+          inset 0 1px 0 rgba(255,255,255,0.06),
+          0 1px 0 rgba(0,0,0,0.6),
+          0 30px 80px -30px rgba(0,0,0,0.8);
+      }
+      .bezel-inner {
+        border-radius: calc(2rem - 6px);
+        background: linear-gradient(180deg, rgba(14,14,18,.9), rgba(8,8,12,.92));
+        box-shadow: inset 0 1px 1px rgba(255,255,255,0.06);
+      }
+
+      @keyframes pulseDot { 0%, 100% { transform: scale(1); opacity: 1 } 50% { transform: scale(1.6); opacity: .55 } }
+      .pulse-dot::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 9999px;
+        background: currentColor;
+        animation: pulseDot 1.8s ease-in-out infinite;
+        opacity: .6;
+      }
+
+      @keyframes caretBlink { 0%, 49% { opacity: 1 } 50%, 100% { opacity: 0 } }
+      .caret::after { content: ""; display: inline-block; width: 7px; height: 1em; margin-left: 3px; background: #C4B5FD; vertical-align: text-bottom; animation: caretBlink 1s steps(1) infinite; }
+
+      @keyframes flow { 0% { transform: translateX(-8px); opacity: 0 } 10% { opacity: 1 } 90% { opacity: 1 } 100% { transform: translateX(calc(var(--path-len, 240px) + 8px)); opacity: 0 } }
+
+      @keyframes sweep { 0% { transform: translateX(-100%) } 100% { transform: translateX(200%) } }
+      .sweep { position: relative; overflow: hidden; }
+      .sweep::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 0%, rgba(255,255,255,.08) 50%, transparent 100%); transform: translateX(-100%); animation: sweep 2.6s cubic-bezier(.32,.72,0,1) infinite; }
+
+      .hairline { border: 1px solid rgba(255,255,255,0.06); }
+      .hairline-strong { border: 1px solid rgba(255,255,255,0.10); }
+
+      @media (prefers-reduced-motion: reduce) {
+        .sweep::after, .pulse-dot::after { animation: none; }
+      }
+    `}</style>
+  );
+}
+
+/* ============================================================================
+ * NAV (Fluid Island)
+ * ============================================================================ */
+
+function NavIsland() {
+  return (
+    <motion.nav
+      initial={{ y: -20, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 1, ease: EASE_OUT_EXPO, delay: 0.2 }}
+      className="fixed left-1/2 top-5 z-50 -translate-x-1/2"
+    >
+      <div className="flex items-center gap-2 rounded-full border border-white/10 bg-[#0B0B0F]/70 p-1.5 pl-5 backdrop-blur-2xl shadow-[0_10px_40px_rgba(0,0,0,.55)]">
+        <Link to="/" className="flex items-center gap-2 pr-3">
+          <LogoMark className="h-6 w-6" />
+          <span className="text-[14.5px] font-medium tracking-[-0.01em]">
+            DocSavvy
+          </span>
+        </Link>
+        <div className="hidden items-center gap-6 px-4 text-[13.5px] text-white/60 md:flex">
+          <a href="#ingest" className="transition-colors hover:text-white">
+            How it works
+          </a>
+          <a href="#retrieve" className="transition-colors hover:text-white">
+            Search
+          </a>
+          <a href="#pricing" className="transition-colors hover:text-white">
+            Pricing
+          </a>
+        </div>
+        <Link
+          to="/auth/login"
+          className="group flex items-center gap-1.5 rounded-full bg-white py-2 pl-4 pr-1.5 text-[13px] font-medium text-[#050505] transition-transform active:scale-[0.98]"
+        >
+          Start free
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black/5 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5 group-hover:-translate-y-[1px]">
+            <ArrowUpRight className="h-3 w-3 text-[#050505]" strokeWidth={2} />
+          </span>
+        </Link>
+      </div>
+    </motion.nav>
+  );
+}
+
+function LogoMark({ className = "" }: { className?: string }) {
   return (
     <div
-      className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg ${
-        active
-          ? "bg-[#6366F1]/18 border border-[#6366F1]/30 text-white"
-          : "text-[#9A9AAD] hover:text-white"
-      } transition-colors`}
+      className={`relative shrink-0 overflow-hidden rounded-[9px] ${className}`}
+      style={{
+        background:
+          "linear-gradient(135deg, #8B5CF6 0%, #6366F1 55%, #22D3EE 100%)",
+      }}
     >
-      <span className={active ? "text-[#A78BFA]" : "text-[#6D6D80]"}>
-        {icon}
-      </span>
-      <span className="text-[13px] font-medium">{label}</span>
+      <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-transparent mix-blend-overlay" />
+      <div className="absolute left-[4px] top-[5px] h-[3px] w-[10px] rounded-full bg-white/80" />
+      <div className="absolute left-[4px] top-[10px] h-[2px] w-[7px] rounded-full bg-white/50" />
     </div>
   );
 }
 
-function Chip({ children, color }: { children: React.ReactNode; color: string }) {
+/* ============================================================================
+ * HERO
+ * ============================================================================ */
+
+function Hero() {
   return (
-    <span
-      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 v3-mono text-[11px]"
-      style={{
-        borderColor: `${color}66`,
-        backgroundColor: `${color}14`,
-        color,
-      }}
+    <section className="relative z-10 px-5 pt-32 sm:pt-40 md:px-8 md:pt-48">
+      <div className="mx-auto flex max-w-[1240px] flex-col items-center text-center">
+        <motion.div
+          initial="hidden"
+          animate="show"
+          variants={stagger}
+          className="flex flex-col items-center"
+        >
+          <motion.div variants={fadeUp}>
+            <EyebrowPill>
+              <span className="pulse-dot relative block h-1.5 w-1.5 rounded-full bg-violet-300 text-violet-300" />
+              The end of paper chaos
+            </EyebrowPill>
+          </motion.div>
+
+          <motion.h1
+            variants={fadeUp}
+            className="mt-6 max-w-[1080px] px-2 font-normal leading-[1.01] tracking-[-0.04em] sm:mt-8 sm:px-0"
+            style={{ fontSize: "clamp(2.5rem, 8.2vw, 6.75rem)" }}
+          >
+            Stop filing.{" "}
+            <span className="font-serif-accent italic font-normal">Just</span>{" "}
+            ask.
+          </motion.h1>
+
+          <motion.p
+            variants={fadeUp}
+            className="mt-7 max-w-[660px] px-2 text-[16px] leading-[1.55] text-white/60 sm:px-0 md:text-[19px]"
+          >
+            That shoebox of receipts. The inbox drowning in attachments. The
+            folder you never named. DocSavvy quietly reads every piece of paper
+            in your life and brings back{" "}
+            <span className="font-serif-accent italic text-white/85">
+              any
+            </span>{" "}
+            answer in seconds — in whatever language you think in.
+          </motion.p>
+
+          <motion.div
+            variants={fadeUp}
+            className="mt-10 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center"
+          >
+            <CtaPrimary to="/auth/login" label="Start free — no card" />
+            <a
+              href="#ingest"
+              className="group inline-flex items-center justify-center gap-2.5 rounded-full border border-white/15 bg-white/[0.04] px-6 py-3.5 text-[14px] font-medium text-white transition-colors hover:bg-white/[0.08]"
+            >
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10">
+                <Play
+                  className="h-2.5 w-2.5 translate-x-[0.5px] text-white"
+                  fill="currentColor"
+                  strokeWidth={0}
+                />
+              </span>
+              Watch the 90-second demo
+            </a>
+          </motion.div>
+
+          <motion.p
+            variants={fadeUp}
+            className="mt-6 px-4 text-center font-mono text-[10.5px] leading-[1.7] tracking-wider-xs text-white/35 sm:text-[11px]"
+          >
+            FREE FOREVER · 100 DOCUMENTS · NO CREDIT CARD
+          </motion.p>
+        </motion.div>
+
+        <HeroChatDemo />
+      </div>
+    </section>
+  );
+}
+
+function HeroChatDemo() {
+  const [stage, setStage] = useState<"typing" | "thinking" | "answer">(
+    "typing"
+  );
+  const query = "Find my tax return from last year and tell me the total income";
+  const [typed, setTyped] = useState("");
+
+  useEffect(() => {
+    let i = 0;
+    let raf: number;
+    const start = performance.now();
+    const tick = (t: number) => {
+      const elapsed = t - start;
+      const charTime = 30;
+      const next = Math.min(query.length, Math.floor(elapsed / charTime));
+      if (next !== i) {
+        i = next;
+        setTyped(query.slice(0, next));
+      }
+      if (next < query.length) raf = requestAnimationFrame(tick);
+      else {
+        setTimeout(() => setStage("thinking"), 350);
+        setTimeout(() => setStage("answer"), 1500);
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 60, scale: 0.985, filter: "blur(8px)" }}
+      animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+      transition={{ duration: 1.2, ease: EASE_OUT_EXPO, delay: 0.5 }}
+      className="mt-20 w-full max-w-[1160px]"
     >
-      <span
-        className="w-1.5 h-1.5 rounded-full"
-        style={{ backgroundColor: color }}
-      />
+      <div className="bezel">
+        <div className="bezel-inner overflow-hidden">
+          {/* Window chrome */}
+          <div className="flex h-10 items-center gap-2 border-b border-white/5 bg-black/40 px-4">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#FF5F57]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#FEBC2E]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#28C840]" />
+            <div className="mx-auto rounded-md bg-white/5 px-3 py-1 font-mono text-[10.5px] text-white/45">
+              docsavvy.app / ask
+            </div>
+          </div>
+
+          <div className="flex min-h-[420px] flex-col md:flex-row">
+            {/* Sidebar */}
+            <aside className="hidden w-[232px] shrink-0 flex-col gap-1 border-r border-white/5 bg-black/30 p-4 md:flex">
+              <span className="px-2 pb-2 font-mono text-[10px] tracking-wider-xs text-white/30">
+                LIBRARY
+              </span>
+              <SidebarRow
+                icon={<Sparkles className="h-3.5 w-3.5" strokeWidth={1.25} />}
+                label="Ask anything"
+                active
+              />
+              <SidebarRow
+                icon={<Folder className="h-3.5 w-3.5" strokeWidth={1.25} />}
+                label="All documents"
+                count="142"
+              />
+              <span className="mt-5 px-2 pb-2 font-mono text-[10px] tracking-wider-xs text-white/30">
+                CATEGORIES
+              </span>
+              <SidebarRow
+                icon={<Receipt className="h-3.5 w-3.5" strokeWidth={1.25} />}
+                label="Tax"
+                count="24"
+                accent="#FBBF24"
+              />
+              <SidebarRow
+                icon={<Landmark className="h-3.5 w-3.5" strokeWidth={1.25} />}
+                label="Banking"
+                count="31"
+                accent="#34D399"
+              />
+              <SidebarRow
+                icon={<Scale className="h-3.5 w-3.5" strokeWidth={1.25} />}
+                label="Legal"
+                count="18"
+                accent="#F87171"
+              />
+              <SidebarRow
+                icon={
+                  <HeartPulse className="h-3.5 w-3.5" strokeWidth={1.25} />
+                }
+                label="Medical"
+                count="12"
+                accent="#60A5FA"
+              />
+              <SidebarRow
+                icon={<Briefcase className="h-3.5 w-3.5" strokeWidth={1.25} />}
+                label="Employment"
+                count="9"
+                accent="#A78BFA"
+              />
+            </aside>
+
+            {/* Chat area */}
+            <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6 md:p-9">
+              <div className="flex items-center gap-2 font-mono text-[10.5px] tracking-wider-xs text-white/40">
+                <Sparkles className="h-3 w-3 text-violet-300" strokeWidth={1.25} />
+                ASK DOCSAVVY
+              </div>
+
+              {/* Question */}
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                <div className="flex items-start gap-3">
+                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10">
+                    <span className="text-[11px] font-medium text-white/85">
+                      JC
+                    </span>
+                  </div>
+                  <p className="min-h-[24px] text-[14.5px] leading-[1.55] text-white/90">
+                    {typed}
+                    {stage === "typing" && <span className="caret" />}
+                  </p>
+                </div>
+              </div>
+
+              <AnimatePresence>
+                {stage !== "typing" && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
+                    className="flex items-start gap-3"
+                  >
+                    <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-500">
+                      <Sparkles className="h-3.5 w-3.5 text-white" strokeWidth={1.5} />
+                    </div>
+                    <div className="flex-1 space-y-3">
+                      <span className="font-mono text-[10px] tracking-wider-xs text-white/40">
+                        DOCSAVVY
+                      </span>
+
+                      {stage === "thinking" ? (
+                        <motion.div
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          className="flex items-center gap-2 text-[13.5px] text-white/60"
+                        >
+                          <ThinkingDots />
+                          <span className="font-mono text-[11px] tracking-wider-xs">
+                            RUNNING HYBRID SEARCH · SEMANTIC + TSVECTOR
+                          </span>
+                        </motion.div>
+                      ) : (
+                        <div className="space-y-3">
+                          <p className="text-[14px] leading-[1.6] text-white/90 sm:text-[14.5px]">
+                            Your 2024 tax return from{" "}
+                            <span className="font-medium text-white">
+                              Acme Labs Inc.
+                            </span>{" "}
+                            shows{" "}
+                            <span className="rounded-md bg-emerald-400/15 px-1.5 py-0.5 font-medium text-emerald-300">
+                              $72,400.00
+                            </span>{" "}
+                            in total income, with{" "}
+                            <span className="rounded-md bg-indigo-400/15 px-1.5 py-0.5 font-medium text-indigo-300">
+                              $12,840.56
+                            </span>{" "}
+                            already withheld. You filed it on Feb 28, 2025.
+                          </p>
+                          <motion.div
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.4, duration: 0.7 }}
+                            className="flex flex-wrap items-center gap-2"
+                          >
+                            <CitationChip>
+                              tax-return-2024-acme.pdf
+                            </CitationChip>
+                            <CitationChip>
+                              acme-labs — income section
+                            </CitationChip>
+                          </motion.div>
+                        </div>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+function SidebarRow({
+  icon,
+  label,
+  count,
+  active = false,
+  accent,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  count?: string;
+  active?: boolean;
+  accent?: string;
+}) {
+  return (
+    <div
+      className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] transition-colors ${
+        active
+          ? "bg-white/[0.06] text-white"
+          : "text-white/55 hover:bg-white/[0.03] hover:text-white/85"
+      }`}
+    >
+      <div className="flex items-center gap-2.5">
+        <span
+          className="text-white/70"
+          style={accent ? { color: accent } : undefined}
+        >
+          {icon}
+        </span>
+        <span>{label}</span>
+      </div>
+      {count && (
+        <span className="font-mono text-[10.5px] text-white/35">{count}</span>
+      )}
+    </div>
+  );
+}
+
+function CitationChip({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/30 bg-violet-400/10 px-2.5 py-1 font-mono text-[10.5px] text-violet-200">
+      <span className="h-1 w-1 rounded-full bg-violet-300" />
       {children}
     </span>
   );
 }
 
-function FileRow({
-  color,
-  name,
-  dest,
-}: {
-  color: string;
-  name: string;
-  dest: string;
-}) {
+function ThinkingDots() {
   return (
-    <div className="flex items-center gap-2.5 rounded-lg bg-[#12121C] px-3 py-2">
-      <FileText className="w-3.5 h-3.5" style={{ color }} />
-      <span className="v3-mono text-[11px] text-[#C9C9D6]">{name}</span>
-      <span className="v3-mono text-[11px] text-[#6D6D80]">→ {dest}</span>
+    <span className="inline-flex items-center gap-1">
+      {[0, 1, 2].map((i) => (
+        <motion.span
+          key={i}
+          animate={{ opacity: [0.2, 1, 0.2], y: [0, -2, 0] }}
+          transition={{
+            duration: 1.1,
+            repeat: Infinity,
+            delay: i * 0.15,
+            ease: "easeInOut",
+          }}
+          className="inline-block h-1.5 w-1.5 rounded-full bg-white/60"
+        />
+      ))}
+    </span>
+  );
+}
+
+/* ============================================================================
+ * TRUST STRIP
+ * ============================================================================ */
+
+function TrustStrip() {
+  const sources = [
+    { name: "Upload", icon: <Upload className="h-4 w-4" strokeWidth={1.25} /> },
+    { name: "Camera", icon: <Camera className="h-4 w-4" strokeWidth={1.25} /> },
+    { name: "Gmail", icon: <Mail className="h-4 w-4" strokeWidth={1.25} /> },
+    { name: "Outlook", icon: <Mail className="h-4 w-4" strokeWidth={1.25} /> },
+    { name: "Dropbox", icon: <Cloud className="h-4 w-4" strokeWidth={1.25} /> },
+    {
+      name: "OneDrive",
+      icon: <Cloud className="h-4 w-4" strokeWidth={1.25} />,
+    },
+  ];
+  return (
+    <section className="relative z-10 px-5 pt-24 pb-14 sm:pt-32 sm:pb-16 md:px-8">
+      <div className="mx-auto max-w-[1240px]">
+        <motion.p
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, margin: "-15%" }}
+          variants={fadeUp}
+          className="text-center font-mono text-[10.5px] tracking-wider-xs text-white/40 sm:text-[11px]"
+        >
+          IT SHOWS UP HOWEVER YOUR PAPERWORK DOES
+        </motion.p>
+        <motion.div
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, margin: "-10%" }}
+          variants={stagger}
+          className="mt-8 flex flex-wrap items-center justify-center gap-2 sm:gap-3"
+        >
+          {sources.map((s) => (
+            <motion.div
+              key={s.name}
+              variants={fadeUp}
+              className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-[13px] text-white/75 backdrop-blur-sm"
+            >
+              <span className="text-white/55">{s.icon}</span>
+              {s.name}
+            </motion.div>
+          ))}
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================================
+ * SECTION: INGEST
+ * ============================================================================ */
+
+function IngestSection() {
+  return (
+    <FeatureSection
+      id="ingest"
+      eyebrow="01 · HOW IT ARRIVES"
+      title={
+        <>
+          However your papers show up,{" "}
+          <span className="font-serif-accent italic text-white/85">
+            we're
+          </span>{" "}
+          already there.
+        </>
+      }
+      lead="Some documents land in your inbox. Others you snap with your phone at the checkout. A few still arrive in actual envelopes. DocSavvy catches them all — from Gmail, Outlook, Dropbox, OneDrive, and your camera — and starts understanding them before you've even set your phone down."
+      demo={<IngestDemo />}
+      reverse={false}
+    />
+  );
+}
+
+function IngestDemo() {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { amount: 0.4, once: false });
+  const reduced = useReducedMotion();
+
+  const sources = [
+    { name: "Gmail", color: "#EA4335", icon: <Mail className="h-3.5 w-3.5" strokeWidth={1.25} /> },
+    { name: "Dropbox", color: "#0061FF", icon: <Cloud className="h-3.5 w-3.5" strokeWidth={1.25} /> },
+    { name: "Camera", color: "#A78BFA", icon: <Camera className="h-3.5 w-3.5" strokeWidth={1.25} /> },
+    { name: "Upload", color: "#34D399", icon: <Upload className="h-3.5 w-3.5" strokeWidth={1.25} /> },
+  ];
+
+  return (
+    <div ref={ref} className="relative">
+      <div className="bezel">
+        <div className="bezel-inner p-6 md:p-8">
+          <div className="mb-5 flex items-center justify-between">
+            <span className="font-mono text-[10.5px] tracking-wider-xs text-white/40">
+              WHAT'S COMING IN RIGHT NOW
+            </span>
+            <span className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-wider-xs text-emerald-300/80">
+              <span className="relative inline-flex h-1.5 w-1.5">
+                <span className="absolute inset-0 rounded-full bg-emerald-400 opacity-60 [animation:pulseDot_1.8s_ease-in-out_infinite]" />
+                <span className="relative h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              </span>
+              LIVE
+            </span>
+          </div>
+
+          <div className="relative grid grid-cols-12 gap-6 md:gap-10">
+            <div className="col-span-12 flex flex-col gap-3 md:col-span-4">
+              {sources.map((s, i) => (
+                <motion.div
+                  key={s.name}
+                  initial={{ opacity: 0, x: -16 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.08, duration: 0.7, ease: EASE_OUT_EXPO }}
+                  className="relative flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3"
+                >
+                  <span
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-white"
+                    style={{
+                      background: `linear-gradient(135deg, ${s.color}40, ${s.color}10)`,
+                      border: `1px solid ${s.color}40`,
+                    }}
+                  >
+                    <span style={{ color: s.color }}>{s.icon}</span>
+                  </span>
+                  <div className="flex-1">
+                    <div className="text-[13px] text-white">{s.name}</div>
+                    <div className="font-mono text-[10.5px] text-white/40">
+                      {s.name === "Camera"
+                        ? "snap and go"
+                        : s.name === "Upload"
+                          ? "drag anything in"
+                          : "watches silently"}
+                    </div>
+                  </div>
+                  {inView && !reduced && (
+                    <motion.span
+                      animate={{ x: [0, 220], opacity: [0, 1, 0] }}
+                      transition={{
+                        duration: 2.4,
+                        repeat: Infinity,
+                        delay: i * 0.3,
+                        ease: "easeInOut",
+                      }}
+                      className="pointer-events-none absolute right-2 top-1/2 h-1 w-1 -translate-y-1/2 rounded-full"
+                      style={{ background: s.color, boxShadow: `0 0 12px ${s.color}` }}
+                    />
+                  )}
+                </motion.div>
+              ))}
+            </div>
+
+            {/* Center pipeline */}
+            <div className="col-span-12 md:col-span-8">
+              <div className="relative h-full rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.03] to-transparent p-5">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 font-mono text-[10.5px] tracking-wider-xs text-white/45">
+                    <Sparkles className="h-3 w-3 text-violet-300" strokeWidth={1.25} />
+                    <span className="hidden sm:inline">READING · UNDERSTANDING · FILING</span>
+                    <span className="sm:hidden">PROCESSING</span>
+                  </div>
+                  <div className="font-mono text-[10.5px] text-white/30">
+                    NEVER TWICE
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <QueueRow
+                    icon={<Receipt className="h-3.5 w-3.5 text-amber-300" strokeWidth={1.25} />}
+                    name="tax-return-2024.pdf"
+                    stage="classify"
+                    progress={0.62}
+                    delay={0}
+                    inView={inView}
+                  />
+                  <QueueRow
+                    icon={<Landmark className="h-3.5 w-3.5 text-emerald-300" strokeWidth={1.25} />}
+                    name="bank-statement-march.pdf"
+                    stage="embed"
+                    progress={0.88}
+                    delay={0.2}
+                    inView={inView}
+                  />
+                  <QueueRow
+                    icon={<FileText className="h-3.5 w-3.5 text-sky-300" strokeWidth={1.25} />}
+                    name="electricity-bill-april.pdf"
+                    stage="extract"
+                    progress={0.32}
+                    delay={0.4}
+                    inView={inView}
+                  />
+                  <QueueRow
+                    icon={<Scale className="h-3.5 w-3.5 text-rose-300" strokeWidth={1.25} />}
+                    name="apartment-lease.pdf"
+                    stage="done"
+                    progress={1}
+                    delay={0.6}
+                    inView={inView}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
-function ActivityItem({
+function QueueRow({
   icon,
-  bg,
-  title,
-  meta,
+  name,
+  stage,
+  progress,
+  delay,
+  inView,
 }: {
   icon: React.ReactNode;
-  bg: string;
-  title: string;
-  meta: string;
+  name: string;
+  stage: "extract" | "classify" | "embed" | "done";
+  progress: number;
+  delay: number;
+  inView: boolean;
 }) {
-  return (
-    <div className="flex items-center gap-3.5 rounded-xl border border-white/5 bg-[#08080F] px-4 py-3">
-      <div
-        className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
-        style={{ backgroundColor: `${bg}26` }}
-      >
-        {icon}
-      </div>
-      <div className="flex flex-col gap-0.5 min-w-0">
-        <span className="text-[13.5px] text-white truncate">{title}</span>
-        <span className="v3-mono text-[10.5px] text-[#6D6D80] truncate">
-          {meta}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function WorkflowCard({
-  index,
-  title,
-  body,
-  top,
-  variant,
-}: {
-  index: string;
-  title: string;
-  body: string;
-  top: number;
-  variant: "plain" | "accent" | "highlight";
-}) {
-  const background =
-    variant === "highlight"
-      ? "linear-gradient(135deg, #1C1740 0%, #0C0C14 100%)"
-      : "#0C0C14";
-  const border =
-    variant === "highlight"
-      ? "rgba(167,139,250,.35)"
-      : "rgba(255,255,255,.08)";
-  const badgeClass =
-    variant === "plain"
-      ? "bg-white/5 border-white/10 text-white"
-      : variant === "accent"
-        ? "bg-[#6366F1]/20 border-[#6366F1]/40 text-[#A78BFA]"
-        : "bg-[#A78BFA] border-[#A78BFA] text-[#05050A]";
+  const stageLabel = {
+    extract: "READING",
+    classify: "FILING",
+    embed: "LEARNING",
+    done: "READY",
+  }[stage];
+  const stageColor = {
+    extract: "#60A5FA",
+    classify: "#A78BFA",
+    embed: "#34D399",
+    done: "#FFFFFF",
+  }[stage];
 
   return (
-    <div
-      data-reveal
-      className="md:sticky will-change-transform"
-      style={{ top: `${top}px` }}
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ delay, duration: 0.7, ease: EASE_OUT_EXPO }}
+      className="flex items-center gap-3 rounded-xl border border-white/5 bg-black/30 px-3 py-2.5"
     >
-      <div
-        className="rounded-3xl border p-7 md:p-8 flex flex-col gap-4 shadow-[0_20px_60px_rgba(0,0,0,.5)]"
-        style={{ background, borderColor: border }}
-      >
-        <div className="flex items-center gap-4">
-          <div
-            className={`w-10 h-10 rounded-xl border flex items-center justify-center v3-mono text-[13px] font-semibold ${badgeClass}`}
-          >
-            {index}
-          </div>
-          <h3 className="text-[20px] md:text-[22px] font-semibold tracking-[-0.02em]">
-            {title}
-          </h3>
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-white/5">
+        {icon}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-mono text-[12px] text-white/85">
+          {name}
         </div>
-        <p className="text-[14.5px] leading-[1.6] text-[#C9C9D6]">{body}</p>
+        <div className="mt-1 h-[3px] w-full overflow-hidden rounded-full bg-white/5">
+          <motion.div
+            initial={{ width: 0 }}
+            animate={inView ? { width: `${progress * 100}%` } : {}}
+            transition={{
+              duration: stage === "done" ? 0.8 : 1.6,
+              ease: EASE_OUT_EXPO,
+              delay: delay + 0.2,
+            }}
+            className="h-full rounded-full"
+            style={{ background: stageColor }}
+          />
+        </div>
+      </div>
+      <span
+        className="font-mono text-[10px] tracking-wider-xs"
+        style={{ color: stageColor }}
+      >
+        {stage === "done" ? (
+          <span className="inline-flex items-center gap-1">
+            <CircleCheck className="h-3 w-3" strokeWidth={1.5} />
+            {stageLabel}
+          </span>
+        ) : (
+          stageLabel
+        )}
+      </span>
+    </motion.div>
+  );
+}
+
+/* ============================================================================
+ * SECTION: UNDERSTAND
+ * ============================================================================ */
+
+function UnderstandSection() {
+  return (
+    <FeatureSection
+      id="understand"
+      eyebrow="02 · WHAT IT SEES"
+      title={
+        <>
+          It actually{" "}
+          <span className="font-serif-accent italic text-white/85">reads</span>{" "}
+          your documents.
+        </>
+      }
+      lead="Not a keyword scan. Not a filename guess. DocSavvy reads every page the way a brilliant assistant would — spotting the dates, the dollar amounts, the company that sent it, and writing a plain-language summary so you understand what it is before you even open it."
+      demo={<UnderstandDemo />}
+      reverse
+    />
+  );
+}
+
+function UnderstandDemo() {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { amount: 0.4, once: true });
+
+  const fields = [
+    {
+      label: "TITLE",
+      value: "Tax Return 2024 — Acme Labs — $72,400",
+      tone: "white",
+    },
+    {
+      label: "CATEGORY",
+      value: "Taxes",
+      chip: { bg: "#FBBF2420", color: "#FBBF24" },
+    },
+    {
+      label: "FROM",
+      value: "Acme Labs Inc.",
+      tone: "white",
+    },
+    {
+      label: "DATED",
+      value: "February 28, 2025",
+      tone: "white",
+    },
+    {
+      label: "AMOUNTS",
+      values: ["$72,400.00", "$12,840.56", "$2,890.15"],
+    },
+    {
+      label: "WHAT'S INSIDE",
+      tags: ["Employer", "Tax year", "Total income", "Tax withheld", "Benefits"],
+    },
+    {
+      label: "CONFIDENCE",
+      value: "98%",
+      confidence: 0.98,
+    },
+  ];
+
+  return (
+    <div ref={ref} className="relative">
+      <div className="bezel">
+        <div className="bezel-inner overflow-hidden">
+          <div className="grid grid-cols-12">
+            {/* Mock document preview */}
+            <div className="col-span-12 border-b border-white/5 bg-gradient-to-br from-white/[0.02] to-transparent p-6 md:col-span-5 md:border-b-0 md:border-r">
+              <div className="relative mx-auto aspect-[1/1.25] w-full max-w-[240px] overflow-hidden rounded-lg bg-[#F6F4EE] text-[#111] shadow-[0_20px_60px_rgba(0,0,0,0.4)] sm:max-w-[260px]">
+                <div className="absolute inset-x-0 top-0 flex items-center justify-between bg-[#E5E1D6] px-3 py-1.5 font-mono text-[8.5px] uppercase tracking-wider-xs text-black/70">
+                  <span>Annual Tax Statement</span>
+                  <span>2024</span>
+                </div>
+                <div className="p-4 pt-7">
+                  <div className="font-mono text-[9px] uppercase tracking-wider-xs text-black/50">
+                    Official record
+                  </div>
+                  <div className="mt-1 h-2 w-3/4 rounded bg-black/80" />
+                  <div className="mt-1.5 h-2 w-1/2 rounded bg-black/40" />
+
+                  <div className="mt-4 grid grid-cols-2 gap-2">
+                    {["Income", "Withheld", "Benefits", "Deductions", "Net", "Period"].map((label) => (
+                      <div key={label} className="flex flex-col gap-1 rounded bg-black/5 p-2">
+                        <span className="font-mono text-[7px] uppercase text-black/45">
+                          {label}
+                        </span>
+                        <span className="h-1.5 w-3/4 rounded bg-black/60" />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-3 h-1 w-full rounded bg-black/20" />
+                  <div className="mt-1 h-1 w-5/6 rounded bg-black/10" />
+                  <div className="mt-1 h-1 w-2/3 rounded bg-black/10" />
+                </div>
+                {inView && (
+                  <motion.div
+                    initial={{ y: "-20%", opacity: 0 }}
+                    animate={{ y: "120%", opacity: [0, 1, 0] }}
+                    transition={{
+                      duration: 2.6,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                    className="pointer-events-none absolute inset-x-0 h-16 bg-gradient-to-b from-violet-400/0 via-violet-400/30 to-violet-400/0"
+                  />
+                )}
+              </div>
+
+              <div className="mt-4 flex items-center justify-center gap-2 font-mono text-[10px] tracking-wider-xs text-white/45">
+                <span className="h-1.5 w-1.5 rounded-full bg-violet-400" />
+                READING EVERY PAGE · 3.2 SECONDS
+              </div>
+            </div>
+
+            {/* Fields reveal */}
+            <motion.div
+              initial="hidden"
+              whileInView="show"
+              viewport={{ once: true, margin: "-10%" }}
+              variants={{
+                hidden: {},
+                show: {
+                  transition: { staggerChildren: 0.12, delayChildren: 0.1 },
+                },
+              }}
+              className="col-span-12 flex flex-col gap-1 p-6 md:col-span-7 md:p-8"
+            >
+              <div className="mb-3 flex items-center gap-2 font-mono text-[10.5px] tracking-wider-xs text-white/40">
+                <Sparkles className="h-3 w-3 text-violet-300" strokeWidth={1.25} />
+                HERE'S WHAT IT FOUND
+              </div>
+
+              {fields.map((f) => (
+                <motion.div
+                  key={f.label}
+                  variants={{
+                    hidden: { opacity: 0, y: 14, filter: "blur(8px)" },
+                    show: {
+                      opacity: 1,
+                      y: 0,
+                      filter: "blur(0px)",
+                      transition: { duration: 0.7, ease: EASE_OUT_EXPO },
+                    },
+                  }}
+                  className="grid grid-cols-[88px_1fr] items-center gap-2.5 border-b border-white/5 py-2.5 last:border-b-0 sm:grid-cols-[110px_1fr] sm:gap-3"
+                >
+                  <span className="font-mono text-[10px] tracking-wider-xs text-white/40">
+                    {f.label}
+                  </span>
+                  <div className="text-[13.5px] text-white/90">
+                    {f.chip ? (
+                      <span
+                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[11px]"
+                        style={{ background: f.chip.bg, color: f.chip.color }}
+                      >
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ background: f.chip.color }}
+                        />
+                        {f.value}
+                      </span>
+                    ) : f.tags ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {f.tags.map((t) => (
+                          <span
+                            key={t}
+                            className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-0.5 font-mono text-[10.5px] text-white/75"
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    ) : f.values ? (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {f.values.map((v) => (
+                          <span
+                            key={v}
+                            className="rounded-md bg-emerald-400/10 px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-300"
+                          >
+                            {v}
+                          </span>
+                        ))}
+                      </div>
+                    ) : f.confidence !== undefined ? (
+                      <div className="flex items-center gap-2.5 sm:gap-3">
+                        <div className="relative h-1.5 w-full max-w-[160px] overflow-hidden rounded-full bg-white/10">
+                          <motion.div
+                            initial={{ width: 0 }}
+                            whileInView={{ width: `${f.confidence * 100}%` }}
+                            viewport={{ once: true }}
+                            transition={{
+                              duration: 1.2,
+                              ease: EASE_OUT_EXPO,
+                              delay: 1.2,
+                            }}
+                            className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-lime-300"
+                          />
+                        </div>
+                        <span className="shrink-0 font-mono text-[12px] text-emerald-300">
+                          {f.value}
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="font-medium">{f.value}</span>
+                    )}
+                  </div>
+                </motion.div>
+              ))}
+            </motion.div>
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
-function PricingCard({
+/* ============================================================================
+ * SECTION: ORGANIZE
+ * ============================================================================ */
+
+function OrganizeSection() {
+  return (
+    <FeatureSection
+      id="organize"
+      eyebrow="03 · WHERE IT GOES"
+      title={
+        <>
+          Finally. Never name{" "}
+          <span className="font-serif-accent italic text-white/85">
+            another
+          </span>{" "}
+          folder.
+        </>
+      }
+      lead="Every document finds its own home the second it lands. Taxes with taxes. Receipts with receipts. Medical with medical. You never drag, you never rename, you never click New Folder again. And on the rare occasion it guesses wrong, two taps teach it forever."
+      demo={<OrganizeDemo />}
+      reverse={false}
+    />
+  );
+}
+
+function OrganizeDemo() {
+  const categories = [
+    { name: "Tax", icon: <Receipt className="h-3.5 w-3.5" strokeWidth={1.25} />, color: "#FBBF24", target: true },
+    { name: "Banking", icon: <Landmark className="h-3.5 w-3.5" strokeWidth={1.25} />, color: "#34D399" },
+    { name: "Legal", icon: <Scale className="h-3.5 w-3.5" strokeWidth={1.25} />, color: "#F87171" },
+    { name: "Medical", icon: <HeartPulse className="h-3.5 w-3.5" strokeWidth={1.25} />, color: "#60A5FA" },
+    { name: "Employment", icon: <Briefcase className="h-3.5 w-3.5" strokeWidth={1.25} />, color: "#A78BFA" },
+    { name: "Government", icon: <Building2 className="h-3.5 w-3.5" strokeWidth={1.25} />, color: "#94A3B8" },
+    { name: "Insurance", icon: <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.25} />, color: "#22D3EE" },
+    { name: "Real Estate", icon: <Building2 className="h-3.5 w-3.5" strokeWidth={1.25} />, color: "#F472B6" },
+    { name: "Education", icon: <FileText className="h-3.5 w-3.5" strokeWidth={1.25} />, color: "#818CF8" },
+    { name: "Receipts", icon: <Receipt className="h-3.5 w-3.5" strokeWidth={1.25} />, color: "#FB923C" },
+    { name: "Invoices", icon: <FileText className="h-3.5 w-3.5" strokeWidth={1.25} />, color: "#38BDF8" },
+    { name: "Contracts", icon: <Scale className="h-3.5 w-3.5" strokeWidth={1.25} />, color: "#A3E635" },
+    { name: "Other", icon: <Folder className="h-3.5 w-3.5" strokeWidth={1.25} />, color: "#6D6D80" },
+  ];
+
+  const [activeIdx, setActiveIdx] = useState<number | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { amount: 0.4, once: false });
+
+  useEffect(() => {
+    if (!inView) return;
+    let t: ReturnType<typeof setTimeout>;
+    const sequence = [3, 7, 10, 1, 0, 0, 0];
+    let i = 0;
+    const tick = () => {
+      setActiveIdx(sequence[i]);
+      i = (i + 1) % sequence.length;
+      t = setTimeout(tick, i === sequence.length - 1 ? 1800 : 260);
+    };
+    tick();
+    return () => clearTimeout(t);
+  }, [inView]);
+
+  return (
+    <div ref={ref} className="bezel">
+      <div className="bezel-inner p-6 md:p-8">
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-mono text-[10.5px] tracking-wider-xs text-white/40">
+            FILING ITSELF · LIVE
+          </span>
+          <span className="font-mono text-[10.5px] tracking-wider-xs text-white/30">
+            13 HOMES · RIGHT 96% OF THE TIME
+          </span>
+        </div>
+
+        {/* Incoming file */}
+        <div className="mt-6 mb-5 flex justify-center">
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.9, ease: EASE_OUT_EXPO }}
+            className="sweep inline-flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5"
+          >
+            <Receipt className="h-4 w-4 text-amber-300" strokeWidth={1.25} />
+            <span className="font-mono text-[11.5px] text-white/90 sm:text-[12px]">
+              tax-return-2024.pdf
+            </span>
+            <span className="rounded-md bg-white/5 px-2 py-0.5 font-mono text-[10px] text-white/50">
+              JUST IN
+            </span>
+          </motion.div>
+        </div>
+
+        {/* Routing lines */}
+        <div className="relative mx-auto h-14 max-w-[720px]">
+          <svg className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
+            {[0, 1, 2, 3, 4].map((i) => {
+              const x = 15 + i * 17.5;
+              return (
+                <motion.path
+                  key={i}
+                  d={`M 50 0 Q ${x + (50 - x) * 0.5} 24 ${x} 56`}
+                  stroke={i === 0 ? "#FBBF24" : "rgba(255,255,255,0.08)"}
+                  strokeWidth={i === 0 ? 1.2 : 0.8}
+                  fill="none"
+                  vectorEffect="non-scaling-stroke"
+                  pathLength={1}
+                  initial={{ strokeDasharray: "1 1", strokeDashoffset: 1 }}
+                  animate={{ strokeDashoffset: 0 }}
+                  transition={{
+                    duration: 1.6,
+                    delay: 0.3 + i * 0.08,
+                    ease: EASE_OUT_EXPO,
+                  }}
+                  style={{ strokeLinecap: "round" }}
+                />
+              );
+            })}
+          </svg>
+        </div>
+
+        {/* Category grid — auto-fit so tiles balance at every size */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(110px,1fr))] gap-2">
+          {categories.map((c, i) => {
+            const active = activeIdx === i;
+            const isTarget = i === 0;
+            return (
+              <motion.div
+                key={c.name}
+                initial={{ opacity: 0, y: 10 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{
+                  delay: i * 0.04,
+                  duration: 0.6,
+                  ease: EASE_OUT_EXPO,
+                }}
+                className={`flex flex-col items-start gap-2 rounded-xl border px-3 py-3 transition-colors duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                  active
+                    ? "border-white/40 bg-white/[0.08]"
+                    : "border-white/10 bg-white/[0.02]"
+                }`}
+                style={
+                  active
+                    ? {
+                        borderColor: `${c.color}99`,
+                        background: `${c.color}15`,
+                        boxShadow: `0 10px 40px -10px ${c.color}66`,
+                      }
+                    : undefined
+                }
+                animate={active ? { scale: isTarget ? 1.04 : 1.02 } : { scale: 1 }}
+              >
+                <span
+                  className="flex h-7 w-7 items-center justify-center rounded-md"
+                  style={{
+                    background: `${c.color}26`,
+                    color: c.color,
+                  }}
+                >
+                  {c.icon}
+                </span>
+                <span className="text-[12px] text-white/90">{c.name}</span>
+                <span className="font-mono text-[9.5px] text-white/35">
+                  {isTarget
+                    ? "24 docs"
+                    : i === 1
+                      ? "31"
+                      : i === 2
+                        ? "18"
+                        : i === 6
+                          ? "12"
+                          : "—"}
+                </span>
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+ * SECTION: RETRIEVE (Hybrid Search)
+ * ============================================================================ */
+
+function RetrieveSection() {
+  return (
+    <FeatureSection
+      id="retrieve"
+      eyebrow="04 · HOW YOU FIND IT"
+      title={
+        <>
+          Ask it the way you'd ask a{" "}
+          <span className="font-serif-accent italic text-white/85">
+            friend
+          </span>
+          .
+        </>
+      }
+      lead="Forget folder names. Forget filing systems. Forget the exact words you used. Ask for “last year's rent receipts” or “that thing from the doctor.” DocSavvy understands what you mean, matches the meaning and the keywords at the same time, and puts the right answer at the top — every time."
+      demo={<RetrieveDemo />}
+      reverse
+    />
+  );
+}
+
+function RetrieveDemo() {
+  const semantic = [
+    { name: "Tax Return 2024 — $72,400", score: 0.94 },
+    { name: "Pay Slip — Acme Labs, April", score: 0.89 },
+    { name: "Employment Letter — Acme", score: 0.82 },
+  ];
+  const keyword = [
+    { name: "Tax Return 2024 — $72,400", score: 0.91 },
+    { name: "Annual Tax Summary 2023", score: 0.77 },
+    { name: "Tax Return 2023 — $68,100", score: 0.69 },
+  ];
+  const fused = [
+    { name: "Tax Return 2024 — $72,400", score: 1.00, cat: "Taxes", color: "#FBBF24" },
+    { name: "Pay Slip — Acme Labs, April", score: 0.78, cat: "Work", color: "#A78BFA" },
+    { name: "Annual Tax Summary 2023", score: 0.63, cat: "Taxes", color: "#FBBF24" },
+  ];
+
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { amount: 0.4, once: true });
+
+  return (
+    <div ref={ref} className="bezel">
+      <div className="bezel-inner overflow-hidden">
+        <div className="border-b border-white/5 bg-black/30 p-4">
+          <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5">
+            <Search className="h-4 w-4 text-white/45" strokeWidth={1.25} />
+            <span className="truncate text-[13px] text-white/85 sm:text-[13.5px]">
+              show me proof of income for 2024
+            </span>
+            <span className="ml-auto hidden items-center gap-1.5 font-mono text-[10px] tracking-wider-xs text-white/35 sm:flex">
+              <span className="h-1 w-1 rounded-full bg-violet-400" /> 38MS
+            </span>
+          </div>
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <FilterChip label="Taxes" color="#FBBF24" />
+            <FilterChip label="2024" color="#A78BFA" />
+            <FilterChip label="Income" color="#34D399" />
+            <span className="hidden font-mono text-[10px] text-white/30 sm:inline">
+              · picked out from what you asked
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-12 gap-0">
+          {/* Meaning column */}
+          <div className="col-span-12 border-b border-white/5 p-5 md:col-span-4 md:border-b-0 md:border-r">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="font-mono text-[10.5px] tracking-wider-xs text-indigo-300">
+                BY MEANING
+              </span>
+              <span className="font-mono text-[10px] text-white/30">smart match</span>
+            </div>
+            <div className="space-y-2">
+              {semantic.map((r, i) => (
+                <ResultRow
+                  key={r.name}
+                  name={r.name}
+                  score={r.score}
+                  rank={i + 1}
+                  color="#818CF8"
+                  inView={inView}
+                  delay={i * 0.1}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Keyword column */}
+          <div className="col-span-12 border-b border-white/5 p-5 md:col-span-4 md:border-b-0 md:border-r">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="font-mono text-[10.5px] tracking-wider-xs text-emerald-300">
+                BY KEYWORDS
+              </span>
+              <span className="font-mono text-[10px] text-white/30">exact words</span>
+            </div>
+            <div className="space-y-2">
+              {keyword.map((r, i) => (
+                <ResultRow
+                  key={r.name}
+                  name={r.name}
+                  score={r.score}
+                  rank={i + 1}
+                  color="#34D399"
+                  inView={inView}
+                  delay={i * 0.1 + 0.25}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Fused column */}
+          <div className="col-span-12 p-5 md:col-span-4">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="font-mono text-[10.5px] tracking-wider-xs text-white">
+                YOUR ANSWER
+              </span>
+              <span className="font-mono text-[10px] text-white/30">best of both</span>
+            </div>
+            <div className="space-y-2">
+              {fused.map((r, i) => (
+                <motion.div
+                  key={r.name}
+                  initial={{ opacity: 0, y: 10 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{
+                    duration: 0.7,
+                    ease: EASE_OUT_EXPO,
+                    delay: i * 0.1 + 0.6,
+                  }}
+                  className={`relative flex items-start gap-3 rounded-xl border px-3 py-2.5 ${
+                    i === 0
+                      ? "border-white/25 bg-white/[0.06]"
+                      : "border-white/10 bg-white/[0.02]"
+                  }`}
+                >
+                  <span
+                    className="mt-0.5 flex h-6 w-6 items-center justify-center rounded-md font-mono text-[10px] font-medium"
+                    style={{
+                      background: `${r.color}26`,
+                      color: r.color,
+                    }}
+                  >
+                    {i + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[12.5px] text-white/90">
+                      {r.name}
+                    </div>
+                    <div className="mt-1 flex items-center gap-2">
+                      <span
+                        className="rounded px-1.5 py-0.5 font-mono text-[9.5px]"
+                        style={{
+                          background: `${r.color}20`,
+                          color: r.color,
+                        }}
+                      >
+                        {r.cat}
+                      </span>
+                      <div className="h-[2px] flex-1 overflow-hidden rounded-full bg-white/5">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          whileInView={{ width: `${r.score * 100}%` }}
+                          viewport={{ once: true }}
+                          transition={{
+                            duration: 1.2,
+                            ease: EASE_OUT_EXPO,
+                            delay: i * 0.1 + 0.9,
+                          }}
+                          className="h-full rounded-full"
+                          style={{ background: r.color }}
+                        />
+                      </div>
+                      <span className="font-mono text-[9.5px] text-white/40">
+                        {r.score.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Snippet preview */}
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.9, ease: EASE_OUT_EXPO, delay: 1.1 }}
+          className="border-t border-white/5 bg-gradient-to-b from-white/[0.02] to-transparent p-5 md:p-6"
+        >
+          <div className="mb-2 flex items-center gap-2 font-mono text-[10.5px] tracking-wider-xs text-white/40">
+            <Sparkles className="h-3 w-3 text-violet-300" strokeWidth={1.25} />
+            <span className="truncate">A PEEK INSIDE · TAX-RETURN-2024.PDF</span>
+          </div>
+          <p className="text-[13px] leading-[1.6] text-white/75">
+            "Total employment income for the year:{" "}
+            <mark className="rounded bg-emerald-400/20 px-1 text-emerald-200">
+              $72,400.00
+            </mark>{" "}
+            — taxes withheld{" "}
+            <mark className="rounded bg-indigo-400/20 px-1 text-indigo-200">
+              $12,840.56
+            </mark>{" "}
+            — issued by{" "}
+            <mark className="rounded bg-amber-400/20 px-1 text-amber-200">
+              Acme Labs Inc.
+            </mark>{" "}
+            — tax year 2024."
+          </p>
+        </motion.div>
+      </div>
+    </div>
+  );
+}
+
+function ResultRow({
+  name,
+  score,
+  rank,
+  color,
+  inView,
   delay,
-  plan,
-  planColor,
-  price,
-  cadence,
-  tagline,
-  ctaLabel,
-  ctaStyle,
-  features,
-  featureColor,
-  highlight = false,
-  badge,
 }: {
-  delay: string;
-  plan: string;
-  planColor: string;
+  name: string;
+  score: number;
+  rank: number;
+  color: string;
+  inView: boolean;
+  delay: number;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={inView ? { opacity: 1, y: 0 } : {}}
+      transition={{ duration: 0.7, ease: EASE_OUT_EXPO, delay }}
+      className="flex items-start gap-2 rounded-lg border border-white/5 bg-white/[0.01] px-2.5 py-2"
+    >
+      <span
+        className="mt-0.5 font-mono text-[10px]"
+        style={{ color }}
+      >
+        #{rank}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[12px] text-white/85">{name}</div>
+        <div className="mt-1 h-[2px] w-full overflow-hidden rounded-full bg-white/5">
+          <motion.div
+            initial={{ width: 0 }}
+            animate={inView ? { width: `${score * 100}%` } : {}}
+            transition={{
+              duration: 1.1,
+              ease: EASE_OUT_EXPO,
+              delay: delay + 0.2,
+            }}
+            className="h-full rounded-full"
+            style={{ background: color }}
+          />
+        </div>
+      </div>
+      <span className="font-mono text-[9.5px] text-white/30">
+        {score.toFixed(2)}
+      </span>
+    </motion.div>
+  );
+}
+
+function FilterChip({ label, color }: { label: string; color: string }) {
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10.5px]"
+      style={{
+        borderColor: `${color}66`,
+        background: `${color}14`,
+        color,
+      }}
+    >
+      <span className="h-1.5 w-1.5 rounded-full" style={{ background: color }} />
+      {label}
+    </span>
+  );
+}
+
+/* ============================================================================
+ * BILINGUAL STRIP
+ * ============================================================================ */
+
+function MultilingualStrip() {
+  const languages = [
+    { label: "English", native: "Hello" },
+    { label: "Français", native: "Bonjour" },
+    { label: "Español", native: "Hola" },
+    { label: "Português", native: "Olá" },
+    { label: "Deutsch", native: "Hallo" },
+    { label: "Italiano", native: "Ciao" },
+    { label: "中文", native: "你好" },
+    { label: "日本語", native: "こんにちは" },
+    { label: "한국어", native: "안녕" },
+    { label: "العربية", native: "مرحبا" },
+    { label: "हिन्दी", native: "नमस्ते" },
+    { label: "Nederlands", native: "Hallo" },
+  ];
+  return (
+    <section className="relative z-10 px-4 py-24 md:px-8 md:py-40">
+      <div className="mx-auto max-w-[1240px]">
+        <motion.div
+          initial={{ opacity: 0, y: 40, filter: "blur(10px)" }}
+          whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          viewport={{ once: true, margin: "-10%" }}
+          transition={{ duration: 1, ease: EASE_OUT_EXPO }}
+          className="bezel"
+        >
+          <div className="bezel-inner px-5 py-12 sm:px-8 md:px-14 md:py-20">
+            <div className="grid grid-cols-12 items-center gap-8 md:gap-12">
+              <div className="col-span-12 md:col-span-6">
+                <span className="font-mono text-[10.5px] tracking-wider-xs text-violet-300">
+                  WHEREVER YOU ARE
+                </span>
+                <h3
+                  className="mt-4 font-normal leading-[1.05] tracking-[-0.035em]"
+                  style={{ fontSize: "clamp(1.9rem, 4.4vw, 3.5rem)" }}
+                >
+                  It speaks{" "}
+                  <span className="font-serif-accent italic text-white/85">
+                    your
+                  </span>{" "}
+                  language.
+                </h3>
+                <p className="mt-5 max-w-[520px] text-[15.5px] leading-[1.65] text-white/60 md:text-[16px]">
+                  Your mortgage in English, your tax return in French, a
+                  doctor's note in Spanish, a utility bill in Portuguese. It
+                  doesn't matter. DocSavvy reads more than 50 languages
+                  natively — no translation step, no meaning lost. Ask in any
+                  language, get the answer back the same way.
+                </p>
+              </div>
+              <div className="col-span-12 md:col-span-6">
+                <motion.div
+                  initial="hidden"
+                  whileInView="show"
+                  viewport={{ once: true, margin: "-5%" }}
+                  variants={{
+                    hidden: {},
+                    show: {
+                      transition: { staggerChildren: 0.05, delayChildren: 0.2 },
+                    },
+                  }}
+                  className="flex flex-wrap gap-2"
+                >
+                  {languages.map((lang) => (
+                    <motion.span
+                      key={lang.label}
+                      variants={{
+                        hidden: { opacity: 0, y: 10, filter: "blur(6px)" },
+                        show: {
+                          opacity: 1,
+                          y: 0,
+                          filter: "blur(0px)",
+                          transition: { duration: 0.6, ease: EASE_OUT_EXPO },
+                        },
+                      }}
+                      className="group relative inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11.5px] text-white/80 transition-colors hover:bg-white/[0.07]"
+                    >
+                      <span className="font-medium">{lang.label}</span>
+                      <span className="text-white/40">·</span>
+                      <span className="font-serif-accent italic text-white/60">
+                        {lang.native}
+                      </span>
+                    </motion.span>
+                  ))}
+                  <span className="inline-flex items-center rounded-full border border-violet-400/30 bg-violet-400/10 px-3 py-1.5 font-mono text-[11px] text-violet-200">
+                    + 40 more
+                  </span>
+                </motion.div>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================================
+ * PRICING
+ * ============================================================================ */
+
+type Tier = {
+  name: string;
   price: string;
   cadence?: string;
   tagline: string;
-  ctaLabel: string;
-  ctaStyle: "primary" | "ghost";
-  features: string[];
-  featureColor: string;
+  cta: string;
+  style: "primary" | "ghost";
   highlight?: boolean;
   badge?: string;
-}) {
+  features: string[];
+  color: string;
+};
+
+function Pricing() {
+  const tiers: Tier[] = [
+    {
+      name: "Starter",
+      price: "$0",
+      cadence: "forever",
+      tagline: "The free plan that never ends.",
+      cta: "Start free",
+      style: "ghost",
+      features: [
+        "100 documents to play with",
+        "Ask anything, as often as you want",
+        "Phone camera + drag-and-drop",
+        "Gmail and Dropbox, connected",
+        "The same smart search as Pro",
+      ],
+      color: "#94A3B8",
+    },
+    {
+      name: "Pro",
+      price: "$9",
+      cadence: "/month",
+      tagline: "When your paper life gets real.",
+      cta: "Go Pro",
+      style: "primary",
+      highlight: true,
+      badge: "MOST PICKED",
+      features: [
+        "Every document you'll ever own",
+        "All 6 sources — Outlook + OneDrive too",
+        "Your files jump the queue",
+        "One-click tax-season export",
+        "Nudges before anything expires",
+      ],
+      color: "#A78BFA",
+    },
+    {
+      name: "Household",
+      price: "$19",
+      cadence: "/month",
+      tagline: "One vault. Everyone under your roof.",
+      cta: "Start 14-day trial",
+      style: "ghost",
+      features: [
+        "Everything in Pro",
+        "Bring up to 4 people in",
+        "You choose who can see what",
+        "A shared history of every action",
+        "Download everything, any time",
+      ],
+      color: "#22D3EE",
+    },
+  ];
+
   return (
-    <article
-      data-reveal
-      data-delay={delay}
-      className={`relative flex flex-col gap-5 rounded-3xl p-8 ${
-        highlight
-          ? "border border-[#A78BFA]/40 shadow-[0_20px_60px_rgba(167,139,250,.25)] md:-translate-y-2"
-          : "border border-white/10"
-      }`}
+    <section id="pricing" className="relative z-10 px-5 py-24 sm:px-6 sm:py-28 md:px-8 md:py-44">
+      <div className="mx-auto max-w-[1240px]">
+        <div className="mx-auto mb-16 max-w-[820px] text-center">
+          <motion.div
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-10%" }}
+            variants={stagger}
+          >
+            <motion.div variants={fadeUp}>
+              <EyebrowPill>PRICING</EyebrowPill>
+            </motion.div>
+            <motion.h2
+              variants={fadeUp}
+              className="mt-6 font-normal leading-[1.03] tracking-[-0.035em]"
+              style={{ fontSize: "clamp(2rem, 4.6vw, 3.75rem)" }}
+            >
+              Start free.{" "}
+              <span className="font-serif-accent italic text-white/85">
+                Stay
+              </span>{" "}
+              free if you like.
+            </motion.h2>
+            <motion.p
+              variants={fadeUp}
+              className="mt-5 px-2 text-[15.5px] leading-[1.6] text-white/55 sm:px-0 sm:text-[16px]"
+            >
+              Your first 100 documents don't cost a thing. Forever. Upgrade
+              the day you outgrow it — or never. Cancel anytime in two clicks.
+            </motion.p>
+          </motion.div>
+        </div>
+
+        <motion.div
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, margin: "-10%" }}
+          variants={stagger}
+          className="grid grid-cols-1 gap-5 md:grid-cols-3"
+        >
+          {tiers.map((tier) => (
+            <motion.article
+              key={tier.name}
+              variants={fadeUp}
+              whileHover={{ y: -4 }}
+              transition={{ duration: 0.5, ease: EASE_IO }}
+              className={`relative ${tier.highlight ? "md:-translate-y-2" : ""}`}
+            >
+              <div
+                className={`bezel ${
+                  tier.highlight ? "ring-1 ring-violet-400/30" : ""
+                }`}
+                style={
+                  tier.highlight
+                    ? {
+                        background:
+                          "linear-gradient(180deg, rgba(139,92,246,.18), rgba(139,92,246,0.02))",
+                      }
+                    : undefined
+                }
+              >
+                <div className="bezel-inner flex h-full flex-col gap-5 p-7 md:p-8">
+                  <div className="flex items-center justify-between">
+                    <span
+                      className="text-[14px] font-medium"
+                      style={{ color: tier.color }}
+                    >
+                      {tier.name}
+                    </span>
+                    {tier.highlight && (
+                      <span className="rounded-full border border-violet-400/40 bg-violet-400/15 px-2.5 py-1 font-mono text-[9.5px] tracking-wider-xs text-violet-200">
+                        {tier.badge}
+                      </span>
+                    )}
+                  </div>
+                  <div>
+                    <div className="flex items-end gap-1.5">
+                      <span
+                        className="font-normal leading-none tracking-[-0.045em]"
+                        style={{ fontSize: "clamp(2.5rem, 4vw, 3rem)" }}
+                      >
+                        {tier.price}
+                      </span>
+                      {tier.cadence && (
+                        <span className="mb-1.5 text-[13px] text-white/50">
+                          {tier.cadence}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-2 text-[13px] text-white/55">
+                      {tier.tagline}
+                    </p>
+                  </div>
+                  {tier.style === "primary" ? (
+                    <CtaPrimary to="/auth/login" label={tier.cta} size="md" />
+                  ) : (
+                    <Link
+                      to="/auth/login"
+                      className="group inline-flex items-center justify-between gap-2 rounded-full border border-white/15 bg-white/[0.03] px-5 py-3 text-[13.5px] font-medium text-white transition-colors hover:bg-white/[0.07]"
+                    >
+                      {tier.cta}
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5">
+                        <ArrowUpRight className="h-3 w-3" strokeWidth={1.5} />
+                      </span>
+                    </Link>
+                  )}
+                  <ul className="flex flex-col gap-2.5 pt-1">
+                    {tier.features.map((f) => (
+                      <li
+                        key={f}
+                        className="flex items-start gap-2.5 text-[13.5px] text-white/80"
+                      >
+                        <Check
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                          strokeWidth={1.75}
+                          style={{ color: tier.color }}
+                        />
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </motion.article>
+          ))}
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================================
+ * FINAL CTA
+ * ============================================================================ */
+
+function FinalCta() {
+  return (
+    <section className="relative z-10 overflow-hidden px-5 py-24 sm:px-6 sm:py-28 md:px-8 md:py-44">
+      <div
+        className="absolute inset-0 -z-10"
+        style={{
+          background:
+            "radial-gradient(ellipse at center, rgba(120,91,255,.35) 0%, rgba(5,5,10,0) 60%)",
+        }}
+      />
+      <div className="mx-auto flex max-w-[1040px] flex-col items-center text-center">
+        <motion.div
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, margin: "-10%" }}
+          variants={stagger}
+          className="flex flex-col items-center"
+        >
+          <motion.div variants={fadeUp}>
+            <EyebrowPill>
+              <span className="pulse-dot relative block h-1.5 w-1.5 rounded-full bg-violet-300 text-violet-300" />
+              YOUR PAPER CHAOS ENDS HERE
+            </EyebrowPill>
+          </motion.div>
+          <motion.h2
+            variants={fadeUp}
+            className="mt-7 px-2 font-normal leading-[1.02] tracking-[-0.045em] sm:px-0"
+            style={{ fontSize: "clamp(2.5rem, 7.6vw, 6.5rem)" }}
+          >
+            Stop searching.{" "}
+            <span className="font-serif-accent italic text-white/85">
+              Start
+            </span>{" "}
+            asking.
+          </motion.h2>
+          <motion.p
+            variants={fadeUp}
+            className="mt-6 max-w-[600px] px-2 text-[15.5px] leading-[1.6] text-white/60 sm:px-0 sm:text-[16.5px]"
+          >
+            Three minutes to set up. Your first answer before your coffee
+            cools. No credit card, no commitment, no catch.
+          </motion.p>
+          <motion.div
+            variants={fadeUp}
+            className="mt-10 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center"
+          >
+            <CtaPrimary
+              to="/auth/login"
+              label="Claim your free vault"
+              size="lg"
+            />
+            <a
+              href="mailto:sales@docsavvy.app"
+              className="group inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.04] px-6 py-4 text-[14.5px] font-medium text-white transition-colors hover:bg-white/[0.08] sm:text-[15px]"
+            >
+              See a quick walkthrough
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5">
+                <ArrowRight className="h-3 w-3" strokeWidth={1.5} />
+              </span>
+            </a>
+          </motion.div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================================
+ * FOOTER
+ * ============================================================================ */
+
+function Footer() {
+  return (
+    <footer className="relative z-10 border-t border-white/5 px-5 pb-10 pt-16 sm:pt-20 md:px-8">
+      <div className="mx-auto max-w-[1240px]">
+        <div className="grid grid-cols-2 gap-10 md:grid-cols-5">
+          <div className="col-span-2 flex max-w-[300px] flex-col gap-5">
+            <Link to="/" className="flex items-center gap-2">
+              <LogoMark className="h-6 w-6" />
+              <span className="text-[15px] font-medium">DocSavvy</span>
+            </Link>
+            <p className="text-[13px] leading-[1.6] text-white/45">
+              The AI vault for every paper you'll ever sign, scan, or save.
+              Made for the whole world.
+            </p>
+            <div className="flex items-center gap-2.5">
+              <SocialIcon label="X">
+                <BrandX />
+              </SocialIcon>
+              <SocialIcon label="GitHub">
+                <BrandGithub />
+              </SocialIcon>
+              <SocialIcon label="LinkedIn">
+                <BrandLinkedin />
+              </SocialIcon>
+            </div>
+          </div>
+          <FooterCol
+            heading="Product"
+            items={["How it works", "Search", "Pricing", "Changelog"]}
+          />
+          <FooterCol
+            heading="Use cases"
+            items={[
+              "Tax prep",
+              "Receipts & expenses",
+              "Medical records",
+              "Household vault",
+            ]}
+          />
+          <FooterCol
+            heading="Company"
+            items={["About", "Press kit", "Careers", "Contact"]}
+          />
+        </div>
+        <div className="mt-14 h-px w-full bg-white/5" />
+        <div className="mt-6 flex flex-col items-start justify-between gap-3 md:flex-row md:items-center">
+          <span className="font-mono text-[11px] text-white/35">
+            © 2026 DocSavvy, Inc. · Made for the world
+          </span>
+          <div className="flex items-center gap-3">
+            <span className="relative inline-flex h-2 w-2">
+              <span className="absolute inset-0 rounded-full bg-emerald-400 opacity-60 [animation:pulseDot_1.8s_ease-in-out_infinite]" />
+              <span className="relative h-2 w-2 rounded-full bg-emerald-400" />
+            </span>
+            <span className="font-mono text-[11px] text-white/60">
+              All systems nominal
+            </span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+/* ============================================================================
+ * SHARED PRIMITIVES
+ * ============================================================================ */
+
+function EyebrowPill({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 font-mono text-[10.5px] uppercase tracking-wider-xs text-white/75">
+      {children}
+    </span>
+  );
+}
+
+function CtaPrimary({
+  to,
+  label,
+  size = "md",
+}: {
+  to: string;
+  label: string;
+  size?: "md" | "lg";
+}) {
+  const sizing =
+    size === "lg"
+      ? "pl-7 pr-2 py-3 text-[15.5px]"
+      : "pl-6 pr-1.5 py-3 text-[14px]";
+  const circleSize = size === "lg" ? "h-8 w-8" : "h-7 w-7";
+
+  return (
+    <Link
+      to={to}
+      className={`group relative inline-flex items-center gap-2 rounded-full bg-white font-medium text-[#050505] transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98] ${sizing}`}
       style={{
-        background: highlight
-          ? "linear-gradient(160deg, #1C1740 0%, #0C0C14 100%)"
-          : "#0C0C14",
+        boxShadow:
+          "0 12px 40px -8px rgba(139,92,246,.4), inset 0 1px 0 rgba(255,255,255,0.6)",
       }}
     >
-      <div className="flex items-center justify-between">
-        <span
-          className="text-[15px] font-semibold"
-          style={{ color: planColor }}
-        >
-          {plan}
-        </span>
-        {badge && (
-          <span className="v3-mono text-[10px] tracking-[.14em] rounded-full border border-[#A78BFA]/40 bg-[#A78BFA]/20 text-[#E9D5FF] px-2.5 py-1">
-            {badge}
-          </span>
-        )}
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-end gap-1.5">
-          <span className="font-semibold tracking-[-0.045em] leading-none text-[52px]">
-            {price}
-          </span>
-          {cadence && (
-            <span className="text-[13px] text-[#9A9AAD] mb-1.5">{cadence}</span>
-          )}
-        </div>
-        <p className="text-[13px] text-[#9A9AAD]">{tagline}</p>
-      </div>
-      <Link
-        to="/auth/login"
-        className={`w-full text-center rounded-full px-5 py-3 text-[14px] font-semibold transition-colors ${
-          ctaStyle === "primary"
-            ? "bg-white text-[#05050A] hover:bg-white/90"
-            : "bg-white/5 border border-white/20 text-white hover:bg-white/10"
-        }`}
+      {label}
+      <span
+        className={`flex items-center justify-center rounded-full bg-black/5 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5 group-hover:-translate-y-[1px] ${circleSize}`}
       >
-        {ctaLabel}
-      </Link>
-      <ul className="flex flex-col gap-2.5 pt-2">
-        {features.map((f) => (
-          <li key={f} className="flex items-center gap-2.5">
-            <Check
-              className="w-3.5 h-3.5 shrink-0"
-              style={{ color: featureColor }}
-              strokeWidth={2.5}
-            />
-            <span className="text-[14px] text-[#E6E6F0]">{f}</span>
-          </li>
-        ))}
-      </ul>
-    </article>
+        <ArrowUpRight
+          className="h-3.5 w-3.5 text-[#050505] transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-110"
+          strokeWidth={2}
+        />
+      </span>
+    </Link>
+  );
+}
+
+function FeatureSection({
+  id,
+  eyebrow,
+  title,
+  lead,
+  demo,
+  reverse,
+}: {
+  id: string;
+  eyebrow: string;
+  title: React.ReactNode;
+  lead: string;
+  demo: React.ReactNode;
+  reverse: boolean;
+}) {
+  return (
+    <section id={id} className="relative z-10 px-5 py-24 sm:px-6 sm:py-28 md:px-8 md:py-40">
+      <div className="mx-auto max-w-[1240px]">
+        <motion.div
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, margin: "-12%" }}
+          variants={stagger}
+          className="grid grid-cols-12 items-start gap-8 sm:gap-10 md:gap-16"
+        >
+          <div
+            className={`col-span-12 md:col-span-5 ${reverse ? "md:order-2" : ""}`}
+          >
+            <div className="flex flex-col gap-5 md:sticky md:top-32">
+              <motion.div variants={fadeUp}>
+                <EyebrowPill>{eyebrow}</EyebrowPill>
+              </motion.div>
+              <motion.h2
+                variants={fadeUp}
+                className="font-normal leading-[1.04] tracking-[-0.035em]"
+                style={{ fontSize: "clamp(1.9rem, 4.4vw, 3.75rem)" }}
+              >
+                {title}
+              </motion.h2>
+              <motion.p
+                variants={fadeUp}
+                className="max-w-[440px] text-[15.5px] leading-[1.65] text-white/60 sm:text-[16px]"
+              >
+                {lead}
+              </motion.p>
+            </div>
+          </div>
+          <motion.div
+            variants={fadeUp}
+            className={`col-span-12 md:col-span-7 ${reverse ? "md:order-1" : ""}`}
+          >
+            {demo}
+          </motion.div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+function FooterCol({ heading, items }: { heading: string; items: string[] }) {
+  return (
+    <div className="flex flex-col gap-3.5">
+      <span className="text-[13px] font-medium">{heading}</span>
+      {items.map((i) => (
+        <a
+          key={i}
+          href="#"
+          className="text-[13px] text-white/45 transition-colors hover:text-white/80"
+        >
+          {i}
+        </a>
+      ))}
+    </div>
   );
 }
 
@@ -1260,7 +2183,7 @@ function SocialIcon({
     <a
       href="#"
       aria-label={label}
-      className="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-[#C9C9D6] hover:text-white hover:bg-white/10 transition-colors"
+      className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-white/70 transition-colors hover:bg-white/[0.07] hover:text-white"
     >
       {children}
     </a>
@@ -1288,22 +2211,5 @@ function BrandLinkedin() {
     <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
       <path d="M20.452 20.452h-3.554V14.88c0-1.329-.025-3.04-1.853-3.04-1.855 0-2.138 1.447-2.138 2.942v5.67H9.353V9h3.414v1.561h.049c.476-.9 1.637-1.85 3.37-1.85 3.604 0 4.268 2.37 4.268 5.455v6.286ZM5.337 7.433a2.062 2.062 0 1 1 0-4.125 2.062 2.062 0 0 1 0 4.125ZM7.119 20.452H3.555V9h3.564v11.452ZM22.225 0H1.771C.792 0 0 .774 0 1.728v20.544C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.272V1.728C24 .774 23.2 0 22.222 0h.003Z" />
     </svg>
-  );
-}
-
-function FooterCol({ heading, items }: { heading: string; items: string[] }) {
-  return (
-    <div className="flex flex-col gap-3.5">
-      <span className="text-[13px] font-semibold">{heading}</span>
-      {items.map((i) => (
-        <a
-          key={i}
-          href="#"
-          className="text-[13px] text-[#6D6D80] hover:text-[#C9C9D6] transition-colors"
-        >
-          {i}
-        </a>
-      ))}
-    </div>
   );
 }
