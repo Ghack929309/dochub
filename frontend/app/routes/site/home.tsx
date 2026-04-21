@@ -83,19 +83,18 @@ const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
 const EASE_IO = [0.32, 0.72, 0, 1] as const;
 
 const fadeUp: Variants = {
-  hidden: { opacity: 0, y: 36, filter: "blur(10px)" },
+  hidden: { opacity: 0, y: 22 },
   show: {
     opacity: 1,
     y: 0,
-    filter: "blur(0px)",
-    transition: { duration: 0.95, ease: EASE_OUT_EXPO },
+    transition: { duration: 0.55, ease: EASE_OUT_EXPO },
   },
 };
 
 const stagger: Variants = {
   hidden: {},
   show: {
-    transition: { staggerChildren: 0.08, delayChildren: 0.05 },
+    transition: { staggerChildren: 0.065, delayChildren: 0 },
   },
 };
 
@@ -244,7 +243,7 @@ function NavIsland() {
     <motion.nav
       initial={{ y: -20, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 1, ease: EASE_OUT_EXPO, delay: 0.2 }}
+      transition={{ duration: 0.45, ease: EASE_OUT_EXPO, delay: 0 }}
       className="fixed left-1/2 top-5 z-50 -translate-x-1/2"
     >
       <div className="flex items-center gap-2 rounded-full border border-white/10 bg-[#0B0B0F]/70 p-1.5 pl-5 backdrop-blur-2xl shadow-[0_10px_40px_rgba(0,0,0,.55)]">
@@ -258,11 +257,11 @@ function NavIsland() {
           <a href="#ingest" className="transition-colors hover:text-white">
             How it works
           </a>
-          <a href="#retrieve" className="transition-colors hover:text-white">
-            Search
-          </a>
           <a href="#pricing" className="transition-colors hover:text-white">
             Pricing
+          </a>
+          <a href="#" className="transition-colors hover:text-white">
+            Docs
           </a>
         </div>
         <Link
@@ -328,22 +327,21 @@ function Hero() {
 
           <motion.p
             variants={fadeUp}
-            className="mt-7 max-w-[660px] px-2 text-[16px] leading-[1.55] text-white/60 sm:px-0 md:text-[19px]"
+            className="mt-7 max-w-[720px] px-2 text-[16px] leading-[1.55] text-white/60 sm:px-0 md:text-[19px]"
           >
-            That shoebox of receipts. The inbox drowning in attachments. The
-            folder you never named. DocSavvy quietly reads every piece of paper
-            in your life and brings back{" "}
+            Your receipts, contracts, tax forms and pay stubs in one place that{" "}
             <span className="font-serif-accent italic text-white/85">
-              any
+              actually
             </span>{" "}
-            answer in seconds — in whatever language you think in.
+            understands them. Drop a file. Ask a question. Get an answer with
+            the source pinned.
           </motion.p>
 
           <motion.div
             variants={fadeUp}
             className="mt-10 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center"
           >
-            <CtaPrimary to="/auth/login" label="Start free — no card" />
+            <CtaPrimary to="/auth/login" label="Start free, no card needed" />
             <a
               href="#ingest"
               className="group inline-flex items-center justify-center gap-2.5 rounded-full border border-white/15 bg-white/[0.04] px-6 py-3.5 text-[14px] font-medium text-white transition-colors hover:bg-white/[0.08]"
@@ -355,7 +353,7 @@ function Hero() {
                   strokeWidth={0}
                 />
               </span>
-              Watch the 90-second demo
+              Watch the 90 second demo
             </a>
           </motion.div>
 
@@ -363,7 +361,7 @@ function Hero() {
             variants={fadeUp}
             className="mt-6 px-4 text-center font-mono text-[10.5px] leading-[1.7] tracking-wider-xs text-white/35 sm:text-[11px]"
           >
-            FREE FOREVER · 100 DOCUMENTS · NO CREDIT CARD
+            FREE FOREVER UP TO 100 DOCS · SOC 2 TYPE II · EU + US REGIONS
           </motion.p>
         </motion.div>
 
@@ -377,7 +375,7 @@ function HeroChatDemo() {
   const [stage, setStage] = useState<"typing" | "thinking" | "answer">(
     "typing"
   );
-  const query = "Find my tax return from last year and tell me the total income";
+  const query = "What did I spend on travel in Q1 and which receipts are missing VAT?";
   const [typed, setTyped] = useState("");
 
   useEffect(() => {
@@ -404,9 +402,9 @@ function HeroChatDemo() {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 60, scale: 0.985, filter: "blur(8px)" }}
-      animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-      transition={{ duration: 1.2, ease: EASE_OUT_EXPO, delay: 0.5 }}
+      initial={{ opacity: 0, y: 40, scale: 0.99 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.65, ease: EASE_OUT_EXPO, delay: 0.2 }}
       className="mt-20 w-full max-w-[1160px]"
     >
       <div className="bezel">
@@ -527,19 +525,21 @@ function HeroChatDemo() {
                       ) : (
                         <div className="space-y-3">
                           <p className="text-[14px] leading-[1.6] text-white/90 sm:text-[14.5px]">
-                            Your 2024 tax return from{" "}
-                            <span className="font-medium text-white">
-                              Acme Labs Inc.
-                            </span>{" "}
-                            shows{" "}
+                            Your Q1 travel spend totalled{" "}
                             <span className="rounded-md bg-emerald-400/15 px-1.5 py-0.5 font-medium text-emerald-300">
-                              $72,400.00
+                              $2,847.00
                             </span>{" "}
-                            in total income, with{" "}
+                            across 14 receipts.{" "}
                             <span className="rounded-md bg-indigo-400/15 px-1.5 py-0.5 font-medium text-indigo-300">
-                              $12,840.56
+                              $1,320.00
                             </span>{" "}
-                            already withheld. You filed it on Feb 28, 2025.
+                            was accommodation and{" "}
+                            <span className="rounded-md bg-amber-400/15 px-1.5 py-0.5 font-medium text-amber-300">
+                              $912.00
+                            </span>{" "}
+                            was flights. Two receipts from March are missing
+                            VAT: the Uber from Mar 8 and the hotel in Barcelona
+                            from Mar 22.
                           </p>
                           <motion.div
                             initial={{ opacity: 0, y: 8 }}
@@ -547,12 +547,9 @@ function HeroChatDemo() {
                             transition={{ delay: 0.4, duration: 0.7 }}
                             className="flex flex-wrap items-center gap-2"
                           >
-                            <CitationChip>
-                              tax-return-2024-acme.pdf
-                            </CitationChip>
-                            <CitationChip>
-                              acme-labs — income section
-                            </CitationChip>
+                            <CitationChip>uber-mar8.pdf</CitationChip>
+                            <CitationChip>hotel-barcelona.pdf</CitationChip>
+                            <CitationChip>14 receipts referenced</CitationChip>
                           </motion.div>
                         </div>
                       )}
@@ -693,7 +690,7 @@ function IngestSection() {
   return (
     <FeatureSection
       id="ingest"
-      eyebrow="01 · HOW IT ARRIVES"
+      eyebrow="01 · HOWEVER IT ARRIVES"
       title={
         <>
           However your papers show up,{" "}
@@ -703,7 +700,7 @@ function IngestSection() {
           already there.
         </>
       }
-      lead="Some documents land in your inbox. Others you snap with your phone at the checkout. A few still arrive in actual envelopes. DocSavvy catches them all — from Gmail, Outlook, Dropbox, OneDrive, and your camera — and starts understanding them before you've even set your phone down."
+      lead="Snap a receipt at lunch. Forward a tax form from Gmail. Dump a folder of contracts from Dropbox. DocSavvy grabs every file from every source and processes it before you've closed the tab."
       demo={<IngestDemo />}
       reverse={false}
     />
@@ -925,7 +922,7 @@ function UnderstandSection() {
   return (
     <FeatureSection
       id="understand"
-      eyebrow="02 · WHAT IT SEES"
+      eyebrow="02 · AI THAT READS"
       title={
         <>
           It actually{" "}
@@ -933,7 +930,7 @@ function UnderstandSection() {
           your documents.
         </>
       }
-      lead="Not a keyword scan. Not a filename guess. DocSavvy reads every page the way a brilliant assistant would — spotting the dates, the dollar amounts, the company that sent it, and writing a plain-language summary so you understand what it is before you even open it."
+      lead="Not just filenames. Not just keywords. DocSavvy reads the content of every page. The salary in your offer letter, the due date on your invoice, the expiry on your passport. Every dollar amount, every date, every company name — all extracted, structured and ready to query."
       demo={<UnderstandDemo />}
       reverse
     />
@@ -947,31 +944,31 @@ function UnderstandDemo() {
   const fields = [
     {
       label: "TITLE",
-      value: "Tax Return 2024 — Acme Labs — $72,400",
+      value: "Employment Offer — TechCorp Ltd — £68,000",
       tone: "white",
     },
     {
       label: "CATEGORY",
-      value: "Taxes",
-      chip: { bg: "#FBBF2420", color: "#FBBF24" },
+      value: "Employment",
+      chip: { bg: "#6366F120", color: "#A78BFA" },
     },
     {
       label: "FROM",
-      value: "Acme Labs Inc.",
+      value: "TechCorp Ltd",
       tone: "white",
     },
     {
-      label: "DATED",
-      value: "February 28, 2025",
+      label: "START DATE",
+      value: "March 15, 2024",
       tone: "white",
     },
     {
       label: "AMOUNTS",
-      values: ["$72,400.00", "$12,840.56", "$2,890.15"],
+      values: ["£68,000", "4 weeks", "90 days"],
     },
     {
       label: "WHAT'S INSIDE",
-      tags: ["Employer", "Tax year", "Total income", "Tax withheld", "Benefits"],
+      tags: ["Annual salary", "Annual leave", "Start date", "Probation period"],
     },
     {
       label: "CONFIDENCE",
@@ -989,18 +986,18 @@ function UnderstandDemo() {
             <div className="col-span-12 border-b border-white/5 bg-gradient-to-br from-white/[0.02] to-transparent p-6 md:col-span-5 md:border-b-0 md:border-r">
               <div className="relative mx-auto aspect-[1/1.25] w-full max-w-[240px] overflow-hidden rounded-lg bg-[#F6F4EE] text-[#111] shadow-[0_20px_60px_rgba(0,0,0,0.4)] sm:max-w-[260px]">
                 <div className="absolute inset-x-0 top-0 flex items-center justify-between bg-[#E5E1D6] px-3 py-1.5 font-mono text-[8.5px] uppercase tracking-wider-xs text-black/70">
-                  <span>Annual Tax Statement</span>
-                  <span>2024</span>
+                  <span>employment-offer.pdf</span>
+                  <span>page 4 / 12</span>
                 </div>
                 <div className="p-4 pt-7">
                   <div className="font-mono text-[9px] uppercase tracking-wider-xs text-black/50">
-                    Official record
+                    Offer of employment
                   </div>
                   <div className="mt-1 h-2 w-3/4 rounded bg-black/80" />
                   <div className="mt-1.5 h-2 w-1/2 rounded bg-black/40" />
 
                   <div className="mt-4 grid grid-cols-2 gap-2">
-                    {["Income", "Withheld", "Benefits", "Deductions", "Net", "Period"].map((label) => (
+                    {["Salary", "Leave", "Start", "Probation", "Benefits", "Bonus"].map((label) => (
                       <div key={label} className="flex flex-col gap-1 rounded bg-black/5 p-2">
                         <span className="font-mono text-[7px] uppercase text-black/45">
                           {label}
@@ -1041,26 +1038,25 @@ function UnderstandDemo() {
               variants={{
                 hidden: {},
                 show: {
-                  transition: { staggerChildren: 0.12, delayChildren: 0.1 },
+                  transition: { staggerChildren: 0.07, delayChildren: 0.05 },
                 },
               }}
               className="col-span-12 flex flex-col gap-1 p-6 md:col-span-7 md:p-8"
             >
               <div className="mb-3 flex items-center gap-2 font-mono text-[10.5px] tracking-wider-xs text-white/40">
                 <Sparkles className="h-3 w-3 text-violet-300" strokeWidth={1.25} />
-                HERE'S WHAT IT FOUND
+                AI EXTRACTED METADATA
               </div>
 
               {fields.map((f) => (
                 <motion.div
                   key={f.label}
                   variants={{
-                    hidden: { opacity: 0, y: 14, filter: "blur(8px)" },
+                    hidden: { opacity: 0, y: 14 },
                     show: {
                       opacity: 1,
                       y: 0,
-                      filter: "blur(0px)",
-                      transition: { duration: 0.7, ease: EASE_OUT_EXPO },
+                      transition: { duration: 0.5, ease: EASE_OUT_EXPO },
                     },
                   }}
                   className="grid grid-cols-[88px_1fr] items-center gap-2.5 border-b border-white/5 py-2.5 last:border-b-0 sm:grid-cols-[110px_1fr] sm:gap-3"
@@ -1143,7 +1139,7 @@ function OrganizeSection() {
   return (
     <FeatureSection
       id="organize"
-      eyebrow="03 · WHERE IT GOES"
+      eyebrow="03 · AUTO ORGANIZED"
       title={
         <>
           Finally. Never name{" "}
@@ -1153,7 +1149,7 @@ function OrganizeSection() {
           folder.
         </>
       }
-      lead="Every document finds its own home the second it lands. Taxes with taxes. Receipts with receipts. Medical with medical. You never drag, you never rename, you never click New Folder again. And on the rare occasion it guesses wrong, two taps teach it forever."
+      lead="Every document gets a real name. Not 'scan_003.pdf' but 'Invoice #4821 from Stripe, April 2024, $249.00'. Every document lands in the right category. Every receipt, every contract, every tax form — sorted before you even look at it. Wrong category? Fix it in two taps. DocSavvy learns from your corrections."
       demo={<OrganizeDemo />}
       reverse={false}
     />
@@ -1218,7 +1214,7 @@ function OrganizeDemo() {
           >
             <Receipt className="h-4 w-4 text-amber-300" strokeWidth={1.25} />
             <span className="font-mono text-[11.5px] text-white/90 sm:text-[12px]">
-              tax-return-2024.pdf
+              invoice-4821-stripe.pdf
             </span>
             <span className="rounded-md bg-white/5 px-2 py-0.5 font-mono text-[10px] text-white/50">
               JUST IN
@@ -1324,7 +1320,7 @@ function RetrieveSection() {
   return (
     <FeatureSection
       id="retrieve"
-      eyebrow="04 · HOW YOU FIND IT"
+      eyebrow="04 · ASK ANYTHING"
       title={
         <>
           Ask it the way you'd ask a{" "}
@@ -1334,7 +1330,7 @@ function RetrieveSection() {
           .
         </>
       }
-      lead="Forget folder names. Forget filing systems. Forget the exact words you used. Ask for “last year's rent receipts” or “that thing from the doctor.” DocSavvy understands what you mean, matches the meaning and the keywords at the same time, and puts the right answer at the top — every time."
+      lead={"\"What did I spend last month?\" \"Is my passport still valid?\" \"Show me all my invoices from Stripe.\" DocSavvy searches every document you own, pulls the numbers, does the math and cites every source. Every answer links back to the exact document and page. No hallucinated numbers. No lost context. Every claim, traceable."}
       demo={<RetrieveDemo />}
       reverse
     />
@@ -1343,19 +1339,19 @@ function RetrieveSection() {
 
 function RetrieveDemo() {
   const semantic = [
-    { name: "Tax Return 2024 — $72,400", score: 0.94 },
-    { name: "Pay Slip — Acme Labs, April", score: 0.89 },
-    { name: "Employment Letter — Acme", score: 0.82 },
+    { name: "Invoice #4821 — Stripe — $249", score: 0.94 },
+    { name: "Invoice #4802 — Stripe — $249", score: 0.89 },
+    { name: "Stripe VAT Receipt — Q1", score: 0.82 },
   ];
   const keyword = [
-    { name: "Tax Return 2024 — $72,400", score: 0.91 },
-    { name: "Annual Tax Summary 2023", score: 0.77 },
-    { name: "Tax Return 2023 — $68,100", score: 0.69 },
+    { name: "Invoice #4821 — Stripe — $249", score: 0.91 },
+    { name: "Invoice #4783 — Stripe — $249", score: 0.77 },
+    { name: "Stripe Receipt — Feb 2024", score: 0.69 },
   ];
   const fused = [
-    { name: "Tax Return 2024 — $72,400", score: 1.00, cat: "Taxes", color: "#FBBF24" },
-    { name: "Pay Slip — Acme Labs, April", score: 0.78, cat: "Work", color: "#A78BFA" },
-    { name: "Annual Tax Summary 2023", score: 0.63, cat: "Taxes", color: "#FBBF24" },
+    { name: "Invoice #4821 — Stripe — $249", score: 1.0, cat: "Invoices", color: "#FBBF24" },
+    { name: "Invoice #4802 — Stripe — $249", score: 0.78, cat: "Invoices", color: "#FBBF24" },
+    { name: "Stripe VAT Receipt — Q1", score: 0.63, cat: "Receipts", color: "#34D399" },
   ];
 
   const ref = useRef<HTMLDivElement>(null);
@@ -1368,16 +1364,16 @@ function RetrieveDemo() {
           <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5">
             <Search className="h-4 w-4 text-white/45" strokeWidth={1.25} />
             <span className="truncate text-[13px] text-white/85 sm:text-[13.5px]">
-              show me proof of income for 2024
+              show me all my invoices from Stripe
             </span>
             <span className="ml-auto hidden items-center gap-1.5 font-mono text-[10px] tracking-wider-xs text-white/35 sm:flex">
               <span className="h-1 w-1 rounded-full bg-violet-400" /> 38MS
             </span>
           </div>
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <FilterChip label="Taxes" color="#FBBF24" />
-            <FilterChip label="2024" color="#A78BFA" />
-            <FilterChip label="Income" color="#34D399" />
+            <FilterChip label="Invoices" color="#FBBF24" />
+            <FilterChip label="Stripe" color="#A78BFA" />
+            <FilterChip label="Recent" color="#34D399" />
             <span className="hidden font-mono text-[10px] text-white/30 sm:inline">
               · picked out from what you asked
             </span>
@@ -1515,22 +1511,22 @@ function RetrieveDemo() {
         >
           <div className="mb-2 flex items-center gap-2 font-mono text-[10.5px] tracking-wider-xs text-white/40">
             <Sparkles className="h-3 w-3 text-violet-300" strokeWidth={1.25} />
-            <span className="truncate">A PEEK INSIDE · TAX-RETURN-2024.PDF</span>
+            <span className="truncate">A PEEK INSIDE · INVOICE-4821-STRIPE.PDF</span>
           </div>
           <p className="text-[13px] leading-[1.6] text-white/75">
-            "Total employment income for the year:{" "}
+            "Invoice total:{" "}
             <mark className="rounded bg-emerald-400/20 px-1 text-emerald-200">
-              $72,400.00
+              $249.00
             </mark>{" "}
-            — taxes withheld{" "}
+            — VAT included{" "}
             <mark className="rounded bg-indigo-400/20 px-1 text-indigo-200">
-              $12,840.56
+              $41.50
             </mark>{" "}
-            — issued by{" "}
+            — billed by{" "}
             <mark className="rounded bg-amber-400/20 px-1 text-amber-200">
-              Acme Labs Inc.
+              Stripe, Inc.
             </mark>{" "}
-            — tax year 2024."
+            — April 2024."
           </p>
         </motion.div>
       </div>
@@ -1628,17 +1624,17 @@ function MultilingualStrip() {
     <section className="relative z-10 px-4 py-24 md:px-8 md:py-40">
       <div className="mx-auto max-w-[1240px]">
         <motion.div
-          initial={{ opacity: 0, y: 40, filter: "blur(10px)" }}
-          whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          initial={{ opacity: 0, y: 22 }}
+          whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-10%" }}
-          transition={{ duration: 1, ease: EASE_OUT_EXPO }}
+          transition={{ duration: 0.55, ease: EASE_OUT_EXPO }}
           className="bezel"
         >
           <div className="bezel-inner px-5 py-12 sm:px-8 md:px-14 md:py-20">
             <div className="grid grid-cols-12 items-center gap-8 md:gap-12">
               <div className="col-span-12 md:col-span-6">
                 <span className="font-mono text-[10.5px] tracking-wider-xs text-violet-300">
-                  WHEREVER YOU ARE
+                  05 · MULTI LANGUAGE
                 </span>
                 <h3
                   className="mt-4 font-normal leading-[1.05] tracking-[-0.035em]"
@@ -1651,11 +1647,11 @@ function MultilingualStrip() {
                   language.
                 </h3>
                 <p className="mt-5 max-w-[520px] text-[15.5px] leading-[1.65] text-white/60 md:text-[16px]">
-                  Your mortgage in English, your tax return in French, a
-                  doctor's note in Spanish, a utility bill in Portuguese. It
-                  doesn't matter. DocSavvy reads more than 50 languages
-                  natively — no translation step, no meaning lost. Ask in any
-                  language, get the answer back the same way.
+                  Your German tax notice? Understood. A lease written in French?
+                  Parsed perfectly. An English bank statement sitting next to a
+                  Spanish medical report? Both classified correctly in the same
+                  library. Ask questions in any language and get answers from
+                  all your documents in the same conversation.
                 </p>
               </div>
               <div className="col-span-12 md:col-span-6">
@@ -1675,12 +1671,11 @@ function MultilingualStrip() {
                     <motion.span
                       key={lang.label}
                       variants={{
-                        hidden: { opacity: 0, y: 10, filter: "blur(6px)" },
+                        hidden: { opacity: 0, y: 10 },
                         show: {
                           opacity: 1,
                           y: 0,
-                          filter: "blur(0px)",
-                          transition: { duration: 0.6, ease: EASE_OUT_EXPO },
+                          transition: { duration: 0.45, ease: EASE_OUT_EXPO },
                         },
                       }}
                       className="group relative inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11.5px] text-white/80 transition-colors hover:bg-white/[0.07]"
@@ -1727,50 +1722,55 @@ function Pricing() {
     {
       name: "Starter",
       price: "$0",
-      cadence: "forever",
-      tagline: "The free plan that never ends.",
+      cadence: "/ forever",
+      tagline: "For the organized individual who's just getting started.",
       cta: "Start free",
       style: "ghost",
       features: [
-        "100 documents to play with",
-        "Ask anything, as often as you want",
-        "Phone camera + drag-and-drop",
-        "Gmail and Dropbox, connected",
-        "The same smart search as Pro",
+        "100 documents",
+        "Unlimited AI chat",
+        "OCR and auto classification",
+        "Camera scan",
+        "Ask anything in any language",
+        "Works on any device, web and mobile",
       ],
       color: "#94A3B8",
     },
     {
       name: "Pro",
       price: "$9",
-      cadence: "/month",
-      tagline: "When your paper life gets real.",
-      cta: "Go Pro",
+      cadence: "/ month",
+      tagline: "For anyone drowning in receipts and tax forms.",
+      cta: "Start 14 day free trial",
       style: "primary",
       highlight: true,
       badge: "MOST PICKED",
       features: [
-        "Every document you'll ever own",
-        "All 6 sources — Outlook + OneDrive too",
-        "Your files jump the queue",
-        "One-click tax-season export",
-        "Nudges before anything expires",
+        "Everything in Starter, plus",
+        "Unlimited documents",
+        "Gmail and Outlook auto import",
+        "Dropbox & OneDrive sync",
+        "AI expense breakdown and insights",
+        "Shared workspace (up to 5 members)",
+        "Priority support",
       ],
       color: "#A78BFA",
     },
     {
-      name: "Household",
+      name: "Business",
       price: "$19",
-      cadence: "/month",
-      tagline: "One vault. Everyone under your roof.",
-      cta: "Start 14-day trial",
+      cadence: "/ month",
+      tagline: "For freelancers and small teams who need exports and audit trails.",
+      cta: "Start 14 day free trial",
       style: "ghost",
       features: [
-        "Everything in Pro",
-        "Bring up to 4 people in",
-        "You choose who can see what",
-        "A shared history of every action",
-        "Download everything, any time",
+        "Everything in Pro, plus",
+        "Unlimited workspace members",
+        "Tax prep export (CSV and PDF)",
+        "Audit log and activity timeline",
+        "Expense tracking by vendor and month",
+        "Smart reminders for contract expiry",
+        "Data export and API access",
       ],
       color: "#22D3EE",
     },
@@ -1804,8 +1804,9 @@ function Pricing() {
               variants={fadeUp}
               className="mt-5 px-2 text-[15.5px] leading-[1.6] text-white/55 sm:px-0 sm:text-[16px]"
             >
-              Your first 100 documents don't cost a thing. Forever. Upgrade
-              the day you outgrow it — or never. Cancel anytime in two clicks.
+              No per page fees. No "AI credits" that run out. Generous free
+              tier for everyone. Upgrade when your pile outgrows it. Cancel
+              anytime with one click.
             </motion.p>
           </motion.div>
         </div>
@@ -1933,7 +1934,7 @@ function FinalCta() {
           <motion.div variants={fadeUp}>
             <EyebrowPill>
               <span className="pulse-dot relative block h-1.5 w-1.5 rounded-full bg-violet-300 text-violet-300" />
-              YOUR PAPER CHAOS ENDS HERE
+              READY WHEN YOU ARE
             </EyebrowPill>
           </motion.div>
           <motion.h2
@@ -1949,10 +1950,10 @@ function FinalCta() {
           </motion.h2>
           <motion.p
             variants={fadeUp}
-            className="mt-6 max-w-[600px] px-2 text-[15.5px] leading-[1.6] text-white/60 sm:px-0 sm:text-[16.5px]"
+            className="mt-6 max-w-[640px] px-2 text-[15.5px] leading-[1.6] text-white/60 sm:px-0 sm:text-[16.5px]"
           >
-            Three minutes to set up. Your first answer before your coffee
-            cools. No credit card, no commitment, no catch.
+            It takes three minutes to upload your first document and ask your
+            first question. No credit card. No setup wizard. No sales call.
           </motion.p>
           <motion.div
             variants={fadeUp}
@@ -1994,8 +1995,8 @@ function Footer() {
               <span className="text-[15px] font-medium">DocSavvy</span>
             </Link>
             <p className="text-[13px] leading-[1.6] text-white/45">
-              The AI vault for every paper you'll ever sign, scan, or save.
-              Made for the whole world.
+              The AI workspace for your personal and team document pile. Works
+              in any language, from anywhere.
             </p>
             <div className="flex items-center gap-2.5">
               <SocialIcon label="X">
@@ -2011,26 +2012,27 @@ function Footer() {
           </div>
           <FooterCol
             heading="Product"
-            items={["How it works", "Search", "Pricing", "Changelog"]}
+            items={["Features", "Pricing", "Changelog", "Roadmap", "Status"]}
           />
           <FooterCol
             heading="Use cases"
             items={[
               "Tax prep",
+              "Contract review",
               "Receipts & expenses",
               "Medical records",
-              "Household vault",
+              "Immigration docs",
             ]}
           />
           <FooterCol
             heading="Company"
-            items={["About", "Press kit", "Careers", "Contact"]}
+            items={["About", "Blog", "Careers", "Press kit", "Contact"]}
           />
         </div>
         <div className="mt-14 h-px w-full bg-white/5" />
         <div className="mt-6 flex flex-col items-start justify-between gap-3 md:flex-row md:items-center">
           <span className="font-mono text-[11px] text-white/35">
-            © 2026 DocSavvy, Inc. · Made for the world
+            © 2026 DocSavvy, Inc. · All rights reserved · Privacy · Terms
           </span>
           <div className="flex items-center gap-3">
             <span className="relative inline-flex h-2 w-2">
