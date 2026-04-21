@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type * as React from "react";
 import { Link, redirect } from "react-router";
 import {
   motion,
