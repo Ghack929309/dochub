@@ -353,7 +353,7 @@ function Hero() {
                   strokeWidth={0}
                 />
               </span>
-              Watch the 90 second demo
+              Watch the 90-second demo
             </a>
           </motion.div>
 
