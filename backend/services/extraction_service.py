@@ -24,13 +24,20 @@ from docling.datamodel.pipeline_options import (
 from docling.datamodel.base_models import InputFormat
 from docling_core.transforms.chunker.tokenizer.huggingface import HuggingFaceTokenizer
 
-# macOS-native OCR is best on Apple Silicon; fall back to auto for portability
-try:
-    from docling.datamodel.pipeline_options import OcrMacOptions as _OcrEngine
+# macOS-native OCR is best on Apple Silicon; Linux containers must use EasyOCR.
+import platform as _platform
 
-    _ocr_options = _OcrEngine(force_full_page_ocr=True, recognition="accurate")
-except ImportError:
-    from docling.datamodel.pipeline_options import OcrAutoOptions as _OcrEngine  # type: ignore[assignment]
+if _platform.system() == "Darwin":
+    try:
+        from docling.datamodel.pipeline_options import OcrMacOptions as _OcrEngine
+
+        _ocr_options = _OcrEngine(force_full_page_ocr=True, recognition="accurate")
+    except ImportError:
+        from docling.datamodel.pipeline_options import OcrAutoOptions as _OcrEngine  # type: ignore[assignment]
+
+        _ocr_options = _OcrEngine(force_full_page_ocr=True)
+else:
+    from docling.datamodel.pipeline_options import EasyOcrOptions as _OcrEngine  # type: ignore[assignment]
 
     _ocr_options = _OcrEngine(force_full_page_ocr=True)
 
