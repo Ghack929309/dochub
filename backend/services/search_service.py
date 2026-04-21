@@ -1,8 +1,8 @@
 """
 High-performance hybrid search service.
 
-Architecture: Parallel Pipeline with Embedding Cache + Startup Warm-up
-======================================================================
+Architecture: Parallel Pipeline with Embedding Cache + Lifespan-Scheduled Warm-up
+===============================================================================
 
 Latency budget (after warm-up):
   Cached embedding:
@@ -15,10 +15,10 @@ Key optimisations:
   • psycopg 3 AsyncConnectionPool — true async DB I/O, no thread-pool overhead
   • pgvector types registered per-connection via pool configure callback
   • AsyncOpenAI client  — native HTTP/2, persistent TLS, no thread-pool overhead
-  • Cross-encoder pre-warmed at module import — no 500-1500ms first-request spike
+  • Cross-encoder warm-up scheduled in app lifespan — avoids import-time work and first-request spike
   • Startup OpenAI warm-up  — TLS handshake amortised before first real query
   • Merged SET LOCAL into one execute — saves one DB round-trip per vector search
-  • hnsw.ef_search lowered 100→64 — faster scan, still excellent recall
+  • hnsw.ef_search lowered 100→48 — faster scan, still excellent recall
   • tiktoken skipped for short queries — saves ~5-10ms per call
   • Fuzzy fallback via pg_trgm when keyword search returns zero results
   • Fire-and-forget search analytics — zero added latency
