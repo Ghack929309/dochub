@@ -55,6 +55,7 @@ Hetzner Server (Ubuntu 22.04 / 24.04 LTS)
 ### Fix 3: Frontend Dockerfile ✅ Applied
 
 `frontend/Dockerfile` now:
+
 - Accepts `ARG VITE_API_URL` and `ARG VITE_SCANBOT_LICENSE_KEY` in the build stage (baked into the Vite bundle)
 - Runs `npx prisma generate` before `npm run build` (Prisma client lives at `./generated/prisma`)
 - Copies `generated/` to the final runtime stage
@@ -68,13 +69,13 @@ Removed hardcoded ngrok tunnel from `allowedHosts`.
 
 ### Summary of Required Changes
 
-| File                  | Change                                | Status   |
-| --------------------- | ------------------------------------- | -------- |
-| `backend/app.py`      | Add CORSMiddleware                    | ✅ Done  |
-| `backend/Dockerfile`  | Create API server Dockerfile          | ✅ Done  |
-| `backend/Dockerfile.worker` | Create worker Dockerfile        | ✅ Done  |
-| `frontend/Dockerfile` | Add VITE build args + EXPOSE + PORT   | ✅ Done  |
-| `frontend/vite.config.ts` | Remove hardcoded ngrok host       | ✅ Done  |
+| File                        | Change                              | Status  |
+| --------------------------- | ----------------------------------- | ------- |
+| `backend/app.py`            | Add CORSMiddleware                  | ✅ Done |
+| `backend/Dockerfile`        | Create API server Dockerfile        | ✅ Done |
+| `backend/Dockerfile.worker` | Create worker Dockerfile            | ✅ Done |
+| `frontend/Dockerfile`       | Add VITE build args + EXPOSE + PORT | ✅ Done |
+| `frontend/vite.config.ts`   | Remove hardcoded ngrok host         | ✅ Done |
 
 ---
 
@@ -435,8 +436,8 @@ Deploy the worker. Watch its logs to confirm it connects to the PGMQ queues and 
 
 1. Go to **Applications → New Application**
 2. Select your GitHub repository and branch
-3. Set **Dockerfile location:** `frontend/Dockerfile`
-4. Set **Build context:** `frontend/` (the frontend Dockerfile expects to be built from the frontend directory)
+3. Set **Dockerfile location:** `Dockerfile`
+4. Set **Base directory:** `/frontend` (the frontend Dockerfile expects to be built from the frontend directory)
 
 ### 7.2 Set Build Arguments (Critical)
 

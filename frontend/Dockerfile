@@ -1,5 +1,7 @@
 ## ─── Stage 1: install all deps (dev + prod) for the build ───────────────────
 FROM node:20-alpine AS development-dependencies-env
+# canvas (jscanify dep) requires Python + C++ build tools on Alpine
+RUN apk add --no-cache python3 make g++ cairo-dev pango-dev libjpeg-turbo-dev giflib-dev pixman-dev
 COPY ./package.json ./package-lock.json /app/
 WORKDIR /app
 RUN npm ci
@@ -7,6 +9,8 @@ RUN npm ci
 
 ## ─── Stage 2: install prod-only deps for the runtime image ──────────────────
 FROM node:20-alpine AS production-dependencies-env
+# canvas (jscanify dep) requires Python + C++ build tools on Alpine
+RUN apk add --no-cache python3 make g++ cairo-dev pango-dev libjpeg-turbo-dev giflib-dev pixman-dev
 COPY ./package.json ./package-lock.json /app/
 WORKDIR /app
 RUN npm ci --omit=dev
@@ -34,6 +38,8 @@ RUN npm run build
 
 ## ─── Stage 4: production runtime ─────────────────────────────────────────────
 FROM node:20-alpine
+# Runtime shared libs required by the canvas native binary (jscanify)
+RUN apk add --no-cache cairo pango libjpeg-turbo giflib pixman
 COPY ./package.json ./package-lock.json /app/
 COPY --from=production-dependencies-env /app/node_modules /app/node_modules
 COPY --from=build-env /app/build /app/build
