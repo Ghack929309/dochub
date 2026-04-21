@@ -56,7 +56,7 @@ CACHE_MAX_SIZE = 1024
 CACHE_TTL_SECS = 3600  # 1 hour
 RESULT_CACHE_MAX_SIZE = 256
 RESULT_CACHE_TTL_SECS = 120  # 2 minutes — short enough to reflect doc changes
-HNSW_EF_SEARCH = 64  # 64 gives excellent recall; 100 was overly cautious
+HNSW_EF_SEARCH = 48  # 48 is fast on CPU-only VPS; recall stays excellent for personal-scale corpora
 
 
 # ── Identifier extraction (regex) ────────────────────────────────────────
@@ -448,8 +448,8 @@ async def init_pool() -> None:
     dsn = _clean_dsn(get_settings().database_url)
     _pool = AsyncConnectionPool(
         conninfo=dsn,
-        min_size=2,
-        max_size=10,
+        min_size=1,
+        max_size=4,
         configure=_configure_connection,
         open=False,
     )
@@ -477,7 +477,7 @@ def _get_pool() -> AsyncConnectionPool:
 
 
 # Dedicated thread pool kept only for the CPU-bound reranker.
-_executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="search")
+_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="search")
 
 
 # ── Search Service ───────────────────────────────────────────────────────

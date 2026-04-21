@@ -47,6 +47,22 @@ ENV PYTHONPATH="/app"
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
+# ── Pre-bake HuggingFace models into the image ───────────────────────────────
+# Downloads models into the HF cache during build so the worker/API never
+# hit the network at runtime.  Must run BEFORE setting HF_HUB_OFFLINE=1.
+RUN /app/backend/.venv/bin/python -c "\
+from sentence_transformers import CrossEncoder; \
+CrossEncoder('cross-encoder/ms-marco-MiniLM-L6-v2'); \
+from transformers import AutoTokenizer; \
+AutoTokenizer.from_pretrained('sentence-transformers/all-MiniLM-L6-v2'); \
+print('Models pre-baked into image cache')"
+
+# Disable all HuggingFace Hub network calls at runtime — use only the image cache.
+# This eliminates the 10+ HEAD requests visible in worker startup logs.
+ENV TRANSFORMERS_OFFLINE=1
+ENV HF_HUB_OFFLINE=1
+ENV HF_DATASETS_OFFLINE=1
+
 EXPOSE 8000
 
 # Default command: API server

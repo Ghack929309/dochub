@@ -235,8 +235,8 @@ def _get_converter() -> DocumentConverter:
     if _converter_instance is None:
         with _converter_lock:
             if _converter_instance is None:
-                _shared_accel = AcceleratorOptions(num_threads=2)
-                _shared_table = TableStructureOptions(mode=TableFormerMode.ACCURATE)
+                _shared_accel = AcceleratorOptions(num_threads=1)
+                _shared_table = TableStructureOptions(mode=TableFormerMode.FAST)
 
                 # PDF pipeline: OCR enabled but not forced full-page (PDFs have embedded text)
                 pdf_pipeline_opts = PdfPipelineOptions(
@@ -253,7 +253,6 @@ def _get_converter() -> DocumentConverter:
                     do_table_structure=True,
                     table_structure_options=_shared_table,
                     accelerator_options=_shared_accel,
-                    generate_picture_images=True,
                 )
 
                 _converter_instance = DocumentConverter(

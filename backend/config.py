@@ -64,6 +64,9 @@ class Settings(BaseSettings):
     # Direct Postgres connection (for vector search)
     database_url: str = ""
 
+    # Feature toggles
+    enable_reranker: bool = True
+
     # OAuth connectors (Phase 6)
     google_client_id: str = ""
     google_client_secret: str = ""

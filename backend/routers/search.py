@@ -20,9 +20,13 @@ router = APIRouter(prefix="/search", tags=["search"])
 
 @lru_cache
 def _get_search_service() -> SearchService:
+    from backend.config import get_settings
+
+    settings = get_settings()
+    reranker = RerankerService() if settings.enable_reranker else None
     return SearchService(
         embedding_svc=EmbeddingService(),
-        reranker=RerankerService(),
+        reranker=reranker,
         query_understanding=QueryUnderstandingService(),
     )
 
