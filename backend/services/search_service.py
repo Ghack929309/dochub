@@ -454,7 +454,7 @@ async def init_pool() -> None:
         open=False,
     )
     await _pool.open(wait=True, timeout=10.0)
-    logger.info("psycopg3 AsyncConnectionPool opened (2-10 connections)")
+    logger.info("psycopg3 AsyncConnectionPool opened (1-4 connections)")
 
 
 async def close_pool() -> None:
