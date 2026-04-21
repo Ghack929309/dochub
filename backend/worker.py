@@ -6,6 +6,7 @@ Replaces the former ARQ/Redis-backed worker.
 """
 
 import asyncio
+import gc
 import logging
 import signal
 
@@ -26,6 +27,13 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
     datefmt="%H:%M:%S",
 )
+
+# Suppress verbose HTTP/HuggingFace chatter that fills logs at startup
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("huggingface_hub").setLevel(logging.WARNING)
+logging.getLogger("huggingface_hub.utils._http").setLevel(logging.WARNING)
+logging.getLogger("sentence_transformers").setLevel(logging.WARNING)
+logging.getLogger("transformers").setLevel(logging.WARNING)
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +58,8 @@ async def _handle_ingestion(msg: QueueMessage) -> None:
         await process_document({}, document_id, job_id)
         await delete_job("ingestion_jobs", msg.msg_id)
         logger.info("Ingestion complete: doc=%s job=%s", document_id, job_id)
+        # Release Docling document objects and extraction buffers promptly
+        await asyncio.to_thread(gc.collect)
     except Exception:
         if msg.read_ct >= MAX_ATTEMPTS:
             logger.exception("Ingestion failed after %d attempts — archiving to DLQ: doc=%s job=%s", msg.read_ct, document_id, job_id)

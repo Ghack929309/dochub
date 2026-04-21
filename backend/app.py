@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -14,6 +15,7 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    settings = get_settings()
     # Startup: create PGMQ queue pool for job enqueuing
     try:
         await init_queue_pool()
@@ -22,15 +24,28 @@ async def lifespan(app: FastAPI):
         logger.warning("PGMQ queue pool not available — jobs will not be enqueued")
 
     # ── Search subsystem warm-up ────────────────────────────────────────
-    # The reranker model is already pre-loading via a background thread
-    # started at module-import time (reranking_service.py).
-    # Here we eagerly init the async DB pool for search queries.
+    # Eagerly init the async DB pool for search queries.
     try:
         from backend.services.search_service import init_pool
 
         await init_pool()
     except Exception as exc:
         logger.warning("Search DB pool init skipped: %s", exc)
+
+    # ── Cross-encoder reranker warm-up (API process only) ───────────────
+    # Runs in a background thread so it never blocks request handling.
+    # The worker does NOT import reranking_service, so the model only
+    # loads in this process.
+    if settings.enable_reranker:
+        try:
+            from backend.services.reranking_service import warmup_reranker
+
+            loop = asyncio.get_running_loop()
+            loop.run_in_executor(None, warmup_reranker)
+            logger.info("Cross-encoder reranker warmup scheduled (background)")
+        except Exception as exc:
+            logger.warning("Reranker warmup scheduling failed (non-fatal): %s", exc)
+
     yield
     # Shutdown: close pools
     try:

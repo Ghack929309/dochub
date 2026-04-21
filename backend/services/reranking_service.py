@@ -29,22 +29,15 @@ def _get_model() -> CrossEncoder:
 
 
 def warmup_reranker() -> None:
-    """Pre-load the cross-encoder model so the first search is fast."""
+    """Pre-load the cross-encoder model so the first search is fast.
+
+    Call this explicitly from the API app lifespan (app.py) so the model
+    only loads in the API process — NOT in the worker or any other importer.
+    """
     try:
         _get_model()
     except Exception as exc:
         logger.warning("Reranker warmup failed (non-fatal): %s", exc)
-
-
-# ── Pre-warm at module import ────────────────────────────────────────────
-# The model load takes 500-1500 ms.  Starting it in a background thread at
-# import time means it will be ready by the time the first search request
-# arrives, eliminating the worst first-request latency spike.
-threading.Thread(
-    target=warmup_reranker,
-    daemon=True,
-    name="reranker-warmup",
-).start()
 
 
 class RerankerService:
