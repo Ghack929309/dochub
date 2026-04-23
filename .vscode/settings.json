@@ -72,5 +72,6 @@
     "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/.venv/bin/python": true,
     "npm --prefix ./frontend": true
   },
-  "prisma.pinToPrisma6": false
+  "prisma.pinToPrisma6": false,
+  "liveServer.settings.port": 5501
 }
