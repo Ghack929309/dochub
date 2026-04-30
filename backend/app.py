@@ -11,11 +11,13 @@ from backend.config import get_settings
 from backend.pgmq import QueueUnavailableError, close_queue_pool, init_queue_pool
 from backend.routers import auth, chat, documents, health, jobs, search, upload, usage
 
-# Make our INFO logs visible (uvicorn only configures its own loggers).
-logging.basicConfig(
-    level=os.environ.get("LOG_LEVEL", "INFO"),
-    format="%(asctime)s %(levelname)s %(name)s — %(message)s",
-)
+# Make our INFO logs visible when no logging has been configured yet.
+# This avoids overriding or duplicating handlers installed by uvicorn/gunicorn.
+if not logging.getLogger().handlers:
+    logging.basicConfig(
+        level=os.environ.get("LOG_LEVEL", "INFO"),
+        format="%(asctime)s %(levelname)s %(name)s — %(message)s",
+    )
 
 logger = logging.getLogger(__name__)
 
