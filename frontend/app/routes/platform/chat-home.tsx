@@ -38,12 +38,53 @@ export function meta() {
 export default function ChatHome() {
   const { user, accessToken } = useOutletContext<{
     user: User;
-    accessToken: string;
+    accessToken: string | null;
   }>();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const seedQuery = params.get("q");
 
+  if (!accessToken) {
+    return (
+      <div className="flex h-[100dvh] flex-col bg-bg">
+        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b border-border/40 bg-bg/80 px-4 backdrop-blur-xl">
+          <BackButton />
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-[15px] font-semibold tracking-tight text-text-primary">
+              Ask DocSavvy
+            </h1>
+            <p className="truncate text-[11px] text-text-secondary">
+              Searches across all your documents
+            </p>
+          </div>
+          <div
+            aria-hidden
+            className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-accent/20 to-accent-light/10 ring-1 ring-inset ring-accent/20"
+          >
+            <Icon name="sparkles" size={16} color="#A78BFA" />
+          </div>
+        </header>
+
+        <div className="flex min-h-0 flex-1 items-center justify-center p-6">
+          <div className="w-full max-w-md rounded-2xl border border-border/40 bg-surface p-6 text-center shadow-sm">
+            <h2 className="text-base font-semibold text-text-primary">
+              Session expired
+            </h2>
+            <p className="mt-2 text-sm text-text-secondary">
+              Your session is no longer authenticated. Please go back and sign in again to continue chatting.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="mt-4 inline-flex items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-medium text-white"
+            >
+              Go back
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-bg">
       <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b border-border/40 bg-bg/80 px-4 backdrop-blur-xl">
