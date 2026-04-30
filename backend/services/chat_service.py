@@ -337,20 +337,44 @@ class ChatService:
                 kw_query, user_id, document_id, kw_limit
             )
 
+        # Drive both branches as explicit tasks so we can cancel and await
+        # them deterministically — `asyncio.wait_for(asyncio.gather(...))`
+        # leaks an unretrieved CancelledError on the gathering future when
+        # the outer scope is cancelled (e.g. client disconnects mid-stream).
+        vec_task = asyncio.create_task(
+            self._vector_search(query_vector, user_id, document_id, scan_limit)
+        )
+        kw_task = asyncio.create_task(_kw_branch())
         try:
-            vec_rows, kw_rows = await asyncio.wait_for(
-                asyncio.gather(
-                    self._vector_search(
-                        query_vector, user_id, document_id, scan_limit
-                    ),
-                    _kw_branch(),
-                    return_exceptions=False,
-                ),
+            done, pending = await asyncio.wait(
+                {vec_task, kw_task},
                 timeout=12.0,
+                return_when=asyncio.ALL_COMPLETED,
             )
-        except asyncio.TimeoutError:
-            logger.error("chat retrieval overall timeout (>12s)")
-            return []
+            if pending:
+                logger.error("chat retrieval overall timeout (>12s)")
+                for t in pending:
+                    t.cancel()
+                # Drain pending so their exceptions are retrieved.
+                await asyncio.gather(*pending, return_exceptions=True)
+                # Drain done as well to surface any real errors as logs but
+                # don't fail the whole request — degrade to empty results.
+                for t in done:
+                    exc = t.exception()
+                    if exc is not None:
+                        logger.warning("chat retrieval branch failed: %s", exc)
+                return []
+            vec_rows = vec_task.result()
+            kw_rows = kw_task.result()
+        except asyncio.CancelledError:
+            # Caller (FastAPI) cancelled us — cancel children and re-raise so
+            # the streaming response unwinds cleanly without leaving orphan
+            # futures whose exceptions go unretrieved.
+            for t in (vec_task, kw_task):
+                if not t.done():
+                    t.cancel()
+            await asyncio.gather(vec_task, kw_task, return_exceptions=True)
+            raise
 
         merged = _rrf_merge_chunks(vec_rows, kw_rows, self._max_chunks)
         logger.info(

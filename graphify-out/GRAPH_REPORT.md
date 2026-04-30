@@ -1,12 +1,12 @@
 # Graph Report - /Users/jonathancalixte/Desktop/collab/document-organizer  (2026-04-30)
 
 ## Corpus Check
-- 113 files · ~222,307 words
+- 113 files · ~222,432 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 714 nodes · 1175 edges · 93 communities detected
-- Extraction: 65% EXTRACTED · 35% INFERRED · 0% AMBIGUOUS · INFERRED: 406 edges (avg confidence: 0.65)
+- 715 nodes · 1177 edges · 93 communities detected
+- Extraction: 65% EXTRACTED · 35% INFERRED · 0% AMBIGUOUS · INFERRED: 407 edges (avg confidence: 0.65)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -136,95 +136,95 @@
 ## Communities
 
 ### Community 0 - "Community 0"
-Cohesion: 0.05
-Nodes (71): chat_stream(), _get_chat_service(), SSE streaming chat endpoint backed by ChatService., Stream a RAG chat completion as SSE.      Phases: ``retrieving`` → ``sources`` →, ChatService, _format_sources_block(), Streaming RAG chat service.  Pipeline (per turn):     1. Embed the user query (c, Inline numbered context block for the model. Stable shape = cache-friendly. (+63 more)
-
-### Community 1 - "Community 1"
 Cohesion: 0.04
 Nodes (72): ClassificationService (classification_service.py — GPT-4o-mini), DocumentService (document_service.py — CRUD via Supabase), EmbeddingService (embedding_service.py — OpenAI Async), ExtractionService (extraction_service.py — Docling + Vision), Ingest Task (tasks/ingest.py — Full Pipeline ARQ Job), JobService (job_service.py — Job Lifecycle), QueryExpansionService (query_expansion_service.py — Multilingual), RerankingService (reranking_service.py — Cross-Encoder) (+64 more)
 
-### Community 2 - "Community 2"
+### Community 1 - "Community 1"
 Cohesion: 0.06
 Nodes (48): bulk_delete_documents(), BulkDeleteRequest, delete_document(), _get_doc_service(), get_document(), get_document_url(), UpdateDocumentRequest, _bbox_to_normalized() (+40 more)
 
+### Community 2 - "Community 2"
+Cohesion: 0.08
+Nodes (48): chat_stream(), _get_chat_service(), SSE streaming chat endpoint backed by ChatService., Stream a RAG chat completion as SSE.      Phases: ``retrieving`` → ``sources`` →, ChatService, _format_sources_block(), Streaming RAG chat service.  Pipeline (per turn):     1. Embed the user query (c, Inline numbered context block for the model. Stable shape = cache-friendly. (+40 more)
+
 ### Community 3 - "Community 3"
-Cohesion: 0.06
-Nodes (40): get_current_user(), _get_jwks_client(), get_me(), get_supabase_client(), JWKS client that fetches public keys from Supabase's discovery endpoint.      Py, UserInfo, ClassificationResult, ClassificationService (+32 more)
+Cohesion: 0.08
+Nodes (25): Embed a single text using the async OpenAI client.          Avoids ``run_in_exec, Rewrite a user query into optimised search terms.          Returns a QueryUnders, _apply_confidence_scores(), _build_result_row(), _clamp(), _clean_dsn(), _configure_connection(), _extract_identifiers() (+17 more)
 
 ### Community 4 - "Community 4"
 Cohesion: 0.05
 Nodes (10): loader(), loader(), loader(), poll(), loader(), action(), loader(), action() (+2 more)
 
 ### Community 5 - "Community 5"
+Cohesion: 0.1
+Nodes (25): ClassificationResult, ClassificationService, Classify documents using GPT-4o., Classify a document from its extracted text. Truncates to ~500 words., DocumentService, CRUD operations for the documents table., Update document status (used internally by ingestion pipeline)., update_document() (+17 more)
+
+### Community 6 - "Community 6"
 Cohesion: 0.09
 Nodes (23): angleBetween(), captureFrame(), detachOpenCvThen(), detectCorners(), drawEdgeOverlay(), ensureOpenCvScript(), ensureScannerRuntime(), getFrameCanvas() (+15 more)
 
-### Community 6 - "Community 6"
-Cohesion: 0.11
-Nodes (27): lifespan(), Exception, archive_job(), close_queue_pool(), delete_job(), _get_pool(), init_queue_pool(), QueueMessage (+19 more)
-
 ### Community 7 - "Community 7"
+Cohesion: 0.07
+Nodes (20): get_current_user(), _get_jwks_client(), get_me(), get_supabase_client(), JWKS client that fetches public keys from Supabase's discovery endpoint.      Py, UserInfo, BaseSettings, get_settings() (+12 more)
+
+### Community 8 - "Community 8"
+Cohesion: 0.07
+Nodes (16): create_app(), loader(), ChatHome(), loader(), client(), _mock_user(), test_auth_me_returns_401_with_invalid_token(), test_auth_me_returns_401_with_malformed_header() (+8 more)
+
+### Community 9 - "Community 9"
+Cohesion: 0.1
+Nodes (29): lifespan(), Exception, archive_job(), close_queue_pool(), delete_job(), _get_pool(), init_queue_pool(), QueueMessage (+21 more)
+
+### Community 10 - "Community 10"
 Cohesion: 0.14
 Nodes (22): BaseModel, ChatBbox, ChatMessage, ChatRequest, ChatSource, ConfirmUploadRequest, DocumentRecord, DuplicateCheckRequest (+14 more)
 
-### Community 8 - "Community 8"
+### Community 11 - "Community 11"
 Cohesion: 0.11
 Nodes (17): authHeaders(), deleteDocument(), deleteDocuments(), fetchDocument(), fetchDocuments(), fetchDocumentUrl(), fetchJobHistory(), fetchJobStatus() (+9 more)
 
-### Community 9 - "Community 9"
-Cohesion: 0.09
-Nodes (11): create_app(), BaseSettings, get_settings(), Settings, generate_presigned_put_url(), get_s3_client(), Set CORS on the bucket so browser uploads (presigned PUT) work., client() (+3 more)
-
-### Community 10 - "Community 10"
+### Community 12 - "Community 12"
 Cohesion: 0.1
 Nodes (12): loader(), formatDateTime(), expandFileTypes(), formatDate(), getCreatedAtFilter(), loader(), buildPreservedDocumentSearchParams(), getDefaultDocumentFilters() (+4 more)
 
-### Community 11 - "Community 11"
-Cohesion: 0.1
-Nodes (17): loader(), loader(), _get_model(), _preview_text(), Lazy-init singleton CrossEncoder (loads ~100MB model on first call)., Pre-load the cross-encoder model so the first search is fast.      Call this exp, Re-rank results by cross-encoder score.          Args:             query: The us, warmup_reranker() (+9 more)
-
-### Community 12 - "Community 12"
+### Community 13 - "Community 13"
 Cohesion: 0.26
 Nodes (9): send(), generateId(), loadAll(), makeAssistantPlaceholder(), makeUserMessage(), nowIso(), nowMs(), saveAll() (+1 more)
 
-### Community 13 - "Community 13"
+### Community 14 - "Community 14"
 Cohesion: 0.28
 Nodes (4): clampConfidence(), getConfidenceMeta(), getCat(), SearchResultCard()
 
-### Community 14 - "Community 14"
-Cohesion: 0.25
-Nodes (2): _result_row(), test_apply_confidence_scores_is_monotonic_and_normalized()
-
 ### Community 15 - "Community 15"
+Cohesion: 0.28
+Nodes (6): _get_model(), _preview_text(), Lazy-init singleton CrossEncoder (loads ~100MB model on first call)., Pre-load the cross-encoder model so the first search is fast.      Call this exp, Re-rank results by cross-encoder score.          Args:             query: The us, warmup_reranker()
+
+### Community 16 - "Community 16"
 Cohesion: 0.43
 Nodes (4): authHeaders(), checkDuplicates(), confirmUpload(), requestPresignedUrl()
 
-### Community 16 - "Community 16"
+### Community 17 - "Community 17"
 Cohesion: 0.29
 Nodes (3): QueryUnderstandingResult, Query Understanding Service — multilingual, domain-aware query rewriting.  Trans, Result of query understanding — provides separate queries for keyword and vector
 
-### Community 17 - "Community 17"
+### Community 18 - "Community 18"
 Cohesion: 0.47
 Nodes (5): main(), process_insert(), Tokenize a SQL values string into individual tokens, respecting:     - single-qu, Given the full INSERT statement text, remove GENERATED_COLUMNS from     the colu, tokenize_values()
 
-### Community 18 - "Community 18"
+### Community 19 - "Community 19"
 Cohesion: 0.4
 Nodes (0): 
 
-### Community 19 - "Community 19"
+### Community 20 - "Community 20"
 Cohesion: 0.4
 Nodes (5): ConnectedSource Model (OAuth Cloud Connectors), Dropbox Integration (Watched Folder Sync), Gmail Integration (OAuth 2.0 gmail.readonly), OneDrive Integration (Microsoft Graph API), Outlook Integration (Microsoft Graph API)
 
-### Community 20 - "Community 20"
+### Community 21 - "Community 21"
 Cohesion: 0.67
 Nodes (2): DocumentCard(), getCategoryStyle()
 
-### Community 21 - "Community 21"
-Cohesion: 0.5
-Nodes (0): 
-
 ### Community 22 - "Community 22"
-Cohesion: 0.67
+Cohesion: 0.5
 Nodes (0): 
 
 ### Community 23 - "Community 23"
@@ -232,20 +232,20 @@ Cohesion: 0.67
 Nodes (0): 
 
 ### Community 24 - "Community 24"
-Cohesion: 1.0
-Nodes (2): createPrismaClient(), getPool()
-
-### Community 25 - "Community 25"
 Cohesion: 0.67
 Nodes (0): 
 
-### Community 26 - "Community 26"
+### Community 25 - "Community 25"
 Cohesion: 1.0
-Nodes (1): Jscanify
+Nodes (2): createPrismaClient(), getPool()
+
+### Community 26 - "Community 26"
+Cohesion: 0.67
+Nodes (0): 
 
 ### Community 27 - "Community 27"
 Cohesion: 1.0
-Nodes (0): 
+Nodes (1): Jscanify
 
 ### Community 28 - "Community 28"
 Cohesion: 1.0
@@ -514,29 +514,27 @@ Nodes (1): DocumentCard Component (List Item with Status)
 ## Knowledge Gaps
 - **89 isolated node(s):** `Jscanify`, `JWKS client that fetches public keys from Supabase's discovery endpoint.      Py`, `Resolve the best available Supabase key.          Prefers service_role key (bypa`, `Shared Pydantic models for DocOrganizer API.  Supabase `documents` table schema`, `PGMQ queue helpers — thin async wrapper around pgmq SQL functions via psycopg.` (+84 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **Thin community `Community 26`** (2 nodes): `jscanify-client.d.ts`, `Jscanify`
+- **Thin community `Community 27`** (2 nodes): `jscanify-client.d.ts`, `Jscanify`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 27`** (2 nodes): `required()`, `env.server.ts`
+- **Thin community `Community 28`** (2 nodes): `required()`, `env.server.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 28`** (2 nodes): `BackButton()`, `backButton.tsx`
+- **Thin community `Community 29`** (2 nodes): `BackButton()`, `backButton.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 29`** (2 nodes): `handler()`, `BottomSheet.tsx`
+- **Thin community `Community 30`** (2 nodes): `handler()`, `BottomSheet.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 30`** (2 nodes): `Icon()`, `Icon.tsx`
+- **Thin community `Community 31`** (2 nodes): `Icon()`, `Icon.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 31`** (2 nodes): `CategoryCard()`, `CategoryCard.tsx`
+- **Thin community `Community 32`** (2 nodes): `CategoryCard()`, `CategoryCard.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 32`** (2 nodes): `TabBar()`, `TabBar.tsx`
+- **Thin community `Community 33`** (2 nodes): `TabBar()`, `TabBar.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 33`** (2 nodes): `renderWithCitations()`, `MessageBubble.tsx`
+- **Thin community `Community 34`** (2 nodes): `renderWithCitations()`, `MessageBubble.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 34`** (2 nodes): `Composer()`, `Composer.tsx`
+- **Thin community `Community 35`** (2 nodes): `Composer()`, `Composer.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 35`** (2 nodes): `ThinkingDots()`, `ThinkingDots.tsx`
+- **Thin community `Community 36`** (2 nodes): `ThinkingDots()`, `ThinkingDots.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 36`** (2 nodes): `citationHref()`, `CitationList.tsx`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 37`** (2 nodes): `meta()`, `chat-home.tsx`
+- **Thin community `Community 37`** (2 nodes): `citationHref()`, `CitationList.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 38`** (2 nodes): `scan.tsx`, `meta()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
@@ -654,12 +652,12 @@ _Questions this graph is uniquely positioned to answer:_
 
 - **What is the exact relationship between `DocSavvy / DocHub — AI Document Management Platform` and `Claude.pdf (Frontend Documentation PDF)`?**
   _Edge tagged AMBIGUOUS (relation: references) - confidence is low._
-- **Why does `parsePreservedDocumentFilters()` connect `Community 10` to `Community 11`?**
+- **Why does `parsePreservedDocumentFilters()` connect `Community 12` to `Community 8`?**
   _High betweenness centrality (0.086) - this node is a cross-community bridge._
-- **Why does `createSupabaseClient()` connect `Community 4` to `Community 10`, `Community 11`?**
+- **Why does `createSupabaseClient()` connect `Community 4` to `Community 8`, `Community 12`?**
   _High betweenness centrality (0.076) - this node is a cross-community bridge._
-- **Why does `detectCorners()` connect `Community 5` to `Community 2`, `Community 11`?**
-  _High betweenness centrality (0.062) - this node is a cross-community bridge._
+- **Why does `detectCorners()` connect `Community 6` to `Community 8`, `Community 1`?**
+  _High betweenness centrality (0.063) - this node is a cross-community bridge._
 - **Are the 39 inferred relationships involving `EmbeddingService` (e.g. with `SSE streaming chat endpoint backed by ChatService.` and `Stream a RAG chat completion as SSE.      Phases: ``retrieving`` → ``sources`` →`) actually correct?**
   _`EmbeddingService` has 39 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 37 inferred relationships involving `StorageService` (e.g. with `Ingestion pipeline task — runs inside the PGMQ worker.  Flow: download → extract` and `Full ingestion pipeline for a single document.      1. Extract text + chunks via`) actually correct?**

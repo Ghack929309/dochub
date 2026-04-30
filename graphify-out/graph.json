@@ -92,7 +92,7 @@
       "source_file": "frontend/app/root.tsx",
       "source_location": "L1",
       "id": "frontend_app_root_tsx",
-      "community": 18,
+      "community": 19,
       "norm_label": "root.tsx"
     },
     {
@@ -101,7 +101,7 @@
       "source_file": "frontend/app/root.tsx",
       "source_location": "L14",
       "id": "root_links",
-      "community": 18,
+      "community": 19,
       "norm_label": "links()"
     },
     {
@@ -110,7 +110,7 @@
       "source_file": "frontend/app/root.tsx",
       "source_location": "L27",
       "id": "root_layout",
-      "community": 18,
+      "community": 19,
       "norm_label": "layout()"
     },
     {
@@ -119,7 +119,7 @@
       "source_file": "frontend/app/root.tsx",
       "source_location": "L45",
       "id": "root_app",
-      "community": 18,
+      "community": 19,
       "norm_label": "app()"
     },
     {
@@ -128,7 +128,7 @@
       "source_file": "frontend/app/root.tsx",
       "source_location": "L49",
       "id": "root_errorboundary",
-      "community": 18,
+      "community": 19,
       "norm_label": "errorboundary()"
     },
     {
@@ -155,7 +155,7 @@
       "source_file": "frontend/app/types/jscanify-client.d.ts",
       "source_location": "L1",
       "id": "frontend_app_types_jscanify_client_d_ts",
-      "community": 26,
+      "community": 27,
       "norm_label": "jscanify-client.d.ts"
     },
     {
@@ -164,7 +164,7 @@
       "source_file": "frontend/app/types/jscanify-client.d.ts",
       "source_location": "L14",
       "id": "jscanify_client_d_jscanify",
-      "community": 26,
+      "community": 27,
       "norm_label": "jscanify"
     },
     {
@@ -173,7 +173,7 @@
       "source_file": "frontend/app/utils/env.server.ts",
       "source_location": "L1",
       "id": "frontend_app_utils_env_server_ts",
-      "community": 27,
+      "community": 28,
       "norm_label": "env.server.ts"
     },
     {
@@ -182,7 +182,7 @@
       "source_file": "frontend/app/utils/env.server.ts",
       "source_location": "L1",
       "id": "env_server_required",
-      "community": 27,
+      "community": 28,
       "norm_label": "required()"
     },
     {
@@ -191,7 +191,7 @@
       "source_file": "frontend/app/utils/date.ts",
       "source_location": "L1",
       "id": "frontend_app_utils_date_ts",
-      "community": 10,
+      "community": 12,
       "norm_label": "date.ts"
     },
     {
@@ -200,7 +200,7 @@
       "source_file": "frontend/app/utils/date.ts",
       "source_location": "L3",
       "id": "date_formatdatetime",
-      "community": 10,
+      "community": 12,
       "norm_label": "formatdatetime()"
     },
     {
@@ -209,7 +209,7 @@
       "source_file": "frontend/app/utils/document-filters.ts",
       "source_location": "L1",
       "id": "frontend_app_utils_document_filters_ts",
-      "community": 10,
+      "community": 12,
       "norm_label": "document-filters.ts"
     },
     {
@@ -218,7 +218,7 @@
       "source_file": "frontend/app/utils/document-filters.ts",
       "source_location": "L39",
       "id": "document_filters_getcategorystyle",
-      "community": 10,
+      "community": 12,
       "norm_label": "getcategorystyle()"
     },
     {
@@ -227,7 +227,7 @@
       "source_file": "frontend/app/utils/document-filters.ts",
       "source_location": "L43",
       "id": "document_filters_expandfiletypes",
-      "community": 10,
+      "community": 12,
       "norm_label": "expandfiletypes()"
     },
     {
@@ -236,7 +236,7 @@
       "source_file": "frontend/app/utils/document-filters.ts",
       "source_location": "L47",
       "id": "document_filters_matchesfiletype",
-      "community": 10,
+      "community": 12,
       "norm_label": "matchesfiletype()"
     },
     {
@@ -245,7 +245,7 @@
       "source_file": "frontend/app/utils/document-filters.ts",
       "source_location": "L56",
       "id": "document_filters_sortkeytoapiparams",
-      "community": 10,
+      "community": 12,
       "norm_label": "sortkeytoapiparams()"
     },
     {
@@ -254,7 +254,7 @@
       "source_file": "frontend/app/utils/document-filters.ts",
       "source_location": "L74",
       "id": "document_filters_formatfilesize",
-      "community": 10,
+      "community": 12,
       "norm_label": "formatfilesize()"
     },
     {
@@ -263,7 +263,7 @@
       "source_file": "frontend/app/utils/document-filters.ts",
       "source_location": "L80",
       "id": "document_filters_formatdate",
-      "community": 10,
+      "community": 12,
       "norm_label": "formatdate()"
     },
     {
@@ -272,7 +272,7 @@
       "source_file": "frontend/app/utils/document-filters.ts",
       "source_location": "L84",
       "id": "document_filters_sortdocs",
-      "community": 10,
+      "community": 12,
       "norm_label": "sortdocs()"
     },
     {
@@ -281,7 +281,7 @@
       "source_file": "frontend/app/utils/confidence.ts",
       "source_location": "L1",
       "id": "frontend_app_utils_confidence_ts",
-      "community": 13,
+      "community": 14,
       "norm_label": "confidence.ts"
     },
     {
@@ -290,7 +290,7 @@
       "source_file": "frontend/app/utils/confidence.ts",
       "source_location": "L13",
       "id": "confidence_clampconfidence",
-      "community": 13,
+      "community": 14,
       "norm_label": "clampconfidence()"
     },
     {
@@ -299,7 +299,7 @@
       "source_file": "frontend/app/utils/confidence.ts",
       "source_location": "L17",
       "id": "confidence_getconfidencemeta",
-      "community": 13,
+      "community": 14,
       "norm_label": "getconfidencemeta()"
     },
     {
@@ -317,7 +317,7 @@
       "source_file": "frontend/app/components/backButton.tsx",
       "source_location": "L1",
       "id": "frontend_app_components_backbutton_tsx",
-      "community": 28,
+      "community": 29,
       "norm_label": "backbutton.tsx"
     },
     {
@@ -326,7 +326,7 @@
       "source_file": "frontend/app/components/backButton.tsx",
       "source_location": "L4",
       "id": "backbutton_backbutton",
-      "community": 28,
+      "community": 29,
       "norm_label": "backbutton()"
     },
     {
@@ -335,7 +335,7 @@
       "source_file": "frontend/app/components/BottomSheet.tsx",
       "source_location": "L1",
       "id": "frontend_app_components_bottomsheet_tsx",
-      "community": 29,
+      "community": 30,
       "norm_label": "bottomsheet.tsx"
     },
     {
@@ -344,7 +344,7 @@
       "source_file": "frontend/app/components/BottomSheet.tsx",
       "source_location": "L33",
       "id": "bottomsheet_handler",
-      "community": 29,
+      "community": 30,
       "norm_label": "handler()"
     },
     {
@@ -353,7 +353,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/Icon.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_icon_tsx",
-      "community": 30,
+      "community": 31,
       "norm_label": "icon.tsx"
     },
     {
@@ -362,7 +362,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/Icon.tsx",
       "source_location": "L97",
       "id": "icon_icon",
-      "community": 30,
+      "community": 31,
       "norm_label": "icon()"
     },
     {
@@ -371,7 +371,7 @@
       "source_file": "frontend/app/components/UploadSheet.tsx",
       "source_location": "L1",
       "id": "frontend_app_components_uploadsheet_tsx",
-      "community": 22,
+      "community": 23,
       "norm_label": "uploadsheet.tsx"
     },
     {
@@ -380,7 +380,7 @@
       "source_file": "frontend/app/components/UploadSheet.tsx",
       "source_location": "L25",
       "id": "uploadsheet_formatfilesize",
-      "community": 22,
+      "community": 23,
       "norm_label": "formatfilesize()"
     },
     {
@@ -389,7 +389,7 @@
       "source_file": "frontend/app/components/UploadSheet.tsx",
       "source_location": "L31",
       "id": "uploadsheet_fileicon",
-      "community": 22,
+      "community": 23,
       "norm_label": "fileicon()"
     },
     {
@@ -398,7 +398,7 @@
       "source_file": "frontend/app/components/CategoryCard.tsx",
       "source_location": "L1",
       "id": "frontend_app_components_categorycard_tsx",
-      "community": 31,
+      "community": 32,
       "norm_label": "categorycard.tsx"
     },
     {
@@ -407,7 +407,7 @@
       "source_file": "frontend/app/components/CategoryCard.tsx",
       "source_location": "L5",
       "id": "categorycard_categorycard",
-      "community": 31,
+      "community": 32,
       "norm_label": "categorycard()"
     },
     {
@@ -416,7 +416,7 @@
       "source_file": "frontend/app/components/DocumentCard.tsx",
       "source_location": "L1",
       "id": "frontend_app_components_documentcard_tsx",
-      "community": 20,
+      "community": 21,
       "norm_label": "documentcard.tsx"
     },
     {
@@ -425,7 +425,7 @@
       "source_file": "frontend/app/components/DocumentCard.tsx",
       "source_location": "L32",
       "id": "documentcard_getcategorystyle",
-      "community": 20,
+      "community": 21,
       "norm_label": "getcategorystyle()"
     },
     {
@@ -434,7 +434,7 @@
       "source_file": "frontend/app/components/DocumentCard.tsx",
       "source_location": "L36",
       "id": "documentcard_formatfilesize",
-      "community": 20,
+      "community": 21,
       "norm_label": "formatfilesize()"
     },
     {
@@ -443,7 +443,7 @@
       "source_file": "frontend/app/components/DocumentCard.tsx",
       "source_location": "L42",
       "id": "documentcard_documentcard",
-      "community": 20,
+      "community": 21,
       "norm_label": "documentcard()"
     },
     {
@@ -470,7 +470,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/TabBar.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_tabbar_tsx",
-      "community": 32,
+      "community": 33,
       "norm_label": "tabbar.tsx"
     },
     {
@@ -479,7 +479,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/TabBar.tsx",
       "source_location": "L12",
       "id": "tabbar_tabbar",
-      "community": 32,
+      "community": 33,
       "norm_label": "tabbar()"
     },
     {
@@ -497,7 +497,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/ChatThread.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_chat_chatthread_tsx",
-      "community": 12,
+      "community": 13,
       "norm_label": "chatthread.tsx"
     },
     {
@@ -506,7 +506,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/ChatThread.tsx",
       "source_location": "L81",
       "id": "chatthread_send",
-      "community": 12,
+      "community": 13,
       "norm_label": "send()"
     },
     {
@@ -515,7 +515,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/ChatThread.tsx",
       "source_location": "L148",
       "id": "chatthread_stop",
-      "community": 12,
+      "community": 13,
       "norm_label": "stop()"
     },
     {
@@ -533,7 +533,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/MessageBubble.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_chat_messagebubble_tsx",
-      "community": 33,
+      "community": 34,
       "norm_label": "messagebubble.tsx"
     },
     {
@@ -542,7 +542,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/MessageBubble.tsx",
       "source_location": "L12",
       "id": "messagebubble_renderwithcitations",
-      "community": 33,
+      "community": 34,
       "norm_label": "renderwithcitations()"
     },
     {
@@ -551,7 +551,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/Composer.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_chat_composer_tsx",
-      "community": 34,
+      "community": 35,
       "norm_label": "composer.tsx"
     },
     {
@@ -560,7 +560,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/Composer.tsx",
       "source_location": "L9",
       "id": "composer_composer",
-      "community": 34,
+      "community": 35,
       "norm_label": "composer()"
     },
     {
@@ -569,7 +569,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/ThinkingDots.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_chat_thinkingdots_tsx",
-      "community": 35,
+      "community": 36,
       "norm_label": "thinkingdots.tsx"
     },
     {
@@ -578,7 +578,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/ThinkingDots.tsx",
       "source_location": "L5",
       "id": "thinkingdots_thinkingdots",
-      "community": 35,
+      "community": 36,
       "norm_label": "thinkingdots()"
     },
     {
@@ -587,7 +587,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/CitationList.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_chat_citationlist_tsx",
-      "community": 36,
+      "community": 37,
       "norm_label": "citationlist.tsx"
     },
     {
@@ -596,7 +596,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/CitationList.tsx",
       "source_location": "L11",
       "id": "citationlist_citationhref",
-      "community": 36,
+      "community": 37,
       "norm_label": "citationhref()"
     },
     {
@@ -605,7 +605,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_hooks_useconversations_ts",
-      "community": 12,
+      "community": 13,
       "norm_label": "useconversations.ts"
     },
     {
@@ -614,7 +614,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
       "source_location": "L22",
       "id": "useconversations_storagekey",
-      "community": 12,
+      "community": 13,
       "norm_label": "storagekey()"
     },
     {
@@ -623,7 +623,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
       "source_location": "L26",
       "id": "useconversations_nowms",
-      "community": 12,
+      "community": 13,
       "norm_label": "nowms()"
     },
     {
@@ -632,7 +632,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
       "source_location": "L30",
       "id": "useconversations_nowiso",
-      "community": 12,
+      "community": 13,
       "norm_label": "nowiso()"
     },
     {
@@ -641,7 +641,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
       "source_location": "L34",
       "id": "useconversations_generateid",
-      "community": 12,
+      "community": 13,
       "norm_label": "generateid()"
     },
     {
@@ -650,7 +650,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
       "source_location": "L42",
       "id": "useconversations_loadall",
-      "community": 12,
+      "community": 13,
       "norm_label": "loadall()"
     },
     {
@@ -659,7 +659,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
       "source_location": "L55",
       "id": "useconversations_saveall",
-      "community": 12,
+      "community": 13,
       "norm_label": "saveall()"
     },
     {
@@ -668,25 +668,25 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
       "source_location": "L104",
       "id": "useconversations_useconversations",
-      "community": 12,
+      "community": 13,
       "norm_label": "useconversations()"
     },
     {
       "label": "makeUserMessage()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
-      "source_location": "L289",
+      "source_location": "L310",
       "id": "useconversations_makeusermessage",
-      "community": 12,
+      "community": 13,
       "norm_label": "makeusermessage()"
     },
     {
       "label": "makeAssistantPlaceholder()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
-      "source_location": "L298",
+      "source_location": "L319",
       "id": "useconversations_makeassistantplaceholder",
-      "community": 12,
+      "community": 13,
       "norm_label": "makeassistantplaceholder()"
     },
     {
@@ -695,7 +695,7 @@
       "source_file": "frontend/app/hooks/usePreservedDocumentFilters.ts",
       "source_location": "L1",
       "id": "frontend_app_hooks_usepreserveddocumentfilters_ts",
-      "community": 10,
+      "community": 12,
       "norm_label": "usepreserveddocumentfilters.ts"
     },
     {
@@ -704,7 +704,7 @@
       "source_file": "frontend/app/hooks/usePreservedDocumentFilters.ts",
       "source_location": "L31",
       "id": "usepreserveddocumentfilters_isvaliddate",
-      "community": 10,
+      "community": 12,
       "norm_label": "isvaliddate()"
     },
     {
@@ -713,7 +713,7 @@
       "source_file": "frontend/app/hooks/usePreservedDocumentFilters.ts",
       "source_location": "L54",
       "id": "usepreserveddocumentfilters_getdefaultdocumentfilters",
-      "community": 10,
+      "community": 12,
       "norm_label": "getdefaultdocumentfilters()"
     },
     {
@@ -722,7 +722,7 @@
       "source_file": "frontend/app/hooks/usePreservedDocumentFilters.ts",
       "source_location": "L66",
       "id": "usepreserveddocumentfilters_parsepreserveddocumentfilters",
-      "community": 10,
+      "community": 12,
       "norm_label": "parsepreserveddocumentfilters()"
     },
     {
@@ -731,7 +731,7 @@
       "source_file": "frontend/app/hooks/usePreservedDocumentFilters.ts",
       "source_location": "L107",
       "id": "usepreserveddocumentfilters_buildpreserveddocumentsearchparams",
-      "community": 10,
+      "community": 12,
       "norm_label": "buildpreserveddocumentsearchparams()"
     },
     {
@@ -740,7 +740,7 @@
       "source_file": "frontend/app/hooks/usePreservedDocumentFilters.ts",
       "source_location": "L135",
       "id": "usepreserveddocumentfilters_getdocumentorderby",
-      "community": 10,
+      "community": 12,
       "norm_label": "getdocumentorderby()"
     },
     {
@@ -749,7 +749,7 @@
       "source_file": "frontend/app/hooks/usePreservedDocumentFilters.ts",
       "source_location": "L153",
       "id": "usepreserveddocumentfilters_usepreserveddocumentfilters",
-      "community": 10,
+      "community": 12,
       "norm_label": "usepreserveddocumentfilters()"
     },
     {
@@ -830,7 +830,7 @@
       "source_file": "frontend/app/routes/auth/callback.tsx",
       "source_location": "L1",
       "id": "frontend_app_routes_auth_callback_tsx",
-      "community": 11,
+      "community": 8,
       "norm_label": "callback.tsx"
     },
     {
@@ -839,7 +839,7 @@
       "source_file": "frontend/app/routes/auth/callback.tsx",
       "source_location": "L5",
       "id": "callback_loader",
-      "community": 11,
+      "community": 8,
       "norm_label": "loader()"
     },
     {
@@ -848,7 +848,7 @@
       "source_file": "frontend/app/routes/platform/settings.tsx",
       "source_location": "L1",
       "id": "frontend_app_routes_platform_settings_tsx",
-      "community": 21,
+      "community": 22,
       "norm_label": "settings.tsx"
     },
     {
@@ -857,7 +857,7 @@
       "source_file": "frontend/app/routes/platform/settings.tsx",
       "source_location": "L8",
       "id": "settings_meta",
-      "community": 21,
+      "community": 22,
       "norm_label": "meta()"
     },
     {
@@ -866,7 +866,7 @@
       "source_file": "frontend/app/routes/platform/settings.tsx",
       "source_location": "L14",
       "id": "settings_formatbytes",
-      "community": 21,
+      "community": 22,
       "norm_label": "formatbytes()"
     },
     {
@@ -875,7 +875,7 @@
       "source_file": "frontend/app/routes/platform/settings.tsx",
       "source_location": "L22",
       "id": "settings_formattokens",
-      "community": 21,
+      "community": 22,
       "norm_label": "formattokens()"
     },
     {
@@ -884,7 +884,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/chat-conversation.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_chat_conversation_tsx",
-      "community": 23,
+      "community": 24,
       "norm_label": "chat-conversation.tsx"
     },
     {
@@ -893,7 +893,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/chat-conversation.tsx",
       "source_location": "L8",
       "id": "chat_conversation_meta",
-      "community": 23,
+      "community": 24,
       "norm_label": "meta()"
     },
     {
@@ -902,7 +902,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/chat-conversation.tsx",
       "source_location": "L12",
       "id": "chat_conversation_chatconversation",
-      "community": 23,
+      "community": 24,
       "norm_label": "chatconversation()"
     },
     {
@@ -911,7 +911,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/dashboard.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_dashboard_tsx",
-      "community": 11,
+      "community": 8,
       "norm_label": "dashboard.tsx"
     },
     {
@@ -920,7 +920,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/dashboard.tsx",
       "source_location": "L10",
       "id": "dashboard_meta",
-      "community": 11,
+      "community": 8,
       "norm_label": "meta()"
     },
     {
@@ -929,7 +929,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/dashboard.tsx",
       "source_location": "L14",
       "id": "dashboard_loader",
-      "community": 11,
+      "community": 8,
       "norm_label": "loader()"
     },
     {
@@ -938,7 +938,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/dashboard.tsx",
       "source_location": "L92",
       "id": "dashboard_getcatstyle",
-      "community": 11,
+      "community": 8,
       "norm_label": "getcatstyle()"
     },
     {
@@ -947,7 +947,7 @@
       "source_file": "frontend/app/routes/platform/search.tsx",
       "source_location": "L1",
       "id": "frontend_app_routes_platform_search_tsx",
-      "community": 13,
+      "community": 14,
       "norm_label": "search.tsx"
     },
     {
@@ -956,7 +956,7 @@
       "source_file": "frontend/app/routes/platform/search.tsx",
       "source_location": "L41",
       "id": "search_getcat",
-      "community": 13,
+      "community": 14,
       "norm_label": "getcat()"
     },
     {
@@ -965,7 +965,7 @@
       "source_file": "frontend/app/routes/platform/search.tsx",
       "source_location": "L46",
       "id": "search_highlightedsnippet",
-      "community": 13,
+      "community": 14,
       "norm_label": "highlightedsnippet()"
     },
     {
@@ -974,7 +974,7 @@
       "source_file": "frontend/app/routes/platform/search.tsx",
       "source_location": "L74",
       "id": "search_searchresultcard",
-      "community": 13,
+      "community": 14,
       "norm_label": "searchresultcard()"
     },
     {
@@ -983,7 +983,7 @@
       "source_file": "frontend/app/routes/platform/search.tsx",
       "source_location": "L339",
       "id": "search_handleinputchange",
-      "community": 13,
+      "community": 14,
       "norm_label": "handleinputchange()"
     },
     {
@@ -992,7 +992,7 @@
       "source_file": "frontend/app/routes/platform/search.tsx",
       "source_location": "L355",
       "id": "search_handlesuggestionclick",
-      "community": 13,
+      "community": 14,
       "norm_label": "handlesuggestionclick()"
     },
     {
@@ -1001,7 +1001,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/chat-home.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_chat_home_tsx",
-      "community": 37,
+      "community": 8,
       "norm_label": "chat-home.tsx"
     },
     {
@@ -1010,8 +1010,17 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/chat-home.tsx",
       "source_location": "L14",
       "id": "chat_home_meta",
-      "community": 37,
+      "community": 8,
       "norm_label": "meta()"
+    },
+    {
+      "label": "ChatHome()",
+      "file_type": "code",
+      "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/chat-home.tsx",
+      "source_location": "L18",
+      "id": "chat_home_chathome",
+      "community": 8,
+      "norm_label": "chathome()"
     },
     {
       "label": "notifications.tsx",
@@ -1055,7 +1064,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_documents_tsx",
-      "community": 8,
+      "community": 11,
       "norm_label": "documents.tsx"
     },
     {
@@ -1064,7 +1073,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
       "source_location": "L53",
       "id": "documents_normalizedoc",
-      "community": 8,
+      "community": 11,
       "norm_label": "normalizedoc()"
     },
     {
@@ -1073,7 +1082,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
       "source_location": "L68",
       "id": "documents_getcreatedatfilter",
-      "community": 10,
+      "community": 12,
       "norm_label": "getcreatedatfilter()"
     },
     {
@@ -1082,7 +1091,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
       "source_location": "L81",
       "id": "documents_meta",
-      "community": 8,
+      "community": 11,
       "norm_label": "meta()"
     },
     {
@@ -1091,7 +1100,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
       "source_location": "L85",
       "id": "documents_loader",
-      "community": 10,
+      "community": 12,
       "norm_label": "loader()"
     },
     {
@@ -1100,7 +1109,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
       "source_location": "L258",
       "id": "documents_openfilter",
-      "community": 8,
+      "community": 11,
       "norm_label": "openfilter()"
     },
     {
@@ -1109,7 +1118,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
       "source_location": "L266",
       "id": "documents_applyfilters",
-      "community": 8,
+      "community": 11,
       "norm_label": "applyfilters()"
     },
     {
@@ -1118,7 +1127,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
       "source_location": "L276",
       "id": "documents_resetfilters",
-      "community": 8,
+      "community": 11,
       "norm_label": "resetfilters()"
     },
     {
@@ -1127,7 +1136,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
       "source_location": "L283",
       "id": "documents_handlecategorychange",
-      "community": 8,
+      "community": 11,
       "norm_label": "handlecategorychange()"
     },
     {
@@ -1136,7 +1145,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
       "source_location": "L287",
       "id": "documents_togglependingfiletype",
-      "community": 8,
+      "community": 11,
       "norm_label": "togglependingfiletype()"
     },
     {
@@ -1145,7 +1154,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
       "source_location": "L294",
       "id": "documents_enterselectionmode",
-      "community": 8,
+      "community": 11,
       "norm_label": "enterselectionmode()"
     },
     {
@@ -1154,7 +1163,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
       "source_location": "L299",
       "id": "documents_exitselectionmode",
-      "community": 8,
+      "community": 11,
       "norm_label": "exitselectionmode()"
     },
     {
@@ -1163,7 +1172,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
       "source_location": "L305",
       "id": "documents_toggleselection",
-      "community": 8,
+      "community": 11,
       "norm_label": "toggleselection()"
     },
     {
@@ -1172,7 +1181,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
       "source_location": "L314",
       "id": "documents_handlebulkdelete",
-      "community": 8,
+      "community": 11,
       "norm_label": "handlebulkdelete()"
     },
     {
@@ -1181,7 +1190,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
       "source_location": "L330",
       "id": "documents_handleretry",
-      "community": 8,
+      "community": 11,
       "norm_label": "handleretry()"
     },
     {
@@ -1307,7 +1316,7 @@
       "source_file": "frontend/app/routes/platform/category-detail.tsx",
       "source_location": "L1",
       "id": "frontend_app_routes_platform_category_detail_tsx",
-      "community": 10,
+      "community": 12,
       "norm_label": "category-detail.tsx"
     },
     {
@@ -1316,7 +1325,7 @@
       "source_file": "frontend/app/routes/platform/category-detail.tsx",
       "source_location": "L34",
       "id": "category_detail_normalizedoc",
-      "community": 10,
+      "community": 12,
       "norm_label": "normalizedoc()"
     },
     {
@@ -1325,7 +1334,7 @@
       "source_file": "frontend/app/routes/platform/category-detail.tsx",
       "source_location": "L47",
       "id": "category_detail_meta",
-      "community": 10,
+      "community": 12,
       "norm_label": "meta()"
     },
     {
@@ -1334,7 +1343,7 @@
       "source_file": "frontend/app/routes/platform/category-detail.tsx",
       "source_location": "L52",
       "id": "category_detail_loader",
-      "community": 10,
+      "community": 12,
       "norm_label": "loader()"
     },
     {
@@ -1343,7 +1352,7 @@
       "source_file": "frontend/app/routes/platform/category-detail.tsx",
       "source_location": "L222",
       "id": "category_detail_openfilter",
-      "community": 10,
+      "community": 12,
       "norm_label": "openfilter()"
     },
     {
@@ -1352,7 +1361,7 @@
       "source_file": "frontend/app/routes/platform/category-detail.tsx",
       "source_location": "L228",
       "id": "category_detail_applyfilters",
-      "community": 10,
+      "community": 12,
       "norm_label": "applyfilters()"
     },
     {
@@ -1361,7 +1370,7 @@
       "source_file": "frontend/app/routes/platform/category-detail.tsx",
       "source_location": "L236",
       "id": "category_detail_resetfilters",
-      "community": 10,
+      "community": 12,
       "norm_label": "resetfilters()"
     },
     {
@@ -1370,7 +1379,7 @@
       "source_file": "frontend/app/routes/platform/category-detail.tsx",
       "source_location": "L241",
       "id": "category_detail_togglependingfiletype",
-      "community": 10,
+      "community": 12,
       "norm_label": "togglependingfiletype()"
     },
     {
@@ -1568,7 +1577,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/api.ts",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_services_api_ts",
-      "community": 8,
+      "community": 11,
       "norm_label": "api.ts"
     },
     {
@@ -1577,7 +1586,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/api.ts",
       "source_location": "L3",
       "id": "api_authheaders",
-      "community": 8,
+      "community": 11,
       "norm_label": "authheaders()"
     },
     {
@@ -1586,7 +1595,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/api.ts",
       "source_location": "L55",
       "id": "api_fetchdocuments",
-      "community": 8,
+      "community": 11,
       "norm_label": "fetchdocuments()"
     },
     {
@@ -1595,7 +1604,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/api.ts",
       "source_location": "L80",
       "id": "api_fetchdocument",
-      "community": 8,
+      "community": 11,
       "norm_label": "fetchdocument()"
     },
     {
@@ -1604,7 +1613,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/api.ts",
       "source_location": "L91",
       "id": "api_updatedocument",
-      "community": 8,
+      "community": 11,
       "norm_label": "updatedocument()"
     },
     {
@@ -1613,7 +1622,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/api.ts",
       "source_location": "L105",
       "id": "api_deletedocument",
-      "community": 8,
+      "community": 11,
       "norm_label": "deletedocument()"
     },
     {
@@ -1622,7 +1631,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/api.ts",
       "source_location": "L118",
       "id": "api_deletedocuments",
-      "community": 8,
+      "community": 11,
       "norm_label": "deletedocuments()"
     },
     {
@@ -1631,7 +1640,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/api.ts",
       "source_location": "L131",
       "id": "api_fetchdocumenturl",
-      "community": 8,
+      "community": 11,
       "norm_label": "fetchdocumenturl()"
     },
     {
@@ -1640,7 +1649,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/api.ts",
       "source_location": "L146",
       "id": "api_fetchjobstatus",
-      "community": 8,
+      "community": 11,
       "norm_label": "fetchjobstatus()"
     },
     {
@@ -1649,7 +1658,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/api.ts",
       "source_location": "L157",
       "id": "api_fetchjobhistory",
-      "community": 8,
+      "community": 11,
       "norm_label": "fetchjobhistory()"
     },
     {
@@ -1658,7 +1667,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/api.ts",
       "source_location": "L180",
       "id": "api_fetchusage",
-      "community": 8,
+      "community": 11,
       "norm_label": "fetchusage()"
     },
     {
@@ -1667,7 +1676,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/api.ts",
       "source_location": "L188",
       "id": "api_retrydocument",
-      "community": 8,
+      "community": 11,
       "norm_label": "retrydocument()"
     },
     {
@@ -1676,7 +1685,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/api.ts",
       "source_location": "L207",
       "id": "api_reprocessdocument",
-      "community": 8,
+      "community": 11,
       "norm_label": "reprocessdocument()"
     },
     {
@@ -1685,7 +1694,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/api.ts",
       "source_location": "L226",
       "id": "api_triggerreindex",
-      "community": 8,
+      "community": 11,
       "norm_label": "triggerreindex()"
     },
     {
@@ -1694,7 +1703,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/api.ts",
       "source_location": "L264",
       "id": "api_searchdocuments",
-      "community": 8,
+      "community": 11,
       "norm_label": "searchdocuments()"
     },
     {
@@ -1703,7 +1712,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/api.ts",
       "source_location": "L415",
       "id": "api_drainmessage",
-      "community": 8,
+      "community": 11,
       "norm_label": "drainmessage()"
     },
     {
@@ -1730,7 +1739,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L1",
       "id": "frontend_app_services_scanner_tsx",
-      "community": 5,
+      "community": 6,
       "norm_label": "scanner.tsx"
     },
     {
@@ -1739,7 +1748,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L154",
       "id": "scanner_toerror",
-      "community": 5,
+      "community": 6,
       "norm_label": "toerror()"
     },
     {
@@ -1748,7 +1757,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L159",
       "id": "scanner_getglobalopencv",
-      "community": 5,
+      "community": 6,
       "norm_label": "getglobalopencv()"
     },
     {
@@ -1757,7 +1766,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L166",
       "id": "scanner_detachopencvthen",
-      "community": 5,
+      "community": 6,
       "norm_label": "detachopencvthen()"
     },
     {
@@ -1766,7 +1775,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L182",
       "id": "scanner_ensureopencvscript",
-      "community": 5,
+      "community": 6,
       "norm_label": "ensureopencvscript()"
     },
     {
@@ -1775,7 +1784,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L246",
       "id": "scanner_waitforopencvruntime",
-      "community": 5,
+      "community": 6,
       "norm_label": "waitforopencvruntime()"
     },
     {
@@ -1784,7 +1793,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L304",
       "id": "scanner_loadopencv",
-      "community": 5,
+      "community": 6,
       "norm_label": "loadopencv()"
     },
     {
@@ -1793,7 +1802,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L320",
       "id": "scanner_ensurescannerruntime",
-      "community": 5,
+      "community": 6,
       "norm_label": "ensurescannerruntime()"
     },
     {
@@ -1802,7 +1811,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L342",
       "id": "scanner_preparedocumentscanner",
-      "community": 5,
+      "community": 6,
       "norm_label": "preparedocumentscanner()"
     },
     {
@@ -1811,7 +1820,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L346",
       "id": "scanner_stopstream",
-      "community": 5,
+      "community": 6,
       "norm_label": "stopstream()"
     },
     {
@@ -1820,7 +1829,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L350",
       "id": "scanner_getframecanvas",
-      "community": 5,
+      "community": 6,
       "norm_label": "getframecanvas()"
     },
     {
@@ -1829,7 +1838,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L364",
       "id": "scanner_flattencanvas",
-      "community": 5,
+      "community": 6,
       "norm_label": "flattencanvas()"
     },
     {
@@ -1838,7 +1847,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L381",
       "id": "scanner_getscandimensions",
-      "community": 5,
+      "community": 6,
       "norm_label": "getscandimensions()"
     },
     {
@@ -1847,7 +1856,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L388",
       "id": "scanner_createpageid",
-      "community": 5,
+      "community": 6,
       "norm_label": "createpageid()"
     },
     {
@@ -1856,7 +1865,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L401",
       "id": "scanner_pointdistance",
-      "community": 5,
+      "community": 6,
       "norm_label": "pointdistance()"
     },
     {
@@ -1865,7 +1874,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L408",
       "id": "scanner_maxcornershift",
-      "community": 5,
+      "community": 6,
       "norm_label": "maxcornershift()"
     },
     {
@@ -1874,7 +1883,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L417",
       "id": "scanner_scalecorners",
-      "community": 5,
+      "community": 6,
       "norm_label": "scalecorners()"
     },
     {
@@ -1883,7 +1892,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L438",
       "id": "scanner_quadarea",
-      "community": 5,
+      "community": 6,
       "norm_label": "quadarea()"
     },
     {
@@ -1892,7 +1901,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L453",
       "id": "scanner_anglebetween",
-      "community": 5,
+      "community": 6,
       "norm_label": "anglebetween()"
     },
     {
@@ -1901,7 +1910,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L465",
       "id": "scanner_ordercornerpoints",
-      "community": 5,
+      "community": 6,
       "norm_label": "ordercornerpoints()"
     },
     {
@@ -1910,7 +1919,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L488",
       "id": "scanner_validatequadangles",
-      "community": 5,
+      "community": 6,
       "norm_label": "validatequadangles()"
     },
     {
@@ -1919,7 +1928,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L504",
       "id": "scanner_detectcorners",
-      "community": 5,
+      "community": 6,
       "norm_label": "detectcorners()"
     },
     {
@@ -1928,7 +1937,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L640",
       "id": "scanner_drawedgeoverlay",
-      "community": 5,
+      "community": 6,
       "norm_label": "drawedgeoverlay()"
     },
     {
@@ -1937,7 +1946,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L692",
       "id": "scanner_startcamerastream",
-      "community": 5,
+      "community": 6,
       "norm_label": "startcamerastream()"
     },
     {
@@ -1946,7 +1955,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L756",
       "id": "scanner_startcamera",
-      "community": 5,
+      "community": 6,
       "norm_label": "startcamera()"
     },
     {
@@ -1955,7 +1964,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L763",
       "id": "scanner_stopcamera",
-      "community": 5,
+      "community": 6,
       "norm_label": "stopcamera()"
     },
     {
@@ -1964,7 +1973,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L767",
       "id": "scanner_captureframe",
-      "community": 5,
+      "community": 6,
       "norm_label": "captureframe()"
     },
     {
@@ -1973,7 +1982,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L898",
       "id": "scanner_loop",
-      "community": 5,
+      "community": 6,
       "norm_label": "loop()"
     },
     {
@@ -1982,7 +1991,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L1110",
       "id": "scanner_handlecapture",
-      "community": 5,
+      "community": 6,
       "norm_label": "handlecapture()"
     },
     {
@@ -1991,7 +2000,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L1112",
       "id": "scanner_handlefinish",
-      "community": 5,
+      "community": 6,
       "norm_label": "handlefinish()"
     },
     {
@@ -2000,7 +2009,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L1117",
       "id": "scanner_handleretrycamera",
-      "community": 5,
+      "community": 6,
       "norm_label": "handleretrycamera()"
     },
     {
@@ -2009,7 +2018,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L1121",
       "id": "scanner_handletogglecamera",
-      "community": 5,
+      "community": 6,
       "norm_label": "handletogglecamera()"
     },
     {
@@ -2018,7 +2027,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L1125",
       "id": "scanner_handleremovepage",
-      "community": 5,
+      "community": 6,
       "norm_label": "handleremovepage()"
     },
     {
@@ -2027,7 +2036,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L1129",
       "id": "scanner_handletoggletorch",
-      "community": 5,
+      "community": 6,
       "norm_label": "handletoggletorch()"
     },
     {
@@ -2036,7 +2045,7 @@
       "source_file": "frontend/app/services/scanner.tsx",
       "source_location": "L1421",
       "id": "scanner_cleanup",
-      "community": 5,
+      "community": 6,
       "norm_label": "cleanup()"
     },
     {
@@ -2045,7 +2054,7 @@
       "source_file": "frontend/app/services/upload.ts",
       "source_location": "L1",
       "id": "frontend_app_services_upload_ts",
-      "community": 15,
+      "community": 16,
       "norm_label": "upload.ts"
     },
     {
@@ -2054,7 +2063,7 @@
       "source_file": "frontend/app/services/upload.ts",
       "source_location": "L3",
       "id": "upload_authheaders",
-      "community": 15,
+      "community": 16,
       "norm_label": "authheaders()"
     },
     {
@@ -2063,7 +2072,7 @@
       "source_file": "frontend/app/services/upload.ts",
       "source_location": "L10",
       "id": "upload_computesha256",
-      "community": 15,
+      "community": 16,
       "norm_label": "computesha256()"
     },
     {
@@ -2072,7 +2081,7 @@
       "source_file": "frontend/app/services/upload.ts",
       "source_location": "L18",
       "id": "upload_checkduplicates",
-      "community": 15,
+      "community": 16,
       "norm_label": "checkduplicates()"
     },
     {
@@ -2081,7 +2090,7 @@
       "source_file": "frontend/app/services/upload.ts",
       "source_location": "L50",
       "id": "upload_requestpresignedurl",
-      "community": 15,
+      "community": 16,
       "norm_label": "requestpresignedurl()"
     },
     {
@@ -2090,7 +2099,7 @@
       "source_file": "frontend/app/services/upload.ts",
       "source_location": "L75",
       "id": "upload_uploadfiletotigris",
-      "community": 15,
+      "community": 16,
       "norm_label": "uploadfiletotigris()"
     },
     {
@@ -2099,7 +2108,7 @@
       "source_file": "frontend/app/services/upload.ts",
       "source_location": "L97",
       "id": "upload_confirmupload",
-      "community": 15,
+      "community": 16,
       "norm_label": "confirmupload()"
     },
     {
@@ -2108,7 +2117,7 @@
       "source_file": "frontend/app/services/db.server.ts",
       "source_location": "L1",
       "id": "frontend_app_services_db_server_ts",
-      "community": 24,
+      "community": 25,
       "norm_label": "db.server.ts"
     },
     {
@@ -2117,7 +2126,7 @@
       "source_file": "frontend/app/services/db.server.ts",
       "source_location": "L14",
       "id": "db_server_getpool",
-      "community": 24,
+      "community": 25,
       "norm_label": "getpool()"
     },
     {
@@ -2126,7 +2135,7 @@
       "source_file": "frontend/app/services/db.server.ts",
       "source_location": "L31",
       "id": "db_server_createprismaclient",
-      "community": 24,
+      "community": 25,
       "norm_label": "createprismaclient()"
     },
     {
@@ -2180,7 +2189,7 @@
       "source_file": "frontend/prisma/generated/prisma/internal/class.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_internal_class_ts",
-      "community": 25,
+      "community": 26,
       "norm_label": "class.ts"
     },
     {
@@ -2189,7 +2198,7 @@
       "source_file": "frontend/prisma/generated/prisma/internal/class.ts",
       "source_location": "L41",
       "id": "class_decodebase64aswasm",
-      "community": 25,
+      "community": 26,
       "norm_label": "decodebase64aswasm()"
     },
     {
@@ -2198,7 +2207,7 @@
       "source_file": "frontend/prisma/generated/prisma/internal/class.ts",
       "source_location": "L302",
       "id": "class_getprismaclientclass",
-      "community": 25,
+      "community": 26,
       "norm_label": "getprismaclientclass()"
     },
     {
@@ -2333,7 +2342,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/worker.py",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_backend_worker_py",
-      "community": 6,
+      "community": 9,
       "norm_label": "worker.py"
     },
     {
@@ -2342,7 +2351,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/worker.py",
       "source_location": "L45",
       "id": "worker_request_shutdown",
-      "community": 6,
+      "community": 9,
       "norm_label": "_request_shutdown()"
     },
     {
@@ -2351,7 +2360,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/worker.py",
       "source_location": "L51",
       "id": "worker_handle_ingestion",
-      "community": 6,
+      "community": 9,
       "norm_label": "_handle_ingestion()"
     },
     {
@@ -2360,7 +2369,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/worker.py",
       "source_location": "L72",
       "id": "worker_handle_reindex",
-      "community": 6,
+      "community": 9,
       "norm_label": "_handle_reindex()"
     },
     {
@@ -2369,7 +2378,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/worker.py",
       "source_location": "L88",
       "id": "worker_poll_loop",
-      "community": 6,
+      "community": 9,
       "norm_label": "_poll_loop()"
     },
     {
@@ -2378,7 +2387,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/worker.py",
       "source_location": "L107",
       "id": "worker_main",
-      "community": 6,
+      "community": 9,
       "norm_label": "main()"
     },
     {
@@ -2386,7 +2395,7 @@
       "file_type": "rationale",
       "source_file": "backend/worker.py",
       "source_location": "L1",
-      "community": 6,
+      "community": 9,
       "norm_label": "pgmq worker \u2014 run with: python -m backend.worker  polls ingestion_jobs and reind",
       "id": "worker_rationale_1"
     },
@@ -2395,7 +2404,7 @@
       "file_type": "rationale",
       "source_file": "backend/worker.py",
       "source_location": "L52",
-      "community": 6,
+      "community": 9,
       "norm_label": "process a single ingestion job message.",
       "id": "worker_rationale_52"
     },
@@ -2404,7 +2413,7 @@
       "file_type": "rationale",
       "source_file": "backend/worker.py",
       "source_location": "L73",
-      "community": 6,
+      "community": 9,
       "norm_label": "process a single reindex job message.",
       "id": "worker_rationale_73"
     },
@@ -2413,7 +2422,7 @@
       "file_type": "rationale",
       "source_file": "backend/worker.py",
       "source_location": "L89",
-      "community": 6,
+      "community": 9,
       "norm_label": "main worker loop \u2014 polls both queues in round-robin.",
       "id": "worker_rationale_89"
     },
@@ -2423,7 +2432,7 @@
       "source_file": "backend/auth.py",
       "source_location": "L1",
       "id": "backend_auth_py",
-      "community": 3,
+      "community": 7,
       "norm_label": "auth.py"
     },
     {
@@ -2432,7 +2441,7 @@
       "source_file": "backend/auth.py",
       "source_location": "L19",
       "id": "auth_userinfo",
-      "community": 3,
+      "community": 7,
       "norm_label": "userinfo"
     },
     {
@@ -2441,7 +2450,7 @@
       "source_file": "",
       "source_location": "",
       "id": "basemodel",
-      "community": 7,
+      "community": 10,
       "norm_label": "basemodel"
     },
     {
@@ -2450,7 +2459,7 @@
       "source_file": "backend/auth.py",
       "source_location": "L26",
       "id": "auth_get_supabase_client",
-      "community": 3,
+      "community": 7,
       "norm_label": "get_supabase_client()"
     },
     {
@@ -2459,7 +2468,7 @@
       "source_file": "backend/auth.py",
       "source_location": "L39",
       "id": "auth_get_jwks_client",
-      "community": 3,
+      "community": 7,
       "norm_label": "_get_jwks_client()"
     },
     {
@@ -2468,7 +2477,7 @@
       "source_file": "backend/auth.py",
       "source_location": "L49",
       "id": "auth_get_current_user",
-      "community": 3,
+      "community": 7,
       "norm_label": "get_current_user()"
     },
     {
@@ -2476,7 +2485,7 @@
       "file_type": "rationale",
       "source_file": "backend/auth.py",
       "source_location": "L40",
-      "community": 3,
+      "community": 7,
       "norm_label": "jwks client that fetches public keys from supabase's discovery endpoint.      py",
       "id": "auth_rationale_40"
     },
@@ -2495,7 +2504,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/config.py",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_backend_config_py",
-      "community": 9,
+      "community": 7,
       "norm_label": "config.py"
     },
     {
@@ -2504,7 +2513,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/config.py",
       "source_location": "L20",
       "id": "config_settings",
-      "community": 9,
+      "community": 7,
       "norm_label": "settings"
     },
     {
@@ -2513,7 +2522,7 @@
       "source_file": "",
       "source_location": "",
       "id": "basesettings",
-      "community": 9,
+      "community": 7,
       "norm_label": "basesettings"
     },
     {
@@ -2522,7 +2531,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/config.py",
       "source_location": "L42",
       "id": "config_supabase_key",
-      "community": 9,
+      "community": 7,
       "norm_label": "supabase_key()"
     },
     {
@@ -2531,7 +2540,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/config.py",
       "source_location": "L86",
       "id": "config_get_settings",
-      "community": 9,
+      "community": 7,
       "norm_label": "get_settings()"
     },
     {
@@ -2549,7 +2558,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_backend_models_py",
-      "community": 7,
+      "community": 10,
       "norm_label": "models.py"
     },
     {
@@ -2558,7 +2567,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L39",
       "id": "models_presignrequest",
-      "community": 7,
+      "community": 10,
       "norm_label": "presignrequest"
     },
     {
@@ -2567,7 +2576,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L46",
       "id": "models_presignresponse",
-      "community": 7,
+      "community": 10,
       "norm_label": "presignresponse"
     },
     {
@@ -2576,7 +2585,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L51",
       "id": "models_duplicatecheckrequest",
-      "community": 7,
+      "community": 10,
       "norm_label": "duplicatecheckrequest"
     },
     {
@@ -2585,7 +2594,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L55",
       "id": "models_duplicatematch",
-      "community": 7,
+      "community": 10,
       "norm_label": "duplicatematch"
     },
     {
@@ -2594,7 +2603,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L61",
       "id": "models_duplicatecheckresponse",
-      "community": 7,
+      "community": 10,
       "norm_label": "duplicatecheckresponse"
     },
     {
@@ -2603,7 +2612,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L65",
       "id": "models_confirmuploadrequest",
-      "community": 7,
+      "community": 10,
       "norm_label": "confirmuploadrequest"
     },
     {
@@ -2612,7 +2621,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L75",
       "id": "models_documentrecord",
-      "community": 7,
+      "community": 10,
       "norm_label": "documentrecord"
     },
     {
@@ -2621,7 +2630,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L94",
       "id": "models_searchrequest",
-      "community": 7,
+      "community": 10,
       "norm_label": "searchrequest"
     },
     {
@@ -2630,7 +2639,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L100",
       "id": "models_searchresultitem",
-      "community": 0,
+      "community": 2,
       "norm_label": "searchresultitem"
     },
     {
@@ -2639,7 +2648,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L117",
       "id": "models_searchresponse",
-      "community": 7,
+      "community": 10,
       "norm_label": "searchresponse"
     },
     {
@@ -2648,7 +2657,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L126",
       "id": "models_chatmessage",
-      "community": 7,
+      "community": 10,
       "norm_label": "chatmessage"
     },
     {
@@ -2657,7 +2666,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L131",
       "id": "models_chatrequest",
-      "community": 7,
+      "community": 10,
       "norm_label": "chatrequest"
     },
     {
@@ -2666,7 +2675,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L138",
       "id": "models_chatbbox",
-      "community": 7,
+      "community": 10,
       "norm_label": "chatbbox"
     },
     {
@@ -2675,7 +2684,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L145",
       "id": "models_chatsource",
-      "community": 7,
+      "community": 10,
       "norm_label": "chatsource"
     },
     {
@@ -2683,7 +2692,7 @@
       "file_type": "rationale",
       "source_file": "backend/models.py",
       "source_location": "L1",
-      "community": 7,
+      "community": 10,
       "norm_label": "shared pydantic models for docorganizer api.  supabase `documents` table schema",
       "id": "models_rationale_1"
     },
@@ -2693,7 +2702,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_backend_pgmq_py",
-      "community": 6,
+      "community": 9,
       "norm_label": "pgmq.py"
     },
     {
@@ -2702,7 +2711,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L21",
       "id": "pgmq_queueunavailableerror",
-      "community": 6,
+      "community": 9,
       "norm_label": "queueunavailableerror"
     },
     {
@@ -2711,7 +2720,7 @@
       "source_file": "",
       "source_location": "",
       "id": "exception",
-      "community": 6,
+      "community": 9,
       "norm_label": "exception"
     },
     {
@@ -2720,7 +2729,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L25",
       "id": "pgmq_init_queue_pool",
-      "community": 6,
+      "community": 9,
       "norm_label": "init_queue_pool()"
     },
     {
@@ -2729,7 +2738,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L76",
       "id": "pgmq_close_queue_pool",
-      "community": 6,
+      "community": 9,
       "norm_label": "close_queue_pool()"
     },
     {
@@ -2738,7 +2747,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L85",
       "id": "pgmq_get_pool",
-      "community": 6,
+      "community": 9,
       "norm_label": "_get_pool()"
     },
     {
@@ -2747,7 +2756,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L97",
       "id": "pgmq_queuemessage",
-      "community": 6,
+      "community": 9,
       "norm_label": "queuemessage"
     },
     {
@@ -2756,7 +2765,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L105",
       "id": "pgmq_row_to_message",
-      "community": 6,
+      "community": 9,
       "norm_label": "_row_to_message()"
     },
     {
@@ -2765,7 +2774,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L118",
       "id": "pgmq_send_job",
-      "community": 3,
+      "community": 9,
       "norm_label": "send_job()"
     },
     {
@@ -2774,7 +2783,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L130",
       "id": "pgmq_read_jobs",
-      "community": 6,
+      "community": 9,
       "norm_label": "read_jobs()"
     },
     {
@@ -2783,7 +2792,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L148",
       "id": "pgmq_delete_job",
-      "community": 6,
+      "community": 9,
       "norm_label": "delete_job()"
     },
     {
@@ -2792,7 +2801,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L160",
       "id": "pgmq_archive_job",
-      "community": 6,
+      "community": 9,
       "norm_label": "archive_job()"
     },
     {
@@ -2800,7 +2809,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L1",
-      "community": 6,
+      "community": 9,
       "norm_label": "pgmq queue helpers \u2014 thin async wrapper around pgmq sql functions via psycopg.",
       "id": "pgmq_rationale_1"
     },
@@ -2809,7 +2818,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L22",
-      "community": 6,
+      "community": 9,
       "norm_label": "raised when the pgmq connection pool is not initialised or unavailable.",
       "id": "pgmq_rationale_22"
     },
@@ -2818,7 +2827,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L26",
-      "community": 6,
+      "community": 9,
       "norm_label": "create the shared async connection pool used for queue operations.",
       "id": "pgmq_rationale_26"
     },
@@ -2827,7 +2836,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L77",
-      "community": 6,
+      "community": 9,
       "norm_label": "gracefully close the queue pool.",
       "id": "pgmq_rationale_77"
     },
@@ -2836,7 +2845,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L119",
-      "community": 3,
+      "community": 9,
       "norm_label": "send a message to a pgmq queue.  returns the message id.",
       "id": "pgmq_rationale_119"
     },
@@ -2845,7 +2854,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L137",
-      "community": 6,
+      "community": 9,
       "norm_label": "long-poll for messages.  returns up to *qty* messages.",
       "id": "pgmq_rationale_137"
     },
@@ -2854,7 +2863,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L149",
-      "community": 6,
+      "community": 9,
       "norm_label": "delete a message after successful processing.",
       "id": "pgmq_rationale_149"
     },
@@ -2863,7 +2872,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L161",
-      "community": 6,
+      "community": 9,
       "norm_label": "archive a message (moves to archive table instead of deleting).",
       "id": "pgmq_rationale_161"
     },
@@ -2882,7 +2891,7 @@
       "source_file": "backend/storage.py",
       "source_location": "L1",
       "id": "backend_storage_py",
-      "community": 9,
+      "community": 7,
       "norm_label": "storage.py"
     },
     {
@@ -2891,7 +2900,7 @@
       "source_file": "backend/storage.py",
       "source_location": "L6",
       "id": "storage_get_s3_client",
-      "community": 9,
+      "community": 7,
       "norm_label": "get_s3_client()"
     },
     {
@@ -2900,7 +2909,7 @@
       "source_file": "backend/storage.py",
       "source_location": "L16",
       "id": "storage_generate_presigned_put_url",
-      "community": 9,
+      "community": 7,
       "norm_label": "generate_presigned_put_url()"
     },
     {
@@ -2909,25 +2918,25 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/app.py",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_backend_app_py",
-      "community": 6,
+      "community": 9,
       "norm_label": "app.py"
     },
     {
       "label": "lifespan()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/app.py",
-      "source_location": "L17",
+      "source_location": "L24",
       "id": "app_lifespan",
-      "community": 6,
+      "community": 9,
       "norm_label": "lifespan()"
     },
     {
       "label": "create_app()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/app.py",
-      "source_location": "L60",
+      "source_location": "L67",
       "id": "app_create_app",
-      "community": 9,
+      "community": 8,
       "norm_label": "create_app()"
     },
     {
@@ -2936,7 +2945,7 @@
       "source_file": "backend/routers/auth.py",
       "source_location": "L1",
       "id": "backend_routers_auth_py",
-      "community": 3,
+      "community": 7,
       "norm_label": "auth.py"
     },
     {
@@ -2945,7 +2954,7 @@
       "source_file": "backend/routers/auth.py",
       "source_location": "L9",
       "id": "auth_get_me",
-      "community": 3,
+      "community": 7,
       "norm_label": "get_me()"
     },
     {
@@ -2954,7 +2963,7 @@
       "source_file": "backend/routers/upload.py",
       "source_location": "L1",
       "id": "backend_routers_upload_py",
-      "community": 7,
+      "community": 10,
       "norm_label": "upload.py"
     },
     {
@@ -2963,7 +2972,7 @@
       "source_file": "backend/routers/upload.py",
       "source_location": "L18",
       "id": "upload_get_upload_service",
-      "community": 7,
+      "community": 10,
       "norm_label": "_get_upload_service()"
     },
     {
@@ -2972,7 +2981,7 @@
       "source_file": "backend/routers/upload.py",
       "source_location": "L26",
       "id": "upload_presign_upload",
-      "community": 7,
+      "community": 10,
       "norm_label": "presign_upload()"
     },
     {
@@ -2981,7 +2990,7 @@
       "source_file": "backend/routers/upload.py",
       "source_location": "L35",
       "id": "upload_check_duplicate",
-      "community": 7,
+      "community": 10,
       "norm_label": "check_duplicate()"
     },
     {
@@ -2990,7 +2999,7 @@
       "source_file": "backend/routers/upload.py",
       "source_location": "L44",
       "id": "upload_confirm_upload",
-      "community": 7,
+      "community": 10,
       "norm_label": "confirm_upload()"
     },
     {
@@ -3017,7 +3026,7 @@
       "source_file": "backend/routers/documents.py",
       "source_location": "L1",
       "id": "backend_routers_documents_py",
-      "community": 2,
+      "community": 1,
       "norm_label": "documents.py"
     },
     {
@@ -3026,7 +3035,7 @@
       "source_file": "backend/routers/documents.py",
       "source_location": "L14",
       "id": "documents_get_doc_service",
-      "community": 2,
+      "community": 1,
       "norm_label": "_get_doc_service()"
     },
     {
@@ -3035,7 +3044,7 @@
       "source_file": "backend/routers/documents.py",
       "source_location": "L18",
       "id": "documents_updatedocumentrequest",
-      "community": 2,
+      "community": 1,
       "norm_label": "updatedocumentrequest"
     },
     {
@@ -3044,7 +3053,7 @@
       "source_file": "backend/routers/documents.py",
       "source_location": "L25",
       "id": "documents_list_documents",
-      "community": 2,
+      "community": 1,
       "norm_label": "list_documents()"
     },
     {
@@ -3053,7 +3062,7 @@
       "source_file": "backend/routers/documents.py",
       "source_location": "L57",
       "id": "documents_get_document",
-      "community": 2,
+      "community": 1,
       "norm_label": "get_document()"
     },
     {
@@ -3062,7 +3071,7 @@
       "source_file": "backend/routers/documents.py",
       "source_location": "L66",
       "id": "documents_update_document",
-      "community": 3,
+      "community": 5,
       "norm_label": "update_document()"
     },
     {
@@ -3071,7 +3080,7 @@
       "source_file": "backend/routers/documents.py",
       "source_location": "L77",
       "id": "documents_delete_document",
-      "community": 2,
+      "community": 1,
       "norm_label": "delete_document()"
     },
     {
@@ -3080,7 +3089,7 @@
       "source_file": "backend/routers/documents.py",
       "source_location": "L88",
       "id": "documents_bulkdeleterequest",
-      "community": 2,
+      "community": 1,
       "norm_label": "bulkdeleterequest"
     },
     {
@@ -3089,7 +3098,7 @@
       "source_file": "backend/routers/documents.py",
       "source_location": "L93",
       "id": "documents_bulk_delete_documents",
-      "community": 2,
+      "community": 1,
       "norm_label": "bulk_delete_documents()"
     },
     {
@@ -3098,7 +3107,7 @@
       "source_file": "backend/routers/documents.py",
       "source_location": "L123",
       "id": "documents_get_document_url",
-      "community": 2,
+      "community": 1,
       "norm_label": "get_document_url()"
     },
     {
@@ -3116,7 +3125,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/routers/jobs.py",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_backend_routers_jobs_py",
-      "community": 3,
+      "community": 7,
       "norm_label": "jobs.py"
     },
     {
@@ -3125,7 +3134,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/routers/jobs.py",
       "source_location": "L12",
       "id": "jobs_get_job_service",
-      "community": 3,
+      "community": 7,
       "norm_label": "_get_job_service()"
     },
     {
@@ -3134,7 +3143,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/routers/jobs.py",
       "source_location": "L16",
       "id": "jobs_get_doc_service",
-      "community": 3,
+      "community": 7,
       "norm_label": "_get_doc_service()"
     },
     {
@@ -3143,7 +3152,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/routers/jobs.py",
       "source_location": "L21",
       "id": "jobs_get_job_status",
-      "community": 3,
+      "community": 7,
       "norm_label": "get_job_status()"
     },
     {
@@ -3152,7 +3161,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/routers/jobs.py",
       "source_location": "L39",
       "id": "jobs_get_job_history",
-      "community": 3,
+      "community": 7,
       "norm_label": "get_job_history()"
     },
     {
@@ -3161,7 +3170,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/routers/jobs.py",
       "source_location": "L50",
       "id": "jobs_retry_document",
-      "community": 3,
+      "community": 5,
       "norm_label": "retry_document()"
     },
     {
@@ -3170,7 +3179,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/routers/jobs.py",
       "source_location": "L80",
       "id": "jobs_reprocess_document",
-      "community": 3,
+      "community": 5,
       "norm_label": "reprocess_document()"
     },
     {
@@ -3179,7 +3188,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/routers/jobs.py",
       "source_location": "L110",
       "id": "jobs_trigger_reindex",
-      "community": 3,
+      "community": 7,
       "norm_label": "trigger_reindex()"
     },
     {
@@ -3187,7 +3196,7 @@
       "file_type": "rationale",
       "source_file": "backend/routers/jobs.py",
       "source_location": "L57",
-      "community": 3,
+      "community": 5,
       "norm_label": "re-enqueue ingestion for a failed document.",
       "id": "jobs_rationale_57"
     },
@@ -3196,7 +3205,7 @@
       "file_type": "rationale",
       "source_file": "backend/routers/jobs.py",
       "source_location": "L87",
-      "community": 3,
+      "community": 5,
       "norm_label": "re-run the full ingestion pipeline (extract \u2192 classify \u2192 embed) for a document.",
       "id": "jobs_rationale_87"
     },
@@ -3205,7 +3214,7 @@
       "file_type": "rationale",
       "source_file": "backend/routers/jobs.py",
       "source_location": "L111",
-      "community": 3,
+      "community": 7,
       "norm_label": "trigger re-indexing of all documents with current embedding model.      accepts",
       "id": "jobs_rationale_111"
     },
@@ -3215,7 +3224,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/routers/chat.py",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_backend_routers_chat_py",
-      "community": 0,
+      "community": 2,
       "norm_label": "chat.py"
     },
     {
@@ -3224,7 +3233,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/routers/chat.py",
       "source_location": "L23",
       "id": "chat_get_chat_service",
-      "community": 0,
+      "community": 2,
       "norm_label": "_get_chat_service()"
     },
     {
@@ -3233,7 +3242,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/routers/chat.py",
       "source_location": "L31",
       "id": "chat_chat_stream",
-      "community": 0,
+      "community": 2,
       "norm_label": "chat_stream()"
     },
     {
@@ -3241,7 +3250,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/routers/chat.py",
       "source_location": "L1",
-      "community": 0,
+      "community": 2,
       "norm_label": "sse streaming chat endpoint backed by chatservice.",
       "id": "chat_rationale_1"
     },
@@ -3250,7 +3259,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/routers/chat.py",
       "source_location": "L36",
-      "community": 0,
+      "community": 2,
       "norm_label": "stream a rag chat completion as sse.      phases: ``retrieving`` \u2192 ``sources`` \u2192",
       "id": "chat_rationale_36"
     },
@@ -3260,7 +3269,7 @@
       "source_file": "backend/routers/search.py",
       "source_location": "L1",
       "id": "backend_routers_search_py",
-      "community": 0,
+      "community": 2,
       "norm_label": "search.py"
     },
     {
@@ -3269,7 +3278,7 @@
       "source_file": "backend/routers/search.py",
       "source_location": "L22",
       "id": "search_get_search_service",
-      "community": 0,
+      "community": 2,
       "norm_label": "_get_search_service()"
     },
     {
@@ -3278,7 +3287,7 @@
       "source_file": "backend/routers/search.py",
       "source_location": "L35",
       "id": "search_search_documents",
-      "community": 0,
+      "community": 2,
       "norm_label": "search_documents()"
     },
     {
@@ -3287,7 +3296,7 @@
       "source_file": "backend/routers/search.py",
       "source_location": "L59",
       "id": "search_search_stream",
-      "community": 0,
+      "community": 2,
       "norm_label": "search_stream()"
     },
     {
@@ -3295,7 +3304,7 @@
       "file_type": "rationale",
       "source_file": "backend/routers/search.py",
       "source_location": "L64",
-      "community": 0,
+      "community": 2,
       "norm_label": "stream search results as server-sent events (sse).      proxies (vite dev proxy,",
       "id": "search_rationale_64"
     },
@@ -3305,7 +3314,7 @@
       "source_file": "backend/routers/usage.py",
       "source_location": "L1",
       "id": "backend_routers_usage_py",
-      "community": 3,
+      "community": 7,
       "norm_label": "usage.py"
     },
     {
@@ -3314,7 +3323,7 @@
       "source_file": "backend/routers/usage.py",
       "source_location": "L9",
       "id": "usage_get_usage",
-      "community": 3,
+      "community": 7,
       "norm_label": "get_usage()"
     },
     {
@@ -3323,7 +3332,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/tasks/ingest.py",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_backend_tasks_ingest_py",
-      "community": 3,
+      "community": 5,
       "norm_label": "ingest.py"
     },
     {
@@ -3332,7 +3341,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/tasks/ingest.py",
       "source_location": "L39",
       "id": "ingest_storage",
-      "community": 3,
+      "community": 5,
       "norm_label": "_storage()"
     },
     {
@@ -3341,7 +3350,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/tasks/ingest.py",
       "source_location": "L44",
       "id": "ingest_extraction",
-      "community": 3,
+      "community": 5,
       "norm_label": "_extraction()"
     },
     {
@@ -3350,7 +3359,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/tasks/ingest.py",
       "source_location": "L49",
       "id": "ingest_classification",
-      "community": 3,
+      "community": 5,
       "norm_label": "_classification()"
     },
     {
@@ -3359,7 +3368,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/tasks/ingest.py",
       "source_location": "L54",
       "id": "ingest_embedding",
-      "community": 3,
+      "community": 5,
       "norm_label": "_embedding()"
     },
     {
@@ -3368,7 +3377,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/tasks/ingest.py",
       "source_location": "L58",
       "id": "ingest_process_document",
-      "community": 3,
+      "community": 5,
       "norm_label": "process_document()"
     },
     {
@@ -3377,7 +3386,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/tasks/ingest.py",
       "source_location": "L396",
       "id": "ingest_upsert_user_usage",
-      "community": 3,
+      "community": 5,
       "norm_label": "_upsert_user_usage()"
     },
     {
@@ -3385,7 +3394,7 @@
       "file_type": "rationale",
       "source_file": "backend/tasks/ingest.py",
       "source_location": "L1",
-      "community": 3,
+      "community": 5,
       "norm_label": "ingestion pipeline task \u2014 runs inside the pgmq worker.  flow: download \u2192 extract",
       "id": "ingest_rationale_1"
     },
@@ -3394,7 +3403,7 @@
       "file_type": "rationale",
       "source_file": "backend/tasks/ingest.py",
       "source_location": "L59",
-      "community": 3,
+      "community": 5,
       "norm_label": "full ingestion pipeline for a single document.      1. extract text + chunks via",
       "id": "ingest_rationale_59"
     },
@@ -3403,7 +3412,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/tasks/ingest.py",
       "source_location": "L399",
-      "community": 3,
+      "community": 5,
       "norm_label": "insert or update the user_usage row with cumulative stats.",
       "id": "ingest_rationale_399"
     },
@@ -3422,7 +3431,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/tasks/reindex.py",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_backend_tasks_reindex_py",
-      "community": 2,
+      "community": 1,
       "norm_label": "reindex.py"
     },
     {
@@ -3431,7 +3440,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/tasks/reindex.py",
       "source_location": "L27",
       "id": "reindex_storage",
-      "community": 2,
+      "community": 1,
       "norm_label": "_storage()"
     },
     {
@@ -3440,7 +3449,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/tasks/reindex.py",
       "source_location": "L32",
       "id": "reindex_extraction",
-      "community": 2,
+      "community": 1,
       "norm_label": "_extraction()"
     },
     {
@@ -3449,7 +3458,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/tasks/reindex.py",
       "source_location": "L37",
       "id": "reindex_embedding",
-      "community": 2,
+      "community": 1,
       "norm_label": "_embedding()"
     },
     {
@@ -3458,7 +3467,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/tasks/reindex.py",
       "source_location": "L41",
       "id": "reindex_reindex_all_documents",
-      "community": 2,
+      "community": 1,
       "norm_label": "reindex_all_documents()"
     },
     {
@@ -3466,7 +3475,7 @@
       "file_type": "rationale",
       "source_file": "backend/tasks/reindex.py",
       "source_location": "L1",
-      "community": 2,
+      "community": 1,
       "norm_label": "re-ingestion task \u2014 re-chunks and re-embeds all documents with the current embed",
       "id": "reindex_rationale_1"
     },
@@ -3475,7 +3484,7 @@
       "file_type": "rationale",
       "source_file": "backend/tasks/reindex.py",
       "source_location": "L42",
-      "community": 2,
+      "community": 1,
       "norm_label": "re-chunk and re-embed every ready document using the current     embedding model",
       "id": "reindex_rationale_42"
     },
@@ -3485,7 +3494,7 @@
       "source_file": "backend/tests/test_auth.py",
       "source_location": "L1",
       "id": "backend_tests_test_auth_py",
-      "community": 11,
+      "community": 8,
       "norm_label": "test_auth.py"
     },
     {
@@ -3494,7 +3503,7 @@
       "source_file": "backend/tests/test_auth.py",
       "source_location": "L10",
       "id": "test_auth_client",
-      "community": 9,
+      "community": 8,
       "norm_label": "client()"
     },
     {
@@ -3503,7 +3512,7 @@
       "source_file": "backend/tests/test_auth.py",
       "source_location": "L16",
       "id": "test_auth_mock_user",
-      "community": 11,
+      "community": 8,
       "norm_label": "_mock_user()"
     },
     {
@@ -3512,7 +3521,7 @@
       "source_file": "backend/tests/test_auth.py",
       "source_location": "L25",
       "id": "test_auth_test_auth_me_returns_401_without_token",
-      "community": 11,
+      "community": 8,
       "norm_label": "test_auth_me_returns_401_without_token()"
     },
     {
@@ -3521,7 +3530,7 @@
       "source_file": "backend/tests/test_auth.py",
       "source_location": "L31",
       "id": "test_auth_test_auth_me_returns_401_with_malformed_header",
-      "community": 11,
+      "community": 8,
       "norm_label": "test_auth_me_returns_401_with_malformed_header()"
     },
     {
@@ -3530,7 +3539,7 @@
       "source_file": "backend/tests/test_auth.py",
       "source_location": "L38",
       "id": "test_auth_test_auth_me_returns_401_with_invalid_token",
-      "community": 11,
+      "community": 8,
       "norm_label": "test_auth_me_returns_401_with_invalid_token()"
     },
     {
@@ -3539,7 +3548,7 @@
       "source_file": "backend/tests/test_auth.py",
       "source_location": "L53",
       "id": "test_auth_test_auth_me_returns_user_with_valid_token",
-      "community": 11,
+      "community": 8,
       "norm_label": "test_auth_me_returns_user_with_valid_token()"
     },
     {
@@ -3557,7 +3566,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L1",
       "id": "backend_tests_test_search_service_py",
-      "community": 14,
+      "community": 3,
       "norm_label": "test_search_service.py"
     },
     {
@@ -3566,7 +3575,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L9",
       "id": "test_search_service_fakeembeddingservice",
-      "community": 0,
+      "community": 3,
       "norm_label": "_fakeembeddingservice"
     },
     {
@@ -3575,7 +3584,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L10",
       "id": "test_search_service_fakeembeddingservice_embed_single_async",
-      "community": 0,
+      "community": 3,
       "norm_label": ".embed_single_async()"
     },
     {
@@ -3584,7 +3593,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L14",
       "id": "test_search_service_result_row",
-      "community": 14,
+      "community": 3,
       "norm_label": "_result_row()"
     },
     {
@@ -3593,7 +3602,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L33",
       "id": "test_search_service_test_rrf_merge_retains_keyword_score_for_shared_results",
-      "community": 14,
+      "community": 3,
       "norm_label": "test_rrf_merge_retains_keyword_score_for_shared_results()"
     },
     {
@@ -3602,7 +3611,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L61",
       "id": "test_search_service_test_apply_confidence_scores_is_monotonic_and_normalized",
-      "community": 14,
+      "community": 3,
       "norm_label": "test_apply_confidence_scores_is_monotonic_and_normalized()"
     },
     {
@@ -3611,7 +3620,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L80",
       "id": "test_search_service_fake_keyword_search",
-      "community": 14,
+      "community": 3,
       "norm_label": "_fake_keyword_search()"
     },
     {
@@ -3620,7 +3629,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L105",
       "id": "test_search_service_fake_vector_search",
-      "community": 14,
+      "community": 3,
       "norm_label": "_fake_vector_search()"
     },
     {
@@ -3629,7 +3638,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L134",
       "id": "test_search_service_fake_fuzzy_search",
-      "community": 14,
+      "community": 3,
       "norm_label": "_fake_fuzzy_search()"
     },
     {
@@ -3638,7 +3647,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L138",
       "id": "test_search_service_fake_content_search",
-      "community": 14,
+      "community": 3,
       "norm_label": "_fake_content_search()"
     },
     {
@@ -3647,7 +3656,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L142",
       "id": "test_search_service_fake_record_analytics",
-      "community": 14,
+      "community": 3,
       "norm_label": "_fake_record_analytics()"
     },
     {
@@ -3656,7 +3665,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L150",
       "id": "test_search_service_test_search_uses_post_rerank_confidence_scores",
-      "community": 0,
+      "community": 3,
       "norm_label": "test_search_uses_post_rerank_confidence_scores()"
     },
     {
@@ -3665,7 +3674,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L180",
       "id": "test_search_service_test_fuzzy_fallback_triggers_when_keyword_returns_empty",
-      "community": 0,
+      "community": 3,
       "norm_label": "test_fuzzy_fallback_triggers_when_keyword_returns_empty()"
     },
     {
@@ -3674,7 +3683,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L223",
       "id": "test_search_service_test_analytics_is_called_with_correct_data",
-      "community": 0,
+      "community": 3,
       "norm_label": "test_analytics_is_called_with_correct_data()"
     },
     {
@@ -3682,7 +3691,7 @@
       "file_type": "rationale",
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L181",
-      "community": 0,
+      "community": 3,
       "norm_label": "fuzzy search should be called when keyword search returns 0 results.",
       "id": "test_search_service_rationale_181"
     },
@@ -3691,7 +3700,7 @@
       "file_type": "rationale",
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L224",
-      "community": 0,
+      "community": 3,
       "norm_label": "verify that _record_analytics is called with the right parameters.",
       "id": "test_search_service_rationale_224"
     },
@@ -3701,7 +3710,7 @@
       "source_file": "backend/tests/test_upload.py",
       "source_location": "L1",
       "id": "backend_tests_test_upload_py",
-      "community": 9,
+      "community": 8,
       "norm_label": "test_upload.py"
     },
     {
@@ -3710,7 +3719,7 @@
       "source_file": "backend/tests/test_upload.py",
       "source_location": "L11",
       "id": "test_upload_client",
-      "community": 9,
+      "community": 8,
       "norm_label": "client()"
     },
     {
@@ -3719,7 +3728,7 @@
       "source_file": "backend/tests/test_upload.py",
       "source_location": "L17",
       "id": "test_upload_mock_user",
-      "community": 9,
+      "community": 8,
       "norm_label": "_mock_user()"
     },
     {
@@ -3728,7 +3737,7 @@
       "source_file": "backend/tests/test_upload.py",
       "source_location": "L27",
       "id": "test_upload_authed_client",
-      "community": 9,
+      "community": 8,
       "norm_label": "authed_client()"
     },
     {
@@ -3737,7 +3746,7 @@
       "source_file": "backend/tests/test_upload.py",
       "source_location": "L39",
       "id": "test_upload_test_presign_requires_auth",
-      "community": 9,
+      "community": 8,
       "norm_label": "test_presign_requires_auth()"
     },
     {
@@ -3746,7 +3755,7 @@
       "source_file": "backend/tests/test_upload.py",
       "source_location": "L50",
       "id": "test_upload_test_presign_rejects_invalid_content_type",
-      "community": 9,
+      "community": 8,
       "norm_label": "test_presign_rejects_invalid_content_type()"
     },
     {
@@ -3755,7 +3764,7 @@
       "source_file": "backend/tests/test_upload.py",
       "source_location": "L61",
       "id": "test_upload_test_presign_rejects_oversized_file",
-      "community": 9,
+      "community": 8,
       "norm_label": "test_presign_rejects_oversized_file()"
     },
     {
@@ -3764,7 +3773,7 @@
       "source_file": "backend/tests/test_upload.py",
       "source_location": "L71",
       "id": "test_upload_test_presign_rejects_invalid_hash",
-      "community": 9,
+      "community": 8,
       "norm_label": "test_presign_rejects_invalid_hash()"
     },
     {
@@ -3773,7 +3782,7 @@
       "source_file": "backend/tests/test_upload.py",
       "source_location": "L81",
       "id": "test_upload_test_check_duplicate_requires_auth",
-      "community": 9,
+      "community": 8,
       "norm_label": "test_check_duplicate_requires_auth()"
     },
     {
@@ -3782,7 +3791,7 @@
       "source_file": "backend/tests/test_upload.py",
       "source_location": "L88",
       "id": "test_upload_test_confirm_requires_auth",
-      "community": 9,
+      "community": 8,
       "norm_label": "test_confirm_requires_auth()"
     },
     {
@@ -3791,7 +3800,7 @@
       "source_file": "backend/tests/test_health.py",
       "source_location": "L1",
       "id": "backend_tests_test_health_py",
-      "community": 11,
+      "community": 8,
       "norm_label": "test_health.py"
     },
     {
@@ -3800,7 +3809,7 @@
       "source_file": "backend/tests/test_health.py",
       "source_location": "L8",
       "id": "test_health_client",
-      "community": 9,
+      "community": 7,
       "norm_label": "client()"
     },
     {
@@ -3809,7 +3818,7 @@
       "source_file": "backend/tests/test_health.py",
       "source_location": "L14",
       "id": "test_health_test_health_check_returns_200",
-      "community": 11,
+      "community": 8,
       "norm_label": "test_health_check_returns_200()"
     },
     {
@@ -3818,7 +3827,7 @@
       "source_file": "backend/tests/test_health.py",
       "source_location": "L19",
       "id": "test_health_test_health_check_returns_correct_payload",
-      "community": 11,
+      "community": 8,
       "norm_label": "test_health_check_returns_correct_payload()"
     },
     {
@@ -3827,7 +3836,7 @@
       "source_file": "backend/tests/test_health.py",
       "source_location": "L26",
       "id": "test_health_test_root_endpoint",
-      "community": 11,
+      "community": 8,
       "norm_label": "test_root_endpoint()"
     },
     {
@@ -3836,7 +3845,7 @@
       "source_file": "backend/tests/test_health.py",
       "source_location": "L32",
       "id": "test_health_test_documents_stub_returns_501",
-      "community": 11,
+      "community": 8,
       "norm_label": "test_documents_stub_returns_501()"
     },
     {
@@ -3845,7 +3854,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_backend_services_extraction_service_py",
-      "community": 2,
+      "community": 1,
       "norm_label": "extraction_service.py"
     },
     {
@@ -3854,7 +3863,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L129",
       "id": "extraction_service_quiet_stderr",
-      "community": 2,
+      "community": 1,
       "norm_label": "_quiet_stderr()"
     },
     {
@@ -3863,7 +3872,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L158",
       "id": "extraction_service_quiethuggingfacetokenizer",
-      "community": 2,
+      "community": 1,
       "norm_label": "quiethuggingfacetokenizer"
     },
     {
@@ -3872,7 +3881,7 @@
       "source_file": "",
       "source_location": "",
       "id": "huggingfacetokenizer",
-      "community": 2,
+      "community": 1,
       "norm_label": "huggingfacetokenizer"
     },
     {
@@ -3881,7 +3890,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L161",
       "id": "extraction_service_quiethuggingfacetokenizer_count_tokens",
-      "community": 2,
+      "community": 1,
       "norm_label": ".count_tokens()"
     },
     {
@@ -3890,7 +3899,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L173",
       "id": "extraction_service_page_size",
-      "community": 2,
+      "community": 1,
       "norm_label": "_page_size()"
     },
     {
@@ -3899,7 +3908,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L205",
       "id": "extraction_service_bbox_to_normalized",
-      "community": 2,
+      "community": 1,
       "norm_label": "_bbox_to_normalized()"
     },
     {
@@ -3908,7 +3917,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L232",
       "id": "extraction_service_union_bboxes",
-      "community": 2,
+      "community": 1,
       "norm_label": "_union_bboxes()"
     },
     {
@@ -3917,7 +3926,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L248",
       "id": "extraction_service_chunk_provenance",
-      "community": 2,
+      "community": 1,
       "norm_label": "_chunk_provenance()"
     },
     {
@@ -3926,7 +3935,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L299",
       "id": "extraction_service_split_text_by_tokens",
-      "community": 2,
+      "community": 1,
       "norm_label": "_split_text_by_tokens()"
     },
     {
@@ -3935,7 +3944,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L336",
       "id": "extraction_service_extractionresult",
-      "community": 2,
+      "community": 1,
       "norm_label": "extractionresult"
     },
     {
@@ -3944,7 +3953,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L347",
       "id": "extraction_service_extractionresult_init",
-      "community": 2,
+      "community": 1,
       "norm_label": ".__init__()"
     },
     {
@@ -3953,7 +3962,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L365",
       "id": "extraction_service_get_converter",
-      "community": 2,
+      "community": 1,
       "norm_label": "_get_converter()"
     },
     {
@@ -3962,7 +3971,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L409",
       "id": "extraction_service_get_chunker",
-      "community": 2,
+      "community": 1,
       "norm_label": "_get_chunker()"
     },
     {
@@ -3971,7 +3980,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L427",
       "id": "extraction_service_extractionservice",
-      "community": 2,
+      "community": 1,
       "norm_label": "extractionservice"
     },
     {
@@ -3980,7 +3989,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L479",
       "id": "extraction_service_extractionservice_init",
-      "community": 9,
+      "community": 7,
       "norm_label": ".__init__()"
     },
     {
@@ -3989,7 +3998,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L488",
       "id": "extraction_service_extractionservice_extract_plain_text",
-      "community": 2,
+      "community": 1,
       "norm_label": "._extract_plain_text()"
     },
     {
@@ -3998,7 +4007,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L519",
       "id": "extraction_service_extractionservice_extract_with_vision",
-      "community": 2,
+      "community": 1,
       "norm_label": "._extract_with_vision()"
     },
     {
@@ -4007,7 +4016,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L593",
       "id": "extraction_service_extractionservice_extract",
-      "community": 2,
+      "community": 1,
       "norm_label": ".extract()"
     },
     {
@@ -4015,7 +4024,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/extraction_service.py",
       "source_location": "L130",
-      "community": 2,
+      "community": 1,
       "norm_label": "capture stderr at the fd level, filter out known image-library noise.",
       "id": "extraction_service_rationale_130"
     },
@@ -4024,7 +4033,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/extraction_service.py",
       "source_location": "L159",
-      "community": 2,
+      "community": 1,
       "norm_label": "count tokens without triggering transformers max-length warnings.",
       "id": "extraction_service_rationale_159"
     },
@@ -4033,7 +4042,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L174",
-      "community": 2,
+      "community": 1,
       "norm_label": "best-effort page width/height lookup from a docling document.      returns ``(wi",
       "id": "extraction_service_rationale_174"
     },
@@ -4042,7 +4051,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L206",
-      "community": 2,
+      "community": 1,
       "norm_label": "convert a docling ``boundingbox`` to a normalized top-left dict.      output: ``",
       "id": "extraction_service_rationale_206"
     },
@@ -4051,7 +4060,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L233",
-      "community": 2,
+      "community": 1,
       "norm_label": "compute the bounding union of normalized bboxes (same page).",
       "id": "extraction_service_rationale_233"
     },
@@ -4060,7 +4069,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L249",
-      "community": 2,
+      "community": 1,
       "norm_label": "extract page + bbox metadata from a docling chunk.      walks ``chunk.meta.doc_i",
       "id": "extraction_service_rationale_249"
     },
@@ -4069,7 +4078,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L337",
-      "community": 2,
+      "community": 1,
       "norm_label": "container for extraction output.      when the gpt vision fallback path runs, it",
       "id": "extraction_service_rationale_337"
     },
@@ -4078,7 +4087,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L366",
-      "community": 2,
+      "community": 1,
       "norm_label": "lazy-init a singleton documentconverter with optimized pipeline options.",
       "id": "extraction_service_rationale_366"
     },
@@ -4087,7 +4096,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L410",
-      "community": 2,
+      "community": 1,
       "norm_label": "lazy-init a singleton hybridchunker (tokenizer loaded once).",
       "id": "extraction_service_rationale_410"
     },
@@ -4096,7 +4105,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L428",
-      "community": 2,
+      "community": 1,
       "norm_label": "download a document from s3, convert with docling, and return text + chunks.",
       "id": "extraction_service_rationale_428"
     },
@@ -4105,7 +4114,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L524",
-      "community": 2,
+      "community": 1,
       "norm_label": "send the image to gpt-4o-mini vision for extraction + classification.          r",
       "id": "extraction_service_rationale_524"
     },
@@ -4114,7 +4123,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L594",
-      "community": 2,
+      "community": 1,
       "norm_label": "1. download the file from tigris to a local temp file.         2. run docling do",
       "id": "extraction_service_rationale_594"
     },
@@ -4124,7 +4133,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_backend_services_chat_service_py",
-      "community": 0,
+      "community": 2,
       "norm_label": "chat_service.py"
     },
     {
@@ -4133,7 +4142,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L143",
       "id": "chat_service_format_sources_block",
-      "community": 0,
+      "community": 2,
       "norm_label": "_format_sources_block()"
     },
     {
@@ -4142,7 +4151,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L158",
       "id": "chat_service_truncate_history",
-      "community": 0,
+      "community": 2,
       "norm_label": "_truncate_history()"
     },
     {
@@ -4151,7 +4160,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L181",
       "id": "chat_service_rrf_merge_chunks",
-      "community": 0,
+      "community": 2,
       "norm_label": "_rrf_merge_chunks()"
     },
     {
@@ -4160,7 +4169,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L203",
       "id": "chat_service_chatservice",
-      "community": 0,
+      "community": 2,
       "norm_label": "chatservice"
     },
     {
@@ -4169,7 +4178,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L206",
       "id": "chat_service_chatservice_init",
-      "community": 9,
+      "community": 7,
       "norm_label": ".__init__()"
     },
     {
@@ -4178,7 +4187,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L227",
       "id": "chat_service_chatservice_vector_search",
-      "community": 0,
+      "community": 3,
       "norm_label": "._vector_search()"
     },
     {
@@ -4187,7 +4196,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L259",
       "id": "chat_service_chatservice_keyword_search",
-      "community": 0,
+      "community": 3,
       "norm_label": "._keyword_search()"
     },
     {
@@ -4196,7 +4205,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L287",
       "id": "chat_service_chatservice_retrieve",
-      "community": 0,
+      "community": 3,
       "norm_label": "._retrieve()"
     },
     {
@@ -4205,7 +4214,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L364",
       "id": "chat_service_chatservice_stream_chat",
-      "community": 0,
+      "community": 2,
       "norm_label": ".stream_chat()"
     },
     {
@@ -4213,7 +4222,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L1",
-      "community": 0,
+      "community": 2,
       "norm_label": "streaming rag chat service.  pipeline (per turn):     1. embed the user query (c",
       "id": "chat_service_rationale_1"
     },
@@ -4222,7 +4231,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L144",
-      "community": 0,
+      "community": 2,
       "norm_label": "inline numbered context block for the model. stable shape = cache-friendly.",
       "id": "chat_service_rationale_144"
     },
@@ -4231,7 +4240,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L161",
-      "community": 0,
+      "community": 2,
       "norm_label": "keep at most ``max_turns`` user/assistant exchanges plus the last user msg.",
       "id": "chat_service_rationale_161"
     },
@@ -4240,7 +4249,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L184",
-      "community": 0,
+      "community": 2,
       "norm_label": "rrf over chunk rows keyed by chunk_id.",
       "id": "chat_service_rationale_184"
     },
@@ -4249,7 +4258,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L204",
-      "community": 0,
+      "community": 2,
       "norm_label": "streaming chat with retrieval-augmented generation.",
       "id": "chat_service_rationale_204"
     },
@@ -4258,7 +4267,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L371",
-      "community": 0,
+      "community": 2,
       "norm_label": "yield sse-shaped phase dicts.          phases: ``retrieving`` \u2192 ``sources`` \u2192 ``",
       "id": "chat_service_rationale_371"
     },
@@ -4268,7 +4277,7 @@
       "source_file": "backend/services/document_service.py",
       "source_location": "L1",
       "id": "backend_services_document_service_py",
-      "community": 3,
+      "community": 5,
       "norm_label": "document_service.py"
     },
     {
@@ -4277,7 +4286,7 @@
       "source_file": "backend/services/document_service.py",
       "source_location": "L12",
       "id": "document_service_documentservice",
-      "community": 3,
+      "community": 5,
       "norm_label": "documentservice"
     },
     {
@@ -4286,7 +4295,7 @@
       "source_file": "backend/services/document_service.py",
       "source_location": "L15",
       "id": "document_service_documentservice_init",
-      "community": 3,
+      "community": 5,
       "norm_label": ".__init__()"
     },
     {
@@ -4295,7 +4304,7 @@
       "source_file": "backend/services/document_service.py",
       "source_location": "L18",
       "id": "document_service_documentservice_get_by_id",
-      "community": 2,
+      "community": 1,
       "norm_label": ".get_by_id()"
     },
     {
@@ -4304,7 +4313,7 @@
       "source_file": "backend/services/document_service.py",
       "source_location": "L30",
       "id": "document_service_documentservice_list_documents",
-      "community": 3,
+      "community": 5,
       "norm_label": ".list_documents()"
     },
     {
@@ -4313,7 +4322,7 @@
       "source_file": "backend/services/document_service.py",
       "source_location": "L70",
       "id": "document_service_documentservice_update",
-      "community": 3,
+      "community": 5,
       "norm_label": ".update()"
     },
     {
@@ -4322,7 +4331,7 @@
       "source_file": "backend/services/document_service.py",
       "source_location": "L86",
       "id": "document_service_documentservice_delete",
-      "community": 2,
+      "community": 1,
       "norm_label": ".delete()"
     },
     {
@@ -4331,7 +4340,7 @@
       "source_file": "backend/services/document_service.py",
       "source_location": "L92",
       "id": "document_service_documentservice_set_status",
-      "community": 3,
+      "community": 5,
       "norm_label": ".set_status()"
     },
     {
@@ -4339,7 +4348,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/document_service.py",
       "source_location": "L13",
-      "community": 3,
+      "community": 5,
       "norm_label": "crud operations for the documents table.",
       "id": "document_service_rationale_13"
     },
@@ -4348,7 +4357,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/document_service.py",
       "source_location": "L93",
-      "community": 3,
+      "community": 5,
       "norm_label": "update document status (used internally by ingestion pipeline).",
       "id": "document_service_rationale_93"
     },
@@ -4358,7 +4367,7 @@
       "source_file": "backend/services/classification_service.py",
       "source_location": "L1",
       "id": "backend_services_classification_service_py",
-      "community": 3,
+      "community": 5,
       "norm_label": "classification_service.py"
     },
     {
@@ -4367,7 +4376,7 @@
       "source_file": "backend/services/classification_service.py",
       "source_location": "L12",
       "id": "classification_service_classificationresult",
-      "community": 3,
+      "community": 5,
       "norm_label": "classificationresult"
     },
     {
@@ -4376,7 +4385,7 @@
       "source_file": "backend/services/classification_service.py",
       "source_location": "L49",
       "id": "classification_service_classificationservice",
-      "community": 3,
+      "community": 5,
       "norm_label": "classificationservice"
     },
     {
@@ -4385,7 +4394,7 @@
       "source_file": "backend/services/classification_service.py",
       "source_location": "L52",
       "id": "classification_service_classificationservice_init",
-      "community": 3,
+      "community": 5,
       "norm_label": ".__init__()"
     },
     {
@@ -4394,7 +4403,7 @@
       "source_file": "backend/services/classification_service.py",
       "source_location": "L57",
       "id": "classification_service_classificationservice_classify",
-      "community": 3,
+      "community": 5,
       "norm_label": ".classify()"
     },
     {
@@ -4402,7 +4411,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/classification_service.py",
       "source_location": "L50",
-      "community": 3,
+      "community": 5,
       "norm_label": "classify documents using gpt-4o.",
       "id": "classification_service_rationale_50"
     },
@@ -4411,7 +4420,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/classification_service.py",
       "source_location": "L58",
-      "community": 3,
+      "community": 5,
       "norm_label": "classify a document from its extracted text. truncates to ~500 words.",
       "id": "classification_service_rationale_58"
     },
@@ -4430,7 +4439,7 @@
       "source_file": "backend/services/embedding_service.py",
       "source_location": "L1",
       "id": "backend_services_embedding_service_py",
-      "community": 0,
+      "community": 2,
       "norm_label": "embedding_service.py"
     },
     {
@@ -4439,7 +4448,7 @@
       "source_file": "backend/services/embedding_service.py",
       "source_location": "L19",
       "id": "embedding_service_embeddingresult",
-      "community": 0,
+      "community": 2,
       "norm_label": "embeddingresult"
     },
     {
@@ -4448,7 +4457,7 @@
       "source_file": "backend/services/embedding_service.py",
       "source_location": "L24",
       "id": "embedding_service_embeddingservice",
-      "community": 0,
+      "community": 2,
       "norm_label": "embeddingservice"
     },
     {
@@ -4457,7 +4466,7 @@
       "source_file": "backend/services/embedding_service.py",
       "source_location": "L32",
       "id": "embedding_service_embeddingservice_init",
-      "community": 9,
+      "community": 7,
       "norm_label": ".__init__()"
     },
     {
@@ -4466,7 +4475,7 @@
       "source_file": "backend/services/embedding_service.py",
       "source_location": "L41",
       "id": "embedding_service_model_name",
-      "community": 0,
+      "community": 2,
       "norm_label": "model_name()"
     },
     {
@@ -4475,7 +4484,7 @@
       "source_file": "backend/services/embedding_service.py",
       "source_location": "L44",
       "id": "embedding_service_embeddingservice_truncate",
-      "community": 0,
+      "community": 2,
       "norm_label": "._truncate()"
     },
     {
@@ -4484,7 +4493,7 @@
       "source_file": "backend/services/embedding_service.py",
       "source_location": "L63",
       "id": "embedding_service_embeddingservice_embed_texts",
-      "community": 0,
+      "community": 2,
       "norm_label": ".embed_texts()"
     },
     {
@@ -4493,7 +4502,7 @@
       "source_file": "backend/services/embedding_service.py",
       "source_location": "L79",
       "id": "embedding_service_embeddingservice_embed_single",
-      "community": 0,
+      "community": 2,
       "norm_label": ".embed_single()"
     },
     {
@@ -4502,7 +4511,7 @@
       "source_file": "backend/services/embedding_service.py",
       "source_location": "L86",
       "id": "embedding_service_embeddingservice_embed_single_async",
-      "community": 0,
+      "community": 3,
       "norm_label": ".embed_single_async()"
     },
     {
@@ -4511,7 +4520,7 @@
       "source_file": "backend/services/embedding_service.py",
       "source_location": "L100",
       "id": "embedding_service_embeddingservice_warmup",
-      "community": 0,
+      "community": 2,
       "norm_label": ".warmup()"
     },
     {
@@ -4519,7 +4528,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/embedding_service.py",
       "source_location": "L25",
-      "community": 0,
+      "community": 2,
       "norm_label": "generate embeddings via openai text-embedding-3-large.      exposes both synchro",
       "id": "embedding_service_rationale_25"
     },
@@ -4528,7 +4537,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/embedding_service.py",
       "source_location": "L45",
-      "community": 0,
+      "community": 2,
       "norm_label": "truncate text to fit within openai's embedding token limit.          fast path:",
       "id": "embedding_service_rationale_45"
     },
@@ -4537,7 +4546,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/embedding_service.py",
       "source_location": "L64",
-      "community": 0,
+      "community": 2,
       "norm_label": "embed a batch of texts. returns vectors + token usage.",
       "id": "embedding_service_rationale_64"
     },
@@ -4546,7 +4555,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/embedding_service.py",
       "source_location": "L80",
-      "community": 0,
+      "community": 2,
       "norm_label": "embed a single text string (sync).",
       "id": "embedding_service_rationale_80"
     },
@@ -4555,7 +4564,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/embedding_service.py",
       "source_location": "L87",
-      "community": 0,
+      "community": 3,
       "norm_label": "embed a single text using the async openai client.          avoids ``run_in_exec",
       "id": "embedding_service_rationale_87"
     },
@@ -4564,7 +4573,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/embedding_service.py",
       "source_location": "L101",
-      "community": 0,
+      "community": 2,
       "norm_label": "pre-warm the async openai connection (tls handshake + http/2).          call onc",
       "id": "embedding_service_rationale_101"
     },
@@ -4574,7 +4583,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/job_service.py",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_backend_services_job_service_py",
-      "community": 3,
+      "community": 5,
       "norm_label": "job_service.py"
     },
     {
@@ -4583,7 +4592,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/job_service.py",
       "source_location": "L9",
       "id": "job_service_jobservice",
-      "community": 3,
+      "community": 5,
       "norm_label": "jobservice"
     },
     {
@@ -4592,7 +4601,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/job_service.py",
       "source_location": "L12",
       "id": "job_service_jobservice_init",
-      "community": 3,
+      "community": 5,
       "norm_label": ".__init__()"
     },
     {
@@ -4601,7 +4610,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/job_service.py",
       "source_location": "L15",
       "id": "job_service_jobservice_create_job",
-      "community": 3,
+      "community": 5,
       "norm_label": ".create_job()"
     },
     {
@@ -4610,7 +4619,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/job_service.py",
       "source_location": "L25",
       "id": "job_service_jobservice_increment_attempt",
-      "community": 3,
+      "community": 5,
       "norm_label": ".increment_attempt()"
     },
     {
@@ -4619,7 +4628,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/job_service.py",
       "source_location": "L31",
       "id": "job_service_jobservice_update_job",
-      "community": 3,
+      "community": 5,
       "norm_label": ".update_job()"
     },
     {
@@ -4628,7 +4637,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/job_service.py",
       "source_location": "L66",
       "id": "job_service_jobservice_get_by_document",
-      "community": 3,
+      "community": 7,
       "norm_label": ".get_by_document()"
     },
     {
@@ -4637,7 +4646,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/job_service.py",
       "source_location": "L76",
       "id": "job_service_jobservice_get_latest_by_document",
-      "community": 3,
+      "community": 7,
       "norm_label": ".get_latest_by_document()"
     },
     {
@@ -4645,7 +4654,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/job_service.py",
       "source_location": "L10",
-      "community": 3,
+      "community": 5,
       "norm_label": "manage ingestion_jobs lifecycle in supabase.",
       "id": "job_service_rationale_10"
     },
@@ -4654,7 +4663,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/job_service.py",
       "source_location": "L26",
-      "community": 3,
+      "community": 5,
       "norm_label": "increment the attempt counter for a job (called on each retry).",
       "id": "job_service_rationale_26"
     },
@@ -4664,7 +4673,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1",
       "id": "backend_services_search_service_py",
-      "community": 0,
+      "community": 3,
       "norm_label": "search_service.py"
     },
     {
@@ -4673,7 +4682,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L79",
       "id": "search_service_extract_identifiers",
-      "community": 0,
+      "community": 3,
       "norm_label": "_extract_identifiers()"
     },
     {
@@ -4682,7 +4691,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L146",
       "id": "search_service_resolve_content_query",
-      "community": 0,
+      "community": 3,
       "norm_label": "_resolve_content_query()"
     },
     {
@@ -4691,7 +4700,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L172",
       "id": "search_service_embeddingcache",
-      "community": 0,
+      "community": 2,
       "norm_label": "_embeddingcache"
     },
     {
@@ -4700,7 +4709,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L183",
       "id": "search_service_embeddingcache_init",
-      "community": 0,
+      "community": 2,
       "norm_label": ".__init__()"
     },
     {
@@ -4709,7 +4718,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L192",
       "id": "search_service_normalize",
-      "community": 0,
+      "community": 3,
       "norm_label": "_normalize()"
     },
     {
@@ -4718,7 +4727,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L195",
       "id": "search_service_embeddingcache_get",
-      "community": 0,
+      "community": 8,
       "norm_label": ".get()"
     },
     {
@@ -4727,7 +4736,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L211",
       "id": "search_service_embeddingcache_put",
-      "community": 0,
+      "community": 3,
       "norm_label": ".put()"
     },
     {
@@ -4736,7 +4745,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L221",
       "id": "search_service_stats",
-      "community": 0,
+      "community": 3,
       "norm_label": "stats()"
     },
     {
@@ -4745,7 +4754,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L238",
       "id": "search_service_searchresultcache",
-      "community": 0,
+      "community": 2,
       "norm_label": "_searchresultcache"
     },
     {
@@ -4754,7 +4763,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L246",
       "id": "search_service_searchresultcache_init",
-      "community": 0,
+      "community": 2,
       "norm_label": ".__init__()"
     },
     {
@@ -4763,7 +4772,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L259",
       "id": "search_service_key",
-      "community": 0,
+      "community": 3,
       "norm_label": "_key()"
     },
     {
@@ -4772,7 +4781,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L263",
       "id": "search_service_searchresultcache_get",
-      "community": 11,
+      "community": 8,
       "norm_label": ".get()"
     },
     {
@@ -4781,7 +4790,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L279",
       "id": "search_service_searchresultcache_put",
-      "community": 0,
+      "community": 3,
       "norm_label": ".put()"
     },
     {
@@ -4790,7 +4799,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L423",
       "id": "search_service_clean_dsn",
-      "community": 0,
+      "community": 3,
       "norm_label": "_clean_dsn()"
     },
     {
@@ -4799,7 +4808,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L434",
       "id": "search_service_configure_connection",
-      "community": 0,
+      "community": 3,
       "norm_label": "_configure_connection()"
     },
     {
@@ -4808,7 +4817,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L443",
       "id": "search_service_init_pool",
-      "community": 0,
+      "community": 3,
       "norm_label": "init_pool()"
     },
     {
@@ -4817,7 +4826,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L460",
       "id": "search_service_close_pool",
-      "community": 6,
+      "community": 9,
       "norm_label": "close_pool()"
     },
     {
@@ -4826,7 +4835,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L469",
       "id": "search_service_get_pool",
-      "community": 0,
+      "community": 3,
       "norm_label": "_get_pool()"
     },
     {
@@ -4835,7 +4844,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L486",
       "id": "search_service_searchservice",
-      "community": 0,
+      "community": 3,
       "norm_label": "searchservice"
     },
     {
@@ -4844,7 +4853,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L489",
       "id": "search_service_searchservice_init",
-      "community": 0,
+      "community": 3,
       "norm_label": ".__init__()"
     },
     {
@@ -4853,7 +4862,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L501",
       "id": "search_service_searchservice_search",
-      "community": 0,
+      "community": 3,
       "norm_label": ".search()"
     },
     {
@@ -4862,7 +4871,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L706",
       "id": "search_service_searchservice_search_stream",
-      "community": 0,
+      "community": 3,
       "norm_label": ".search_stream()"
     },
     {
@@ -4871,7 +4880,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L948",
       "id": "search_service_searchservice_vector_search",
-      "community": 0,
+      "community": 3,
       "norm_label": "._vector_search()"
     },
     {
@@ -4880,7 +4889,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L992",
       "id": "search_service_searchservice_keyword_search",
-      "community": 0,
+      "community": 3,
       "norm_label": "._keyword_search()"
     },
     {
@@ -4889,7 +4898,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1033",
       "id": "search_service_searchservice_fuzzy_search",
-      "community": 0,
+      "community": 3,
       "norm_label": "._fuzzy_search()"
     },
     {
@@ -4898,7 +4907,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1070",
       "id": "search_service_searchservice_content_search",
-      "community": 0,
+      "community": 3,
       "norm_label": "._content_search()"
     },
     {
@@ -4907,7 +4916,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1106",
       "id": "search_service_searchservice_record_analytics",
-      "community": 0,
+      "community": 3,
       "norm_label": "._record_analytics()"
     },
     {
@@ -4916,7 +4925,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1137",
       "id": "search_service_rrf_merge",
-      "community": 0,
+      "community": 3,
       "norm_label": "_rrf_merge()"
     },
     {
@@ -4925,7 +4934,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1190",
       "id": "search_service_build_result_row",
-      "community": 0,
+      "community": 3,
       "norm_label": "_build_result_row()"
     },
     {
@@ -4934,7 +4943,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1213",
       "id": "search_service_clamp",
-      "community": 0,
+      "community": 3,
       "norm_label": "_clamp()"
     },
     {
@@ -4943,7 +4952,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1217",
       "id": "search_service_sigmoid",
-      "community": 0,
+      "community": 3,
       "norm_label": "_sigmoid()"
     },
     {
@@ -4952,7 +4961,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1225",
       "id": "search_service_weighted_average",
-      "community": 0,
+      "community": 3,
       "norm_label": "_weighted_average()"
     },
     {
@@ -4961,7 +4970,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1233",
       "id": "search_service_apply_confidence_scores",
-      "community": 0,
+      "community": 3,
       "norm_label": "_apply_confidence_scores()"
     },
     {
@@ -4970,7 +4979,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1296",
       "id": "search_service_searchservice_do_rerank",
-      "community": 11,
+      "community": 15,
       "norm_label": "._do_rerank()"
     },
     {
@@ -4978,7 +4987,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/search_service.py",
       "source_location": "L1",
-      "community": 0,
+      "community": 2,
       "norm_label": "high-performance hybrid search service.  architecture: parallel pipeline with em",
       "id": "search_service_rationale_1"
     },
@@ -4987,7 +4996,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/search_service.py",
       "source_location": "L80",
-      "community": 0,
+      "community": 2,
       "norm_label": "extract literal identifiers from a natural-language query.      returns a list o",
       "id": "search_service_rationale_80"
     },
@@ -4996,7 +5005,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/search_service.py",
       "source_location": "L147",
-      "community": 0,
+      "community": 2,
       "norm_label": "return a content-search query string for *query*, or ``none``.      resolution o",
       "id": "search_service_rationale_147"
     },
@@ -5005,7 +5014,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/search_service.py",
       "source_location": "L173",
-      "community": 0,
+      "community": 2,
       "norm_label": "thread-safe lru cache with ttl for query embeddings.      eliminates the dominan",
       "id": "search_service_rationale_173"
     },
@@ -5014,7 +5023,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/search_service.py",
       "source_location": "L239",
-      "community": 0,
+      "community": 2,
       "norm_label": "thread-safe lru cache with ttl for fully-resolved search results.      keyed on",
       "id": "search_service_rationale_239"
     },
@@ -5023,7 +5032,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/search_service.py",
       "source_location": "L424",
-      "community": 0,
+      "community": 2,
       "norm_label": "strip supabase-specific query params that psycopg doesn't understand.",
       "id": "search_service_rationale_424"
     },
@@ -5032,7 +5041,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/search_service.py",
       "source_location": "L435",
-      "community": 0,
+      "community": 2,
       "norm_label": "called by the pool for every new connection \u2014 register pgvector types     and se",
       "id": "search_service_rationale_435"
     },
@@ -5041,7 +5050,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/search_service.py",
       "source_location": "L444",
-      "community": 0,
+      "community": 2,
       "norm_label": "create and open the async connection pool.  call once from app lifespan.",
       "id": "search_service_rationale_444"
     },
@@ -5050,7 +5059,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/search_service.py",
       "source_location": "L461",
-      "community": 0,
+      "community": 2,
       "norm_label": "close the pool gracefully.  call once from app lifespan shutdown.",
       "id": "search_service_rationale_461"
     },
@@ -5059,7 +5068,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/search_service.py",
       "source_location": "L470",
-      "community": 0,
+      "community": 2,
       "norm_label": "return the pool, raising if not yet initialised.",
       "id": "search_service_rationale_470"
     },
@@ -5068,7 +5077,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/search_service.py",
       "source_location": "L487",
-      "community": 0,
+      "community": 2,
       "norm_label": "high-performance hybrid search with parallel execution and caching.",
       "id": "search_service_rationale_487"
     },
@@ -5077,7 +5086,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/search_service.py",
       "source_location": "L713",
-      "community": 0,
+      "community": 2,
       "norm_label": "async generator that yields search phases as dicts.          phase 0 (\"cached\"):",
       "id": "search_service_rationale_713"
     },
@@ -5086,7 +5095,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/search_service.py",
       "source_location": "L1040",
-      "community": 0,
+      "community": 2,
       "norm_label": "trigram-based fuzzy search \u2014 called only when keyword search returns 0 rows.",
       "id": "search_service_rationale_1040"
     },
@@ -5095,7 +5104,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/search_service.py",
       "source_location": "L1077",
-      "community": 0,
+      "community": 2,
       "norm_label": "exact substring search on document_chunks.content via ilike.          catches id",
       "id": "search_service_rationale_1077"
     },
@@ -5104,7 +5113,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/search_service.py",
       "source_location": "L1116",
-      "community": 0,
+      "community": 2,
       "norm_label": "insert a row into search_analytics.  errors are logged, never raised.",
       "id": "search_service_rationale_1116"
     },
@@ -5113,7 +5122,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/search_service.py",
       "source_location": "L1143",
-      "community": 0,
+      "community": 2,
       "norm_label": "reciprocal rank fusion of vector and keyword results.          preserves the sam",
       "id": "search_service_rationale_1143"
     },
@@ -5123,7 +5132,7 @@
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L1",
       "id": "backend_services_query_expansion_service_py",
-      "community": 16,
+      "community": 17,
       "norm_label": "query_expansion_service.py"
     },
     {
@@ -5132,7 +5141,7 @@
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L54",
       "id": "query_expansion_service_queryunderstandingresult",
-      "community": 16,
+      "community": 17,
       "norm_label": "queryunderstandingresult"
     },
     {
@@ -5141,7 +5150,7 @@
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L64",
       "id": "query_expansion_service_queryunderstandingresult_init",
-      "community": 16,
+      "community": 17,
       "norm_label": ".__init__()"
     },
     {
@@ -5150,7 +5159,7 @@
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L77",
       "id": "query_expansion_service_embedding_query",
-      "community": 16,
+      "community": 17,
       "norm_label": "embedding_query()"
     },
     {
@@ -5159,7 +5168,7 @@
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L82",
       "id": "query_expansion_service_search_query",
-      "community": 16,
+      "community": 17,
       "norm_label": "search_query()"
     },
     {
@@ -5168,7 +5177,7 @@
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L87",
       "id": "query_expansion_service_queryunderstandingservice",
-      "community": 0,
+      "community": 2,
       "norm_label": "queryunderstandingservice"
     },
     {
@@ -5177,7 +5186,7 @@
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L93",
       "id": "query_expansion_service_queryunderstandingservice_init",
-      "community": 9,
+      "community": 7,
       "norm_label": ".__init__()"
     },
     {
@@ -5186,7 +5195,7 @@
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L98",
       "id": "query_expansion_service_queryunderstandingservice_understand",
-      "community": 0,
+      "community": 3,
       "norm_label": ".understand()"
     },
     {
@@ -5194,7 +5203,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L1",
-      "community": 16,
+      "community": 17,
       "norm_label": "query understanding service \u2014 multilingual, domain-aware query rewriting.  trans",
       "id": "query_expansion_service_rationale_1"
     },
@@ -5203,7 +5212,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L55",
-      "community": 16,
+      "community": 17,
       "norm_label": "result of query understanding \u2014 provides separate queries for keyword and vector",
       "id": "query_expansion_service_rationale_55"
     },
@@ -5230,7 +5239,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L88",
-      "community": 0,
+      "community": 2,
       "norm_label": "translates, expands, and enriches search queries using gpt-4o-mini.      runs as",
       "id": "query_expansion_service_rationale_88"
     },
@@ -5239,7 +5248,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L99",
-      "community": 0,
+      "community": 3,
       "norm_label": "rewrite a user query into optimised search terms.          returns a queryunders",
       "id": "query_expansion_service_rationale_99"
     },
@@ -5249,7 +5258,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/upload_service.py",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_backend_services_upload_service_py",
-      "community": 7,
+      "community": 10,
       "norm_label": "upload_service.py"
     },
     {
@@ -5258,7 +5267,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/upload_service.py",
       "source_location": "L26",
       "id": "upload_service_uploadservice",
-      "community": 7,
+      "community": 10,
       "norm_label": "uploadservice"
     },
     {
@@ -5267,7 +5276,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/upload_service.py",
       "source_location": "L29",
       "id": "upload_service_uploadservice_init",
-      "community": 7,
+      "community": 10,
       "norm_label": ".__init__()"
     },
     {
@@ -5276,7 +5285,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/upload_service.py",
       "source_location": "L38",
       "id": "upload_service_derive_title",
-      "community": 7,
+      "community": 10,
       "norm_label": "_derive_title()"
     },
     {
@@ -5285,7 +5294,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/upload_service.py",
       "source_location": "L42",
       "id": "upload_service_derive_file_type",
-      "community": 7,
+      "community": 10,
       "norm_label": "_derive_file_type()"
     },
     {
@@ -5294,7 +5303,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/upload_service.py",
       "source_location": "L46",
       "id": "upload_service_uploadservice_presign",
-      "community": 7,
+      "community": 10,
       "norm_label": ".presign()"
     },
     {
@@ -5303,7 +5312,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/upload_service.py",
       "source_location": "L58",
       "id": "upload_service_uploadservice_check_duplicate",
-      "community": 7,
+      "community": 10,
       "norm_label": ".check_duplicate()"
     },
     {
@@ -5312,7 +5321,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/upload_service.py",
       "source_location": "L78",
       "id": "upload_service_uploadservice_confirm",
-      "community": 7,
+      "community": 10,
       "norm_label": ".confirm()"
     },
     {
@@ -5320,7 +5329,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/upload_service.py",
       "source_location": "L27",
-      "community": 7,
+      "community": 10,
       "norm_label": "handles presigned urls, duplicate checks, and upload confirmation.",
       "id": "upload_service_rationale_27"
     },
@@ -5330,7 +5339,7 @@
       "source_file": "backend/services/storage_service.py",
       "source_location": "L1",
       "id": "backend_services_storage_service_py",
-      "community": 2,
+      "community": 1,
       "norm_label": "storage_service.py"
     },
     {
@@ -5339,7 +5348,7 @@
       "source_file": "backend/services/storage_service.py",
       "source_location": "L15",
       "id": "storage_service_storageservice",
-      "community": 2,
+      "community": 1,
       "norm_label": "storageservice"
     },
     {
@@ -5348,7 +5357,7 @@
       "source_file": "backend/services/storage_service.py",
       "source_location": "L18",
       "id": "storage_service_storageservice_init",
-      "community": 9,
+      "community": 7,
       "norm_label": ".__init__()"
     },
     {
@@ -5357,7 +5366,7 @@
       "source_file": "backend/services/storage_service.py",
       "source_location": "L31",
       "id": "storage_service_storageservice_ensure_cors",
-      "community": 9,
+      "community": 7,
       "norm_label": "._ensure_cors()"
     },
     {
@@ -5366,7 +5375,7 @@
       "source_file": "backend/services/storage_service.py",
       "source_location": "L51",
       "id": "storage_service_storageservice_generate_presigned_put_url",
-      "community": 7,
+      "community": 10,
       "norm_label": ".generate_presigned_put_url()"
     },
     {
@@ -5375,7 +5384,7 @@
       "source_file": "backend/services/storage_service.py",
       "source_location": "L68",
       "id": "storage_service_storageservice_generate_presigned_get_url",
-      "community": 2,
+      "community": 1,
       "norm_label": ".generate_presigned_get_url()"
     },
     {
@@ -5384,7 +5393,7 @@
       "source_file": "backend/services/storage_service.py",
       "source_location": "L80",
       "id": "storage_service_storageservice_get_object_with_retry",
-      "community": 2,
+      "community": 1,
       "norm_label": "._get_object_with_retry()"
     },
     {
@@ -5393,7 +5402,7 @@
       "source_file": "backend/services/storage_service.py",
       "source_location": "L102",
       "id": "storage_service_storageservice_download_to_tempfile",
-      "community": 2,
+      "community": 1,
       "norm_label": ".download_to_tempfile()"
     },
     {
@@ -5402,7 +5411,7 @@
       "source_file": "backend/services/storage_service.py",
       "source_location": "L116",
       "id": "storage_service_storageservice_delete_object",
-      "community": 2,
+      "community": 1,
       "norm_label": ".delete_object()"
     },
     {
@@ -5411,7 +5420,7 @@
       "source_file": "backend/services/storage_service.py",
       "source_location": "L119",
       "id": "storage_service_storageservice_move_object",
-      "community": 2,
+      "community": 1,
       "norm_label": ".move_object()"
     },
     {
@@ -5419,7 +5428,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/storage_service.py",
       "source_location": "L16",
-      "community": 2,
+      "community": 1,
       "norm_label": "s3-compatible object storage operations (tigris).",
       "id": "storage_service_rationale_16"
     },
@@ -5428,7 +5437,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/storage_service.py",
       "source_location": "L32",
-      "community": 9,
+      "community": 7,
       "norm_label": "set cors on the bucket so browser uploads (presigned put) work.",
       "id": "storage_service_rationale_32"
     },
@@ -5437,7 +5446,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/storage_service.py",
       "source_location": "L83",
-      "community": 2,
+      "community": 1,
       "norm_label": "get an s3 object with retry + backoff for transient tigris 403s.",
       "id": "storage_service_rationale_83"
     },
@@ -5446,7 +5455,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/storage_service.py",
       "source_location": "L103",
-      "community": 2,
+      "community": 1,
       "norm_label": "download an s3 object to a temporary file and return its path.          uses get",
       "id": "storage_service_rationale_103"
     },
@@ -5455,7 +5464,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/storage_service.py",
       "source_location": "L120",
-      "community": 2,
+      "community": 1,
       "norm_label": "move an object using tigris-native rename via copyobject.          tigris suppor",
       "id": "storage_service_rationale_120"
     },
@@ -5465,7 +5474,7 @@
       "source_file": "backend/services/reranking_service.py",
       "source_location": "L1",
       "id": "backend_services_reranking_service_py",
-      "community": 11,
+      "community": 15,
       "norm_label": "reranking_service.py"
     },
     {
@@ -5474,7 +5483,7 @@
       "source_file": "backend/services/reranking_service.py",
       "source_location": "L13",
       "id": "reranking_service_preview_text",
-      "community": 11,
+      "community": 15,
       "norm_label": "_preview_text()"
     },
     {
@@ -5483,7 +5492,7 @@
       "source_file": "backend/services/reranking_service.py",
       "source_location": "L20",
       "id": "reranking_service_get_model",
-      "community": 11,
+      "community": 15,
       "norm_label": "_get_model()"
     },
     {
@@ -5492,7 +5501,7 @@
       "source_file": "backend/services/reranking_service.py",
       "source_location": "L31",
       "id": "reranking_service_warmup_reranker",
-      "community": 11,
+      "community": 15,
       "norm_label": "warmup_reranker()"
     },
     {
@@ -5501,7 +5510,7 @@
       "source_file": "backend/services/reranking_service.py",
       "source_location": "L43",
       "id": "reranking_service_rerankerservice",
-      "community": 0,
+      "community": 2,
       "norm_label": "rerankerservice"
     },
     {
@@ -5510,7 +5519,7 @@
       "source_file": "backend/services/reranking_service.py",
       "source_location": "L46",
       "id": "reranking_service_rerankerservice_rerank",
-      "community": 11,
+      "community": 15,
       "norm_label": ".rerank()"
     },
     {
@@ -5518,7 +5527,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/reranking_service.py",
       "source_location": "L21",
-      "community": 11,
+      "community": 15,
       "norm_label": "lazy-init singleton crossencoder (loads ~100mb model on first call).",
       "id": "reranking_service_rationale_21"
     },
@@ -5527,7 +5536,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/reranking_service.py",
       "source_location": "L32",
-      "community": 11,
+      "community": 15,
       "norm_label": "pre-load the cross-encoder model so the first search is fast.      call this exp",
       "id": "reranking_service_rationale_32"
     },
@@ -5536,7 +5545,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/reranking_service.py",
       "source_location": "L44",
-      "community": 0,
+      "community": 2,
       "norm_label": "re-scores search results using a cross-encoder for better ranking.",
       "id": "reranking_service_rationale_44"
     },
@@ -5545,7 +5554,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/reranking_service.py",
       "source_location": "L53",
-      "community": 11,
+      "community": 15,
       "norm_label": "re-rank results by cross-encoder score.          args:             query: the us",
       "id": "reranking_service_rationale_53"
     },
@@ -5555,7 +5564,7 @@
       "source_file": "scripts/strip_generated_columns.py",
       "source_location": "L1",
       "id": "scripts_strip_generated_columns_py",
-      "community": 17,
+      "community": 18,
       "norm_label": "strip_generated_columns.py"
     },
     {
@@ -5564,7 +5573,7 @@
       "source_file": "scripts/strip_generated_columns.py",
       "source_location": "L19",
       "id": "strip_generated_columns_tokenize_values",
-      "community": 17,
+      "community": 18,
       "norm_label": "tokenize_values()"
     },
     {
@@ -5573,7 +5582,7 @@
       "source_file": "scripts/strip_generated_columns.py",
       "source_location": "L72",
       "id": "strip_generated_columns_process_insert",
-      "community": 17,
+      "community": 18,
       "norm_label": "process_insert()"
     },
     {
@@ -5582,7 +5591,7 @@
       "source_file": "scripts/strip_generated_columns.py",
       "source_location": "L152",
       "id": "strip_generated_columns_main",
-      "community": 17,
+      "community": 18,
       "norm_label": "main()"
     },
     {
@@ -5590,7 +5599,7 @@
       "file_type": "rationale",
       "source_file": "scripts/strip_generated_columns.py",
       "source_location": "L20",
-      "community": 17,
+      "community": 18,
       "norm_label": "tokenize a sql values string into individual tokens, respecting:     - single-qu",
       "id": "strip_generated_columns_rationale_20"
     },
@@ -5599,7 +5608,7 @@
       "file_type": "rationale",
       "source_file": "scripts/strip_generated_columns.py",
       "source_location": "L73",
-      "community": 17,
+      "community": 18,
       "norm_label": "given the full insert statement text, remove generated_columns from     the colu",
       "id": "strip_generated_columns_rationale_73"
     },
@@ -5608,7 +5617,7 @@
       "file_type": "rationale",
       "source_file": "backend/tasks/ingest.py",
       "source_location": "L397",
-      "community": 3,
+      "community": 5,
       "norm_label": "insert or update the user_usage row with cumulative stats.",
       "id": "ingest_rationale_397"
     },
@@ -5617,7 +5626,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/extraction_service.py",
       "source_location": "L211",
-      "community": 2,
+      "community": 1,
       "norm_label": "container for extraction output.      when the gpt vision fallback path runs, it",
       "id": "extraction_service_rationale_211"
     },
@@ -5626,7 +5635,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/extraction_service.py",
       "source_location": "L240",
-      "community": 2,
+      "community": 1,
       "norm_label": "lazy-init a singleton documentconverter with optimized pipeline options.",
       "id": "extraction_service_rationale_240"
     },
@@ -5635,7 +5644,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/extraction_service.py",
       "source_location": "L284",
-      "community": 2,
+      "community": 1,
       "norm_label": "lazy-init a singleton hybridchunker (tokenizer loaded once).",
       "id": "extraction_service_rationale_284"
     },
@@ -5644,7 +5653,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/extraction_service.py",
       "source_location": "L302",
-      "community": 2,
+      "community": 1,
       "norm_label": "download a document from s3, convert with docling, and return text + chunks.",
       "id": "extraction_service_rationale_302"
     },
@@ -5653,7 +5662,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/extraction_service.py",
       "source_location": "L391",
-      "community": 2,
+      "community": 1,
       "norm_label": "send the image to gpt-4o-mini vision for extraction + classification.          r",
       "id": "extraction_service_rationale_391"
     },
@@ -5662,7 +5671,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/extraction_service.py",
       "source_location": "L461",
-      "community": 2,
+      "community": 1,
       "norm_label": "1. download the file from tigris to a local temp file.         2. run docling do",
       "id": "extraction_service_rationale_461"
     },
@@ -5765,7 +5774,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "docsavvy / dochub \u2014 ai document management platform",
       "id": "readme_docsavvy"
     },
@@ -5778,7 +5787,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "react router 7 ssr (frontend framework)",
       "id": "readme_react_router_7"
     },
@@ -5791,7 +5800,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "fastapi + uvicorn (python backend)",
       "id": "readme_fastapi"
     },
@@ -5804,7 +5813,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "supabase (auth + postgresql platform)",
       "id": "readme_supabase"
     },
@@ -5817,7 +5826,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "postgresql (primary database)",
       "id": "readme_postgresql"
     },
@@ -5830,7 +5839,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "pgvector (postgresql vector extension)",
       "id": "readme_pgvector"
     },
@@ -5843,7 +5852,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "prisma orm (frontend database client)",
       "id": "readme_prisma_orm"
     },
@@ -5856,7 +5865,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "tailwind css 4 (utility-first styling)",
       "id": "readme_tailwind_css"
     },
@@ -5869,7 +5878,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "openai api (ai provider)",
       "id": "readme_openai_api"
     },
@@ -5882,7 +5891,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "gpt-4o-mini (classification + query expansion model)",
       "id": "readme_gpt4o_mini"
     },
@@ -5895,7 +5904,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "openai text-embedding-3-large (embedding model)",
       "id": "readme_text_embedding_3"
     },
@@ -5908,7 +5917,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "docling + hybridchunker (document parsing)",
       "id": "readme_docling"
     },
@@ -5921,7 +5930,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "scanbot web sdk (camera document scanning)",
       "id": "readme_scanbot_sdk"
     },
@@ -5934,7 +5943,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "tigris (s3-compatible object storage)",
       "id": "readme_tigris"
     },
@@ -5947,7 +5956,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "pgmq (postgres-based job queue)",
       "id": "readme_pgmq"
     },
@@ -5960,7 +5969,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "redis (job queue backend for arq)",
       "id": "readme_redis"
     },
@@ -5973,7 +5982,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "typescript 5.9 (frontend language)",
       "id": "readme_typescript"
     },
@@ -5986,7 +5995,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "hetzner cloud server (production infrastructure)",
       "id": "deploy_hetzner_server"
     },
@@ -5999,7 +6008,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "caddy (reverse proxy + tls terminator)",
       "id": "deploy_caddy"
     },
@@ -6012,7 +6021,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "docker compose (service orchestration)",
       "id": "deploy_docker_compose"
     },
@@ -6025,7 +6034,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "better auth (planned supabase auth replacement)",
       "id": "deploy_better_auth"
     },
@@ -6038,7 +6047,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "coolify (self-hosted deployment platform)",
       "id": "deploy_hetzner_coolify"
     },
@@ -6051,7 +6060,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "self-hosted supabase stack (gotrue + postgrest + kong)",
       "id": "deploy_supabase_self_hosted"
     },
@@ -6064,7 +6073,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "cors middleware (fastapi)",
       "id": "deploy_cors_middleware"
     },
@@ -6077,7 +6086,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "hybrid search system (vector + keyword + rrf + reranker)",
       "id": "search_analysis_hybrid_search"
     },
@@ -6090,7 +6099,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "vector search (pgvector hnsw cosine similarity)",
       "id": "search_analysis_vector_search"
     },
@@ -6103,7 +6112,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "keyword full-text search (postgresql tsvector + gin)",
       "id": "search_analysis_keyword_search"
     },
@@ -6116,7 +6125,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "reciprocal rank fusion (rrf merge)",
       "id": "search_analysis_rrf_merge"
     },
@@ -6129,7 +6138,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "cross-encoder reranker (ms-marco-minilm-l6-v2)",
       "id": "search_analysis_cross_encoder"
     },
@@ -6142,7 +6151,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "ms-marco-minilm-l6-v2 (cross-encoder model)",
       "id": "search_analysis_ms_marco"
     },
@@ -6155,7 +6164,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "query expansion service (gpt-4o-mini multilingual)",
       "id": "search_analysis_query_expansion"
     },
@@ -6168,7 +6177,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "confidence scoring (multi-signal 0.01\u20130.99)",
       "id": "search_analysis_confidence_scoring"
     },
@@ -6181,7 +6190,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "lru embedding cache (1024 entries, 1hr ttl)",
       "id": "search_analysis_embedding_cache"
     },
@@ -6194,7 +6203,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "search analytics (fire-and-forget insert)",
       "id": "search_analysis_search_analytics"
     },
@@ -6207,7 +6216,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "psycopg3 + psycopg_pool (async postgresql driver)",
       "id": "search_analysis_psycopg3"
     },
@@ -6220,7 +6229,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "gpt-4o-mini vision fallback (poor-ocr path)",
       "id": "search_analysis_gpt_vision_fallback"
     },
@@ -6233,7 +6242,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "rationale: rrf is rank-based not score-based (no normalization needed)",
       "id": "search_analysis_rrf_rationale"
     },
@@ -6246,7 +6255,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "rationale: cross-encoder reads query+doc together (beats bi-encoder nuance)",
       "id": "search_analysis_crossencoder_rationale"
     },
@@ -6259,7 +6268,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "document model (core entity \u2014 ai fields + tsvector)",
       "id": "database_document_model"
     },
@@ -6272,7 +6281,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "documentchunk model (text chunks + pgvector embeddings)",
       "id": "database_document_chunk_model"
     },
@@ -6285,7 +6294,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "ingestionjob model (fetch\u2192extract\u2192classify\u2192embed pipeline)",
       "id": "database_ingestion_job_model"
     },
@@ -6298,7 +6307,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 19,
+      "community": 20,
       "norm_label": "connectedsource model (oauth cloud connectors)",
       "id": "database_connected_source_model"
     },
@@ -6311,7 +6320,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "workspace model (team document workspaces)",
       "id": "database_workspace_model"
     },
@@ -6324,7 +6333,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "hnsw vector index (idx_chunks_embedding cosine_ops)",
       "id": "database_hnsw_index"
     },
@@ -6337,7 +6346,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "gin full-text index (idx_documents_search_vector)",
       "id": "database_gin_index"
     },
@@ -6350,7 +6359,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "tsvector trigger (title+summary+filename weighted)",
       "id": "database_tsvector_trigger"
     },
@@ -6363,7 +6372,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "pg_trgm (fuzzy typo-tolerant search extension)",
       "id": "database_pg_trgm"
     },
@@ -6376,7 +6385,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "auth-guard.tsx (protected route wrapper)",
       "id": "frontend_readme_auth_guard"
     },
@@ -6389,7 +6398,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "supabase.server.ts (server-side cookie auth client)",
       "id": "frontend_readme_supabase_server"
     },
@@ -6402,7 +6411,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "zod 4 (form schema validation)",
       "id": "frontend_readme_zod_validation"
     },
@@ -6428,7 +6437,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "tabbar component (bottom navigation)",
       "id": "frontend_readme_tabbar"
     },
@@ -6454,7 +6463,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "document ingestion pipeline (upload\u2192extract\u2192classify\u2192embed)",
       "id": "project_ingestion_pipeline"
     },
@@ -6467,7 +6476,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "sha-256 content deduplication engine",
       "id": "project_sha256_dedup"
     },
@@ -6480,7 +6489,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "ai document classification (category + type + entities)",
       "id": "project_ai_classification"
     },
@@ -6493,7 +6502,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "embedding generation (512-dim matryoshka truncation)",
       "id": "project_embedding_generation"
     },
@@ -6506,7 +6515,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "matryoshka embedding truncation (1536\u2192512 dims, 3x faster)",
       "id": "project_matryoshka_embeddings"
     },
@@ -6519,7 +6528,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "rationale: 512-dim truncation = no quality loss + 3x smaller index + 3x faster search",
       "id": "project_matryoshka_rationale"
     },
@@ -6532,7 +6541,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 19,
+      "community": 20,
       "norm_label": "gmail integration (oauth 2.0 gmail.readonly)",
       "id": "project_gmail_integration"
     },
@@ -6545,7 +6554,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 19,
+      "community": 20,
       "norm_label": "outlook integration (microsoft graph api)",
       "id": "project_outlook_integration"
     },
@@ -6558,7 +6567,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 19,
+      "community": 20,
       "norm_label": "dropbox integration (watched folder sync)",
       "id": "project_dropbox_integration"
     },
@@ -6571,7 +6580,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 19,
+      "community": 20,
       "norm_label": "onedrive integration (microsoft graph api)",
       "id": "project_onedrive_integration"
     },
@@ -6597,7 +6606,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "docai chat interface (conversational document query)",
       "id": "design_docai_chat"
     },
@@ -6610,7 +6619,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "global chat mode (queries all documents)",
       "id": "design_global_chat"
     },
@@ -6623,7 +6632,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "document chat mode (scoped to single document)",
       "id": "design_document_chat"
     },
@@ -6636,7 +6645,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "design token system (dark theme color palette)",
       "id": "design_design_tokens"
     },
@@ -6649,7 +6658,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "searchservice (search_service.py \u2014 hybrid orchestrator)",
       "id": "backend_readme_search_service"
     },
@@ -6662,7 +6671,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "extractionservice (extraction_service.py \u2014 docling + vision)",
       "id": "backend_readme_extraction_service"
     },
@@ -6675,7 +6684,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "classificationservice (classification_service.py \u2014 gpt-4o-mini)",
       "id": "backend_readme_classification_service"
     },
@@ -6688,7 +6697,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "embeddingservice (embedding_service.py \u2014 openai async)",
       "id": "backend_readme_embedding_service"
     },
@@ -6701,7 +6710,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "rerankingservice (reranking_service.py \u2014 cross-encoder)",
       "id": "backend_readme_reranking_service"
     },
@@ -6714,7 +6723,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "queryexpansionservice (query_expansion_service.py \u2014 multilingual)",
       "id": "backend_readme_query_expansion_service"
     },
@@ -6727,7 +6736,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "storageservice (storage_service.py \u2014 tigris s3 boto3)",
       "id": "backend_readme_storage_service"
     },
@@ -6740,7 +6749,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "uploadservice (upload_service.py \u2014 presign + dedup + confirm)",
       "id": "backend_readme_upload_service"
     },
@@ -6753,7 +6762,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "documentservice (document_service.py \u2014 crud via supabase)",
       "id": "backend_readme_document_service"
     },
@@ -6766,7 +6775,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "jobservice (job_service.py \u2014 job lifecycle)",
       "id": "backend_readme_job_service"
     },
@@ -6779,7 +6788,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "ingest task (tasks/ingest.py \u2014 full pipeline arq job)",
       "id": "backend_readme_ingest_task"
     },
@@ -6792,7 +6801,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 1,
+      "community": 0,
       "norm_label": "claude.pdf (frontend documentation pdf)",
       "id": "claude_pdf"
     }
@@ -7366,7 +7375,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
-      "source_location": "L289",
+      "source_location": "L310",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_hooks_useconversations_ts",
       "_tgt": "useconversations_makeusermessage",
@@ -7378,7 +7387,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
-      "source_location": "L298",
+      "source_location": "L319",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_hooks_useconversations_ts",
       "_tgt": "useconversations_makeassistantplaceholder",
@@ -7426,7 +7435,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
-      "source_location": "L294",
+      "source_location": "L315",
       "weight": 1.0,
       "_src": "useconversations_makeusermessage",
       "_tgt": "useconversations_nowiso",
@@ -7438,7 +7447,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
-      "source_location": "L303",
+      "source_location": "L324",
       "weight": 1.0,
       "_src": "useconversations_makeassistantplaceholder",
       "_tgt": "useconversations_nowiso",
@@ -7450,7 +7459,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
-      "source_location": "L291",
+      "source_location": "L312",
       "weight": 1.0,
       "_src": "useconversations_makeusermessage",
       "_tgt": "useconversations_generateid",
@@ -7462,7 +7471,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
-      "source_location": "L300",
+      "source_location": "L321",
       "weight": 1.0,
       "_src": "useconversations_makeassistantplaceholder",
       "_tgt": "useconversations_generateid",
@@ -8009,6 +8018,30 @@
       "source": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_chat_home_tsx",
       "target": "chat_home_meta",
       "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/chat-home.tsx",
+      "source_location": "L18",
+      "weight": 1.0,
+      "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_chat_home_tsx",
+      "_tgt": "chat_home_chathome",
+      "source": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_chat_home_tsx",
+      "target": "chat_home_chathome",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/chat-home.tsx",
+      "source_location": "L25",
+      "weight": 1.0,
+      "_src": "chat_home_chathome",
+      "_tgt": "search_service_searchresultcache_get",
+      "source": "chat_home_chathome",
+      "target": "search_service_searchresultcache_get"
     },
     {
       "relation": "contains",
@@ -12154,7 +12187,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/app.py",
-      "source_location": "L17",
+      "source_location": "L24",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_backend_app_py",
       "_tgt": "app_lifespan",
@@ -12166,7 +12199,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/app.py",
-      "source_location": "L60",
+      "source_location": "L67",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_backend_app_py",
       "_tgt": "app_create_app",
