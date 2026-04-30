@@ -117,10 +117,16 @@ export function ChatThread({
     store.appendMessage(conv.id, userMsg);
     store.appendMessage(conv.id, assistantMsg);
 
-    const priorMessages = (conv.messages ?? []).map((m) => ({
-      role: m.role,
-      content: m.content,
-    }));
+    // Exclude messages with empty content (e.g. placeholder/error turns that
+    // never received a response) and any errored assistant turns. The backend
+    // validates content with min_length=1, so forwarding empty strings would
+    // cause a 422 on the very next request.
+    const priorMessages = (conv.messages ?? [])
+      .filter((m) => m.content.trim().length > 0 && !m.error)
+      .map((m) => ({
+        role: m.role,
+        content: m.content,
+      }));
     const requestBody: ChatRequestBody = {
       messages: [...priorMessages, { role: "user", content: text }],
       scope,
