@@ -16,10 +16,18 @@ WORKDIR /app
 
 # Copy only the dependency manifest first — this layer is cached until
 # pyproject.toml changes, regardless of application code changes.
-COPY backend/pyproject.toml backend/
+COPY backend/pyproject.toml backend/uv.lock backend/
 
-# Sync production dependencies into backend/.venv
-RUN cd backend && (uv sync --frozen --no-dev 2>/dev/null || uv sync --no-dev)
+# Sync production dependencies into backend/.venv. Coolify's build network
+# is flaky on large wheels — retry up to 5 times and use a buildkit cache
+# mount so retried downloads resume from cache.
+ENV UV_HTTP_TIMEOUT=300
+RUN --mount=type=cache,target=/root/.cache/uv \
+    cd backend && \
+    for i in 1 2 3 4 5; do \
+      uv sync --frozen --no-dev && break || \
+        { echo "uv sync attempt $i failed, retrying in 5s..."; sleep 5; }; \
+    done
 
 
 ## ─── Stage 2: production image ───────────────────────────────────────────────

@@ -19,7 +19,20 @@ WORKDIR /app
 COPY backend/pyproject.toml backend/uv.lock backend/
 
 # Sync production dependencies into backend/.venv using the locked versions.
-RUN cd backend && uv sync --frozen --no-dev
+#
+# Coolify's build network is flaky on large wheels (opencv, torch, etc.) —
+# connection resets mid-download routinely fail the build. We mitigate with:
+#   - UV_HTTP_TIMEOUT: longer per-request timeout (default is 30s).
+#   - A buildkit cache mount on /root/.cache/uv so retried downloads
+#     resume from cache instead of re-fetching every wheel from scratch.
+#   - A retry loop: up to 5 attempts with a short backoff.
+ENV UV_HTTP_TIMEOUT=300
+RUN --mount=type=cache,target=/root/.cache/uv \
+    cd backend && \
+    for i in 1 2 3 4 5; do \
+      uv sync --frozen --no-dev && break || \
+        { echo "uv sync attempt $i failed, retrying in 5s..."; sleep 5; }; \
+    done
 
 
 ## ─── Stage 2: production image ───────────────────────────────────────────────
