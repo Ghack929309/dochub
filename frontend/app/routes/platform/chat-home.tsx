@@ -45,9 +45,16 @@ export default function ChatHome() {
           accessToken={accessToken}
           scope="global"
           conversationId={null}
-          onConversationCreated={(conv) =>
-            navigate(`/chat/${conv.id}`, { replace: true })
-          }
+          onConversationCreated={(conv) => {
+            // IMPORTANT: do NOT call `navigate(...)` here — it would unmount
+            // ChatThread mid-stream, dropping the in-flight reader and the
+            // un-persisted assistant deltas. Update the URL in place so a
+            // refresh deep-links to the conversation while the same component
+            // instance keeps streaming.
+            if (typeof window !== "undefined") {
+              window.history.replaceState(null, "", `/chat/${conv.id}`);
+            }
+          }}
           initialQuery={seedQuery}
           emptyState={
             <div className="flex flex-col gap-6 items-center text-center max-w-sm px-4">

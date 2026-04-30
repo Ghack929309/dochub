@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -9,6 +10,12 @@ from fastapi.responses import JSONResponse
 from backend.config import get_settings
 from backend.pgmq import QueueUnavailableError, close_queue_pool, init_queue_pool
 from backend.routers import auth, chat, documents, health, jobs, search, upload, usage
+
+# Make our INFO logs visible (uvicorn only configures its own loggers).
+logging.basicConfig(
+    level=os.environ.get("LOG_LEVEL", "INFO"),
+    format="%(asctime)s %(levelname)s %(name)s — %(message)s",
+)
 
 logger = logging.getLogger(__name__)
 

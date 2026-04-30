@@ -190,38 +190,59 @@ export function useConversations(
     [commit],
   );
 
-  // Hot path: streaming deltas. Avoid producing a brand-new array per token —
-  // we mutate the assistant message in-place inside ref.current and only call
-  // setState (the lighter `setConversations` call) so React schedules a render
-  // without an O(N×M) rebuild. Persistence is debounced via finalizeMessage.
+  // Hot path: streaming deltas. We want React to actually re-render the
+  // assistant bubble per token, so we must produce a fresh message object
+  // (memoized children compare by reference). We still avoid the full O(N)
+  // conversation array clone work by only replacing the one message and the
+  // one conversation that changed.
   const pendingPersist = useRef<ReturnType<typeof setTimeout> | null>(null);
   const appendAssistantDelta = useCallback<
     UseConversations["appendAssistantDelta"]
   >(
     (conversationId, messageId, delta) => {
       const list = ref.current;
-      let mutated = false;
-      for (const conv of list) {
-        if (conv.id !== conversationId) continue;
-        for (const msg of conv.messages) {
-          if (msg.id === messageId) {
-            msg.content = (msg.content ?? "") + delta;
-            conv.updatedAt = nowMs();
-            mutated = true;
-            break;
+      let convIdx = -1;
+      let msgIdx = -1;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].id === conversationId) {
+          convIdx = i;
+          const msgs = list[i].messages;
+          for (let j = 0; j < msgs.length; j++) {
+            if (msgs[j].id === messageId) {
+              msgIdx = j;
+              break;
+            }
           }
+          break;
         }
       }
-      if (mutated) {
-        // Trigger a re-render by handing React a new array reference, but reuse
-        // the underlying conversation objects for cheap diffing in children.
-        setConversations(list.slice());
-        if (userId) {
-          if (pendingPersist.current) clearTimeout(pendingPersist.current);
-          pendingPersist.current = setTimeout(() => {
-            saveAll(userId, ref.current);
-          }, 600);
-        }
+      if (convIdx === -1 || msgIdx === -1) {
+        return;
+      }
+
+      const conv = list[convIdx];
+      const oldMsg = conv.messages[msgIdx];
+      const newMsg = {
+        ...oldMsg,
+        content: (oldMsg.content ?? "") + delta,
+      };
+      const newMessages = conv.messages.slice();
+      newMessages[msgIdx] = newMsg;
+      const newConv = {
+        ...conv,
+        messages: newMessages,
+        updatedAt: nowMs(),
+      };
+      const next = list.slice();
+      next[convIdx] = newConv;
+      ref.current = next;
+      setConversations(next);
+
+      if (userId) {
+        if (pendingPersist.current) clearTimeout(pendingPersist.current);
+        pendingPersist.current = setTimeout(() => {
+          saveAll(userId, ref.current);
+        }, 600);
       }
     },
     [userId],
