@@ -6,6 +6,7 @@ import {
   useActionData,
   useFetcher,
   useNavigation,
+  useSearchParams,
 } from "react-router";
 import { Icon } from "~/components/Icon";
 import { createSupabaseClient } from "~/services/supabase.server";
@@ -131,7 +132,10 @@ export default function Auth() {
   const data = fetcher.data ?? actionData;
   const loading =
     navigation.state === "submitting" || fetcher.state === "submitting";
-  const [tab, setTab] = useState<"login" | "signup">("signup");
+  const [searchParams] = useSearchParams();
+  const initialTab =
+    searchParams.get("tab") === "login" ? "login" : "signup";
+  const [tab, setTab] = useState<"login" | "signup">(initialTab);
 
   const error = data?.error ?? null;
   const message = data?.message ?? null;
