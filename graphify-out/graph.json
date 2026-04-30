@@ -2242,9 +2242,9 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/config.py",
       "source_location": "L43",
-      "id": "config_rationale_43",
       "community": 64,
-      "norm_label": "resolve the best available supabase key.          prefers service_role key (bypa"
+      "norm_label": "resolve the best available supabase key.          prefers service_role key (bypa",
+      "id": "config_rationale_43"
     },
     {
       "label": "models.py",
@@ -2467,72 +2467,72 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L1",
-      "id": "pgmq_rationale_1",
       "community": 6,
-      "norm_label": "pgmq queue helpers \u2014 thin async wrapper around pgmq sql functions via psycopg."
+      "norm_label": "pgmq queue helpers \u2014 thin async wrapper around pgmq sql functions via psycopg.",
+      "id": "pgmq_rationale_1"
     },
     {
       "label": "Raised when the PGMQ connection pool is not initialised or unavailable.",
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L22",
-      "id": "pgmq_rationale_22",
       "community": 6,
-      "norm_label": "raised when the pgmq connection pool is not initialised or unavailable."
+      "norm_label": "raised when the pgmq connection pool is not initialised or unavailable.",
+      "id": "pgmq_rationale_22"
     },
     {
       "label": "Create the shared async connection pool used for queue operations.",
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L26",
-      "id": "pgmq_rationale_26",
       "community": 6,
-      "norm_label": "create the shared async connection pool used for queue operations."
+      "norm_label": "create the shared async connection pool used for queue operations.",
+      "id": "pgmq_rationale_26"
     },
     {
       "label": "Gracefully close the queue pool.",
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L77",
-      "id": "pgmq_rationale_77",
       "community": 6,
-      "norm_label": "gracefully close the queue pool."
+      "norm_label": "gracefully close the queue pool.",
+      "id": "pgmq_rationale_77"
     },
     {
       "label": "Send a message to a PGMQ queue.  Returns the message ID.",
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L119",
-      "id": "pgmq_rationale_119",
       "community": 6,
-      "norm_label": "send a message to a pgmq queue.  returns the message id."
+      "norm_label": "send a message to a pgmq queue.  returns the message id.",
+      "id": "pgmq_rationale_119"
     },
     {
       "label": "Long-poll for messages.  Returns up to *qty* messages.",
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L137",
-      "id": "pgmq_rationale_137",
       "community": 6,
-      "norm_label": "long-poll for messages.  returns up to *qty* messages."
+      "norm_label": "long-poll for messages.  returns up to *qty* messages.",
+      "id": "pgmq_rationale_137"
     },
     {
       "label": "Delete a message after successful processing.",
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L149",
-      "id": "pgmq_rationale_149",
       "community": 6,
-      "norm_label": "delete a message after successful processing."
+      "norm_label": "delete a message after successful processing.",
+      "id": "pgmq_rationale_149"
     },
     {
       "label": "Archive a message (moves to archive table instead of deleting).",
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L161",
-      "id": "pgmq_rationale_161",
       "community": 6,
-      "norm_label": "archive a message (moves to archive table instead of deleting)."
+      "norm_label": "archive a message (moves to archive table instead of deleting).",
+      "id": "pgmq_rationale_161"
     },
     {
       "label": "__init__.py",
@@ -4060,9 +4060,9 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/job_service.py",
       "source_location": "L26",
-      "id": "job_service_rationale_26",
       "community": 1,
-      "norm_label": "increment the attempt counter for a job (called on each retry)."
+      "norm_label": "increment the attempt counter for a job (called on each retry).",
+      "id": "job_service_rationale_26"
     },
     {
       "label": "search_service.py",
@@ -9040,8 +9040,8 @@
       "source_file": "backend/worker.py",
       "source_location": "L65",
       "weight": 1.0,
-      "_src": "exception",
-      "_tgt": "worker_handle_ingestion",
+      "_src": "worker_handle_ingestion",
+      "_tgt": "exception",
       "source": "worker_handle_ingestion",
       "target": "exception"
     },
@@ -9112,8 +9112,8 @@
       "source_file": "backend/worker.py",
       "source_location": "L81",
       "weight": 1.0,
-      "_src": "exception",
-      "_tgt": "worker_handle_reindex",
+      "_src": "worker_handle_reindex",
+      "_tgt": "exception",
       "source": "worker_handle_reindex",
       "target": "exception"
     },
@@ -9197,9 +9197,9 @@
       "weight": 0.8,
       "_src": "worker_rationale_1",
       "_tgt": "pgmq_queuemessage",
+      "confidence_score": 0.5,
       "source": "worker_rationale_1",
-      "target": "pgmq_queuemessage",
-      "confidence_score": 0.5
+      "target": "pgmq_queuemessage"
     },
     {
       "relation": "uses",
@@ -9209,9 +9209,9 @@
       "weight": 0.8,
       "_src": "worker_rationale_52",
       "_tgt": "pgmq_queuemessage",
+      "confidence_score": 0.5,
       "source": "worker_rationale_52",
-      "target": "pgmq_queuemessage",
-      "confidence_score": 0.5
+      "target": "pgmq_queuemessage"
     },
     {
       "relation": "uses",
@@ -9221,9 +9221,9 @@
       "weight": 0.8,
       "_src": "worker_rationale_73",
       "_tgt": "pgmq_queuemessage",
+      "confidence_score": 0.5,
       "source": "worker_rationale_73",
-      "target": "pgmq_queuemessage",
-      "confidence_score": 0.5
+      "target": "pgmq_queuemessage"
     },
     {
       "relation": "uses",
@@ -9233,9 +9233,9 @@
       "weight": 0.8,
       "_src": "worker_rationale_89",
       "_tgt": "pgmq_queuemessage",
+      "confidence_score": 0.5,
       "source": "worker_rationale_89",
-      "target": "pgmq_queuemessage",
-      "confidence_score": 0.5
+      "target": "pgmq_queuemessage"
     },
     {
       "relation": "contains",
@@ -9676,8 +9676,8 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L30",
       "weight": 1.0,
-      "_src": "pgmq_init_queue_pool",
-      "_tgt": "config_get_settings",
+      "_src": "config_get_settings",
+      "_tgt": "pgmq_init_queue_pool",
       "source": "config_get_settings",
       "target": "pgmq_init_queue_pool"
     },
@@ -10744,8 +10744,8 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/app.py",
       "source_location": "L21",
       "weight": 1.0,
-      "_src": "app_lifespan",
-      "_tgt": "pgmq_init_queue_pool",
+      "_src": "pgmq_init_queue_pool",
+      "_tgt": "app_lifespan",
       "source": "pgmq_init_queue_pool",
       "target": "app_lifespan"
     },
@@ -10768,8 +10768,8 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/app.py",
       "source_location": "L57",
       "weight": 1.0,
-      "_src": "app_lifespan",
-      "_tgt": "pgmq_close_queue_pool",
+      "_src": "pgmq_close_queue_pool",
+      "_tgt": "app_lifespan",
       "source": "pgmq_close_queue_pool",
       "target": "app_lifespan"
     },
@@ -10864,8 +10864,8 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/routers/jobs.py",
       "source_location": "L74",
       "weight": 1.0,
-      "_src": "jobs_retry_document",
-      "_tgt": "pgmq_send_job",
+      "_src": "pgmq_send_job",
+      "_tgt": "jobs_retry_document",
       "source": "pgmq_send_job",
       "target": "jobs_retry_document"
     },
@@ -10876,8 +10876,8 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/routers/jobs.py",
       "source_location": "L104",
       "weight": 1.0,
-      "_src": "jobs_reprocess_document",
-      "_tgt": "pgmq_send_job",
+      "_src": "pgmq_send_job",
+      "_tgt": "jobs_reprocess_document",
       "source": "pgmq_send_job",
       "target": "jobs_reprocess_document"
     },
@@ -10888,8 +10888,8 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/routers/jobs.py",
       "source_location": "L129",
       "weight": 1.0,
-      "_src": "jobs_trigger_reindex",
-      "_tgt": "pgmq_send_job",
+      "_src": "pgmq_send_job",
+      "_tgt": "jobs_trigger_reindex",
       "source": "pgmq_send_job",
       "target": "jobs_trigger_reindex"
     },
