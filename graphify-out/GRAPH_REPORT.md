@@ -1,7 +1,7 @@
 # Graph Report - /Users/jonathancalixte/Desktop/collab/document-organizer  (2026-04-29)
 
 ## Corpus Check
-- 100 files · ~207,258 words
+- 100 files · ~208,147 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -105,9 +105,9 @@
 - `Better Auth (Planned Supabase Auth Replacement)` --semantically_similar_to--> `supabase.server.ts (Server-Side Cookie Auth Client)`  [INFERRED] [semantically similar]
   DEPLOY.md → frontend/README.md
 - `loader()` --calls--> `createSupabaseClient()`  [INFERRED]
+  /Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/auth/login.tsx → frontend/app/services/supabase.server.ts
+- `loader()` --calls--> `createSupabaseClient()`  [INFERRED]
   /Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx → frontend/app/services/supabase.server.ts
-- `DocumentRecord` --uses--> `CRUD operations for the documents table.`  [INFERRED]
-  backend/models.py → backend/services/document_service.py
 
 ## Hyperedges (group relationships)
 - **Document Ingestion Pipeline: Extract → Classify → Embed → Index** — project_ingestion_pipeline, backend_readme_extraction_service, project_ai_classification, project_embedding_generation, search_analysis_hybrid_search [EXTRACTED 0.95]
