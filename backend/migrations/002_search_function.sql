@@ -36,7 +36,7 @@ AS $$
             1 - (c.embedding <=> query_embedding) AS similarity
         FROM document_chunks c
         JOIN documents d ON d.id = c.document_id
-        WHERE d.user_id = match_user_id
+        WHERE d.user_id::text = match_user_id
           AND d.status = 'READY'
           AND c.embedding IS NOT NULL
           AND (filter_category IS NULL OR d.category = filter_category)
