@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Link, redirect } from "react-router";
 import { createSupabaseClient } from "~/services/supabase.server";
@@ -29,11 +23,11 @@ export const links: Route.LinksFunction = () => [
 
 export function meta() {
   return [
-    { title: "DocSavvy — Stop filing. Just ask." },
+    { title: "DocSavvy — The AI Document Vault for Everything You Own" },
     {
       name: "description",
       content:
-        "DocSavvy is the AI vault that reads, files, and answers questions about every document you own. Two clicks to connect — then talk to your paperwork.",
+        "Turn every PDF, scan, and email attachment into a searchable, AI-powered knowledge vault. Connect Gmail, Drive, and iCloud in two clicks — then ask questions and get cited answers in milliseconds.",
     },
   ];
 }
@@ -67,7 +61,7 @@ export default function Home() {
         <Retrieve />
         <Proof />
         <Multilingual />
-        <Testimonials />
+        {/* <Testimonials /> */}
         <Pricing />
         <FAQ />
         <CTA />
@@ -281,12 +275,31 @@ function GlobalStyle() {
 
       @keyframes ds-rotate { to { transform: rotate(360deg); } }
 
+      .ds-conveyor-arrow { display: none; }
+      @keyframes ds-arrowDown {
+        0% { transform: translateY(-4px); opacity: 0.4; }
+        50% { transform: translateY(0); opacity: 1; }
+        100% { transform: translateY(4px); opacity: 0.4; }
+      }
+
       @media (max-width: 900px) {
+        .ds-main section { padding: 96px 22px; }
+        .ds-main .section-head { margin-bottom: 48px; gap: 14px; }
+        .ds-main .section-head p { font-size: 17px; }
         .ds-trust-grid { grid-template-columns: repeat(3, 1fr) !important; }
         .ds-proof-grid { grid-template-columns: repeat(2, 1fr) !important; }
         .ds-price-grid { grid-template-columns: 1fr !important; }
         .ds-foot-grid { grid-template-columns: 1fr 1fr !important; }
-        .ds-understand-grid, .ds-retrieve-grid, .ds-faq-grid { grid-template-columns: 1fr !important; }
+        .ds-understand-grid, .ds-retrieve-grid, .ds-faq-grid { grid-template-columns: 1fr !important; gap: 40px !important; }
+        .ds-ocr-grid { grid-template-columns: 1fr !important; }
+        .ds-nav-links { display: none !important; }
+        .ds-hero { padding-top: 120px !important; padding-bottom: 48px !important; }
+        .ds-conveyor { height: 320px !important; }
+        .ds-conveyor-sources { width: 150px !important; left: 14px !important; }
+        .ds-conveyor-vault { width: 160px !important; right: 14px !important; }
+        .ds-conveyor-track { padding-left: 180px !important; padding-right: 180px !important; }
+        .ds-conveyor-track > div:first-child { left: 180px !important; right: 180px !important; }
+        .ds-fusion { min-height: 380px !important; padding: 18px !important; }
       }
       @media (max-width: 800px) {
         .ds-folder-grid { grid-template-columns: repeat(2, 1fr) !important; }
@@ -294,6 +307,55 @@ function GlobalStyle() {
         .ds-marquee-grid > :nth-child(2) { display: none; }
         .ds-hero-demo-grid { grid-template-columns: 1fr !important; }
         .ds-hero-sidebar { display: none !important; }
+      }
+      @media (max-width: 640px) {
+        .ds-main section { padding: 72px 16px; }
+        .ds-main .section-head { margin-bottom: 36px; }
+        .ds-main .section-head p { font-size: 16px; }
+        .ds-hero { padding-top: 104px !important; }
+        .ds-hero-h1 { font-size: clamp(44px, 12vw, 64px) !important; letter-spacing: -0.03em !important; }
+        .ds-hero-sub { font-size: 16.5px !important; margin-top: 20px !important; padding: 0 4px; }
+        .ds-hero-cta { gap: 10px !important; margin-top: 28px !important; }
+        .ds-hero-cta .ds-btn { width: 100%; justify-content: center; }
+        .ds-trust-grid { grid-template-columns: repeat(3, 1fr) !important; }
+        .ds-trust-grid > div { padding: 18px 8px !important; }
+        .ds-proof-grid { grid-template-columns: 1fr 1fr !important; gap: 1px !important; }
+        .ds-foot-grid { grid-template-columns: 1fr 1fr !important; gap: 28px 20px !important; }
+        .ds-foot-grid > div:first-child { grid-column: 1 / -1 !important; }
+        .ds-foot-bottom { flex-direction: column !important; align-items: flex-start !important; gap: 16px !important; }
+        .ds-footer { padding: 56px 16px 32px !important; }
+        .ds-conveyor {
+          height: auto !important;
+          min-height: 0 !important;
+          padding: 20px !important;
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 18px !important;
+        }
+        .ds-conveyor-track { display: none !important; }
+        .ds-conveyor-sources,
+        .ds-conveyor-vault {
+          position: static !important;
+          width: 100% !important;
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 10px !important;
+          inset: auto !important;
+        }
+        .ds-conveyor-vault .ds-label { text-align: left !important; }
+        .ds-conveyor-arrow { display: flex !important; }
+        .ds-ocr-grid { grid-template-columns: 1fr !important; }
+        .ds-fusion { min-height: 340px !important; padding: 14px !important; }
+        .ds-pricing-toggle { transform: scale(0.95); }
+        .ds-pill { font-size: 10px !important; padding: 5px 10px 5px 7px !important; }
+        .ds-hero-demo-chrome { padding: 12px 14px !important; }
+        .ds-hero-chat { padding: 16px !important; }
+      }
+      @media (max-width: 420px) {
+        .ds-main section { padding: 64px 14px; }
+        .ds-trust-grid { grid-template-columns: repeat(2, 1fr) !important; }
+        .ds-folder-grid { grid-template-columns: 1fr !important; }
+        .ds-foot-grid { grid-template-columns: 1fr !important; }
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -679,13 +741,16 @@ function Nav() {
         >
           <Logo />
         </a>
-        <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+        <div
+          className="ds-nav-links"
+          style={{ display: "flex", alignItems: "center", gap: 2 }}
+        >
           {navLinks.map((l) => (
             <NavLink key={l.href} href={l.href} label={l.label} />
           ))}
         </div>
         <Link
-          to="/auth/login"
+          to="/auth/login?tab=login"
           className="ds-btn ds-btn-ghost ds-btn-tiny"
           style={{ marginLeft: 8 }}
         >
@@ -744,8 +809,7 @@ function NavLink({ href, label }: { href: string; label: string }) {
         fontSize: 13.5,
         color: "var(--ink-2)",
         textDecoration: "none",
-        transition:
-          "transform 320ms cubic-bezier(0.16,1,0.3,1), color 200ms",
+        transition: "transform 320ms cubic-bezier(0.16,1,0.3,1), color 200ms",
       }}
       onMouseEnter={(e) => (e.currentTarget.style.color = "var(--ink)")}
       onMouseLeave={(e) => (e.currentTarget.style.color = "var(--ink-2)")}
@@ -785,9 +849,17 @@ const VAULTS: Vault[] = [
     scanLine: "scanning 12,481 documents",
     ms: 42,
     sources: [
-      { name: "lease-amend-2.pdf", tag: "Home · Apr 22", color: "var(--amber)" },
+      {
+        name: "lease-amend-2.pdf",
+        tag: "Home · Apr 22",
+        color: "var(--amber)",
+      },
       { name: "amex-mar.pdf", tag: "Finance · Apr 3", color: "var(--emerald)" },
-      { name: "patel-mri-march.pdf", tag: "Health · Mar 14", color: "var(--cyan)" },
+      {
+        name: "patel-mri-march.pdf",
+        tag: "Health · Mar 14",
+        color: "var(--cyan)",
+      },
     ],
     recents: [
       { n: "lease-amend-2.pdf", t: "2d" },
@@ -807,9 +879,21 @@ const VAULTS: Vault[] = [
     scanLine: "scanning 318 health docs",
     ms: 38,
     sources: [
-      { name: "patel-mri-march.pdf", tag: "Imaging · Mar 14", color: "var(--cyan)" },
-      { name: "Gmail / Dr. Patel", tag: "Inbox · Mar 14", color: "var(--violet)" },
-      { name: "scan-results.heic", tag: "iCloud · Mar 12", color: "var(--sky)" },
+      {
+        name: "patel-mri-march.pdf",
+        tag: "Imaging · Mar 14",
+        color: "var(--cyan)",
+      },
+      {
+        name: "Gmail / Dr. Patel",
+        tag: "Inbox · Mar 14",
+        color: "var(--violet)",
+      },
+      {
+        name: "scan-results.heic",
+        tag: "iCloud · Mar 12",
+        color: "var(--sky)",
+      },
     ],
     recents: [
       { n: "patel-mri-march.pdf", t: "Mar" },
@@ -829,9 +913,21 @@ const VAULTS: Vault[] = [
     scanLine: "scanning 1,204 finance docs",
     ms: 51,
     sources: [
-      { name: "amex-jan.pdf", tag: "Statement · Feb 2", color: "var(--emerald)" },
-      { name: "amex-feb.pdf", tag: "Statement · Mar 2", color: "var(--emerald)" },
-      { name: "amex-mar.pdf", tag: "Statement · Apr 2", color: "var(--emerald)" },
+      {
+        name: "amex-jan.pdf",
+        tag: "Statement · Feb 2",
+        color: "var(--emerald)",
+      },
+      {
+        name: "amex-feb.pdf",
+        tag: "Statement · Mar 2",
+        color: "var(--emerald)",
+      },
+      {
+        name: "amex-mar.pdf",
+        tag: "Statement · Apr 2",
+        color: "var(--emerald)",
+      },
       { name: "venmo-q1.csv", tag: "Export · Apr 4", color: "var(--violet)" },
     ],
     recents: [
@@ -853,7 +949,11 @@ const VAULTS: Vault[] = [
     ms: 34,
     sources: [
       { name: "lease-2024.pdf", tag: "p7 · Renewal", color: "var(--amber)" },
-      { name: "lease-amend-2.pdf", tag: "Home · Apr 22", color: "var(--amber)" },
+      {
+        name: "lease-amend-2.pdf",
+        tag: "Home · Apr 22",
+        color: "var(--amber)",
+      },
     ],
     recents: [
       { n: "lease-amend-2.pdf", t: "Apr" },
@@ -873,8 +973,16 @@ const VAULTS: Vault[] = [
     scanLine: "scanning 284 travel docs",
     ms: 46,
     sources: [
-      { name: "united-statement.pdf", tag: "Apr · Mileage", color: "var(--sky)" },
-      { name: "delta-statement.pdf", tag: "Apr · SkyMiles", color: "var(--sky)" },
+      {
+        name: "united-statement.pdf",
+        tag: "Apr · Mileage",
+        color: "var(--sky)",
+      },
+      {
+        name: "delta-statement.pdf",
+        tag: "Apr · SkyMiles",
+        color: "var(--sky)",
+      },
       { name: "Gmail / United", tag: "Inbox · Apr 7", color: "var(--violet)" },
     ],
     recents: [
@@ -895,7 +1003,11 @@ const VAULTS: Vault[] = [
     scanLine: "scanning 4,910 receipts",
     ms: 29,
     sources: [
-      { name: "apple-w2814091.pdf", tag: "Order · Feb 12", color: "var(--violet)" },
+      {
+        name: "apple-w2814091.pdf",
+        tag: "Order · Feb 12",
+        color: "var(--violet)",
+      },
       { name: "Gmail / Apple", tag: "Inbox · Feb 12", color: "var(--violet)" },
     ],
     recents: [
@@ -912,6 +1024,8 @@ function Hero() {
   const [stage, setStage] = useState(0);
   const [typed, setTyped] = useState("");
   const [paused, setPaused] = useState(false);
+  const [userPicked, setUserPicked] = useState(false);
+  const [pickTick, setPickTick] = useState(0);
   const isReduced = reduced();
   const vault = VAULTS[vaultIdx];
 
@@ -921,7 +1035,7 @@ function Hero() {
       setTyped(vault.q);
       return;
     }
-    if (paused) return;
+    if (paused || userPicked) return;
     const sched = [
       Math.max(900, vault.q.length * 22),
       550,
@@ -938,10 +1052,14 @@ function Hero() {
       });
     }, sched[stage]);
     return () => clearTimeout(t);
-  }, [stage, vaultIdx, isReduced, paused, vault.q, vault.a]);
+  }, [stage, vaultIdx, isReduced, paused, userPicked, vault.q, vault.a]);
 
   useEffect(() => {
     if (isReduced) {
+      setTyped(vault.q);
+      return;
+    }
+    if (userPicked) {
       setTyped(vault.q);
       return;
     }
@@ -962,16 +1080,22 @@ function Hero() {
       };
     }
     if (stage > 0) setTyped(vault.q);
-  }, [stage, vaultIdx, isReduced, vault.q]);
+  }, [stage, vaultIdx, isReduced, userPicked, vault.q]);
 
   const pickVault = (i: number) => {
+    // Simulate real app interaction: the question appears instantly and
+    // the answer begins streaming within ~44ms. Stops the auto-cycle so
+    // the user's selection doesn't get overwritten.
+    setUserPicked(true);
     setVaultIdx(i);
-    setStage(0);
-    setTyped("");
+    setTyped(VAULTS[i].q);
+    setStage(2);
+    setPickTick((n) => n + 1);
   };
 
   return (
     <section
+      className="ds-hero"
       style={{ paddingTop: 160, paddingBottom: 80 }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -987,18 +1111,14 @@ function Hero() {
           >
             <span className="ds-pill">
               <span className="ds-dot" />
-              <span>
-                Now reading{" "}
-                <span style={{ color: "var(--ink)" }}>
-                  Gmail · iCloud · Drive
-                </span>
-              </span>
+              <span>The end of paper chaos</span>
             </span>
           </div>
         </Reveal>
 
         <Reveal delay={80}>
           <h1
+            className="ds-hero-h1"
             style={{
               textAlign: "center",
               fontSize: "clamp(56px, 7.8vw, 116px)",
@@ -1016,6 +1136,7 @@ function Hero() {
 
         <Reveal delay={160}>
           <p
+            className="ds-hero-sub"
             style={{
               textAlign: "center",
               fontSize: 19,
@@ -1026,21 +1147,23 @@ function Hero() {
               textWrap: "pretty",
             }}
           >
-            DocSavvy is the AI vault that{" "}
+            DocSavvy is the AI-powered document vault that{" "}
             <span className="ds-serif" style={{ color: "var(--ink-2)" }}>
               reads
             </span>
-            , files, and answers questions about every document you own. Two
-            clicks to connect. Then talk to your paperwork like it's a{" "}
+            , files, and answers across every PDF, scan, and email attachment
+            you own. Connect your sources in two clicks — and turn a decade of
+            paperwork into{" "}
             <span className="ds-serif" style={{ color: "var(--ink-2)" }}>
-              friend
+              instant
             </span>
-            .
+            , cited answers.
           </p>
         </Reveal>
 
         <Reveal delay={240}>
           <div
+            className="ds-hero-cta"
             style={{
               display: "flex",
               gap: 12,
@@ -1076,7 +1199,7 @@ function Hero() {
                   />
                   <path d="M5.5 4.5l4 2.5-4 2.5v-5z" fill="currentColor" />
                 </svg>
-                Watch the 60-second tour
+                Watch the 60-second demo
               </a>
             </Magnetic>
           </div>
@@ -1090,6 +1213,7 @@ function Hero() {
                 vaultIdx={vaultIdx}
                 stage={stage}
                 typed={typed}
+                pickTick={pickTick}
                 onPickVault={pickVault}
               />
             </Tilt>
@@ -1108,7 +1232,7 @@ function Hero() {
               textTransform: "uppercase",
             }}
           >
-            End-to-end encrypted · Your vault, your keys
+            End-to-end encrypted
           </p>
         </Reveal>
       </div>
@@ -1121,12 +1245,14 @@ function HeroDemo({
   vaultIdx,
   stage,
   typed,
+  pickTick,
   onPickVault,
 }: {
   vault: Vault;
   vaultIdx: number;
   stage: number;
   typed: string;
+  pickTick: number;
   onPickVault: (i: number) => void;
 }) {
   return (
@@ -1447,7 +1573,7 @@ function HeroDemo({
               </div>
 
               <StreamingAnswer
-                key={`ans-${vaultIdx}`}
+                key={`ans-${vaultIdx}-${pickTick}`}
                 text={vault.a}
                 active={stage >= 2}
               />
@@ -1459,8 +1585,7 @@ function HeroDemo({
                   gap: 12,
                   marginTop: 14,
                   opacity: stage >= 2 ? 1 : 0,
-                  transition:
-                    "opacity 500ms cubic-bezier(0.16,1,0.3,1) 600ms",
+                  transition: "opacity 500ms cubic-bezier(0.16,1,0.3,1) 600ms",
                   fontSize: 12,
                   color: "var(--ink-4)",
                 }}
@@ -1597,9 +1722,7 @@ function SidebarRow({
             height: 6,
             borderRadius: 999,
             background: dot,
-            boxShadow: active
-              ? `0 0 0 3px rgba(${accentRgb},0.18)`
-              : "none",
+            boxShadow: active ? `0 0 0 3px rgba(${accentRgb},0.18)` : "none",
             transition: "box-shadow 260ms",
           }}
         />
@@ -1745,16 +1868,36 @@ const iconBtn: CSSProperties = {
  * TRUST STRIP
  * ============================================================================ */
 
+const CONNECTOR_ICONS: Record<string, string> = {
+  // Simple Icons brand paths (24x24)
+  Gmail:
+    "M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z",
+  iCloud:
+    "M13.762 4.29a6.51 6.51 0 0 0-5.669 3.332 3.571 3.571 0 0 0-1.558-.36 3.571 3.571 0 0 0-3.516 3A4.918 4.918 0 0 0 0 14.796a4.918 4.918 0 0 0 4.92 4.914 4.93 4.93 0 0 0 .617-.045h14.42c2.305-.272 4.041-2.258 4.043-4.589v-.009a4.594 4.594 0 0 0-3.727-4.508 6.51 6.51 0 0 0-6.511-6.27z",
+  Drive:
+    "M12.01 1.485c-2.082 0-3.754.02-3.743.047.01.02 1.708 3.001 3.774 6.62l3.76 6.574h3.76c2.081 0 3.753-.02 3.742-.047-.013-.02-1.71-3.001-3.776-6.62l-3.76-6.574zM7.25 3.225a789.828 789.861 0 0 0-3.43 6.073C1.78 12.83.05 15.873.02 15.937c-.05.116.508 1.108 2.682 4.776l.21.357 1.89-3.292 1.892-3.293 1.935-3.397c1.066-1.869 1.939-3.408 1.939-3.422 0-.013-.87-1.555-1.936-3.426a635.13 635.16 0 0 1-1.943-3.427c-.007-.01-1.558 2.69-3.444 6.001zm6.84 10.481c-1.056.005-1.952.013-1.992.018-.058.008-.293.4-1.135 1.886-.585 1.035-1.06 1.892-1.055 1.903.005.013 3.487.022 7.74.022h7.731l.252-.444c.715-1.255 1.323-2.345 1.319-2.359-.014-.013-9.749-.026-12.86-.026z",
+  Dropbox:
+    "M6 1.807L0 5.629l6 3.822 6-3.822zm12 0l-6 3.822 6 3.822 6-3.822zM0 13.274l6 3.822 6-3.822-6-3.822zm18-3.822l-6 3.822 6 3.822 6-3.822zM6 18.371l6 3.822 6-3.822-6-3.822z",
+  Notion:
+    "M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.981-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.887l-15.177.887c-.56.047-.747.327-.747.933zm14.337.745c.093.42 0 .84-.42.888l-.7.14v10.264c-.608.327-1.168.514-1.635.514-.748 0-.935-.234-1.495-.933l-4.577-7.186v6.952L12.21 19s0 .84-1.168.84l-3.222.186c-.093-.186 0-.653.327-.746l.84-.233V9.854L7.822 9.76c-.094-.42.14-1.026.793-1.073l3.456-.233 4.764 7.279v-6.44l-1.215-.139c-.093-.514.28-.887.747-.933z",
+  Outlook:
+    "M21.386.038H7.116A2.521 2.521 0 0 0 4.59 2.563v.476L13.948 6l9.953-2.961V2.563A2.522 2.522 0 0 0 21.386.038zm2.515 4.097-9.953 6.622L4.59 4.626V18.31l9.953 5.652 9.34-5.337c.003-.06.018-4.69.018-14.49zM5.681 5.292h6.503v6.504H5.681zm0 7.594h6.503v6.503H5.681z",
+  OneDrive:
+    "M12.041 6.181c.875-.062 1.75 0 2.563.25.812.25 1.562.625 2.25 1.125.687.5 1.25 1.125 1.687 1.812.438.688.75 1.5.875 2.313.625-.063 1.25 0 1.875.187.625.188 1.187.5 1.687.938.5.437.876 1 1.126 1.625.25.625.375 1.312.312 2-.063.687-.25 1.312-.625 1.875-.376.562-.876 1.062-1.501 1.375-.625.312-1.312.5-2 .5H6.665c-.812 0-1.625-.188-2.375-.563-.75-.375-1.376-.875-1.876-1.5-.5-.625-.875-1.375-1.062-2.187-.188-.813-.188-1.625 0-2.438.187-.813.5-1.5 1-2.125.5-.625 1.124-1.125 1.812-1.5-.063-.625 0-1.25.187-1.875.187-.625.5-1.187.937-1.687.438-.5.938-.875 1.563-1.125.625-.25 1.25-.375 1.937-.313.376-.625.876-1.187 1.501-1.625.625-.437 1.312-.75 2.062-.875z",
+  Upload: "M12 2L6 8h4v8h4V8h4zm-9 18h18v2H3z",
+  Scanner: "M3 4h18v4H3zm2 6h14v10H5zm2 2v6h10v-6zm1 1h8v1H8zm0 2h8v1H8z",
+};
+
 const CONNECTORS = [
-  { name: "Gmail", glyph: "M", c: "#EA4335" },
-  { name: "iCloud", glyph: "☁", c: "#60A5FA" },
-  { name: "Drive", glyph: "△", c: "#FBBF24" },
-  { name: "Dropbox", glyph: "◆", c: "#22D3EE" },
-  { name: "Notion", glyph: "N", c: "#F6F6F7" },
-  { name: "Outlook", glyph: "O", c: "#6366F1" },
-  { name: "Box", glyph: "■", c: "#34D399" },
-  { name: "OneDrive", glyph: "☁", c: "#8B5CF6" },
-  { name: "Scanner", glyph: "▣", c: "#F87171" },
+  { name: "Gmail", c: "#EA4335" },
+  { name: "iCloud", c: "#3693F3" },
+  { name: "Drive", c: "#FBBC04" },
+  { name: "Dropbox", c: "#0061FF" },
+  { name: "Notion", c: "#F6F6F7" },
+  { name: "Outlook", c: "#0078D4" },
+  { name: "Upload", c: "#34D399" },
+  { name: "OneDrive", c: "#0364B8" },
+  { name: "Scanner", c: "#F87171" },
 ];
 
 function TrustStrip() {
@@ -1766,7 +1909,7 @@ function TrustStrip() {
             className="ds-label"
             style={{ textAlign: "center", marginBottom: 28 }}
           >
-            Reads from where your documents already live
+            Connects with the tools where your documents already live
           </p>
         </Reveal>
         <Reveal delay={120}>
@@ -1792,18 +1935,9 @@ function TrustStrip() {
   );
 }
 
-function ConnectorCell({
-  name,
-  glyph,
-  c,
-  i,
-}: {
-  name: string;
-  glyph: string;
-  c: string;
-  i: number;
-}) {
+function ConnectorCell({ name, c, i }: { name: string; c: string; i: number }) {
   const [hover, setHover] = useState(false);
+  const path = CONNECTOR_ICONS[name];
   return (
     <div
       onMouseEnter={() => setHover(true)}
@@ -1832,14 +1966,19 @@ function ConnectorCell({
             ? `linear-gradient(180deg, ${c}, ${c}cc)`
             : "rgba(255,255,255,0.04)",
           border: `1px solid ${hover ? c : "var(--line)"}`,
-          fontFamily: "Geist Mono, monospace",
-          fontSize: 16,
-          fontWeight: 600,
           transition: "all 320ms cubic-bezier(0.16,1,0.3,1)",
           boxShadow: hover ? `0 8px 28px ${c}55` : "none",
         }}
       >
-        {glyph}
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden
+        >
+          <path d={path} />
+        </svg>
       </span>
       <span style={{ fontSize: 12.5, color: "var(--ink-2)" }}>{name}</span>
       <span
@@ -1873,13 +2012,14 @@ function Ingest() {
         <div className="section-head">
           <span className="ds-label">01 · Ingest</span>
           <h2>
-            However your papers show up,{" "}
-            <span className="ds-serif">we're</span> already there.
+            Ingest from every channel —{" "}
+            <span className="ds-serif">automatically</span>.
           </h2>
           <p>
-            Connect Gmail, iCloud, Drive, or drop a folder. DocSavvy pulls every
-            PDF, image, and email attachment in the background — no folders to
-            make, no rules to write.
+            Connect Gmail, iCloud, Google Drive, Dropbox, or drop in a folder.
+            DocSavvy continuously syncs every PDF, image, and email attachment
+            in the background — no manual filing, no brittle rules, no missed
+            documents.
           </p>
         </div>
         <Reveal>
@@ -1921,7 +2061,7 @@ function Conveyor() {
 
   return (
     <div
-      className="ds-surface"
+      className="ds-surface ds-conveyor"
       style={{
         position: "relative",
         height: 380,
@@ -1941,6 +2081,7 @@ function Conveyor() {
       />
 
       <div
+        className="ds-conveyor-sources"
         style={{
           position: "absolute",
           left: 24,
@@ -1963,6 +2104,7 @@ function Conveyor() {
       </div>
 
       <div
+        className="ds-conveyor-track"
         style={{
           position: "absolute",
           inset: 0,
@@ -2008,6 +2150,44 @@ function Conveyor() {
       </div>
 
       <div
+        className="ds-conveyor-arrow"
+        aria-hidden
+        style={{
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 8,
+          color: "var(--ink-3)",
+          fontSize: 12,
+          letterSpacing: "0.08em",
+          textTransform: "uppercase",
+          fontFamily: "Geist Mono, monospace",
+        }}
+      >
+        <span
+          style={{
+            display: "inline-flex",
+            animation: "ds-arrowDown 1600ms ease-in-out infinite",
+          }}
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 5v14" />
+            <path d="m19 12-7 7-7-7" />
+          </svg>
+        </span>
+        <span style={{ fontSize: 10.5 }}>auto-synced</span>
+      </div>
+
+      <div
+        className="ds-conveyor-vault"
         style={{
           position: "absolute",
           right: 24,
@@ -2067,10 +2247,7 @@ function SourceCard({ name }: { name: string }) {
       />
       {name}
       <span style={{ flex: 1 }} />
-      <span
-        className="ds-mono"
-        style={{ fontSize: 10, color: "var(--ink-4)" }}
-      >
+      <span className="ds-mono" style={{ fontSize: 10, color: "var(--ink-4)" }}>
         SYNC
       </span>
     </div>
@@ -2080,7 +2257,13 @@ function SourceCard({ name }: { name: string }) {
 function FlyingDoc({
   doc,
 }: {
-  doc: { id: number; src: string; kind: "pdf" | "img" | "eml"; name: string; delay: number };
+  doc: {
+    id: number;
+    src: string;
+    kind: "pdf" | "img" | "eml";
+    name: string;
+    delay: number;
+  };
 }) {
   const lane = doc.id % 5;
   const top = 30 + lane * 12 + (doc.id % 2 ? -4 : 4);
@@ -2260,13 +2443,14 @@ function Understand() {
           <div className="section-head" style={{ marginBottom: 0 }}>
             <span className="ds-label">02 · Understand</span>
             <h2>
-              It actually <span className="ds-serif">reads</span> your
-              documents.
+              Layout-aware AI that <span className="ds-serif">truly</span> reads
+              your documents.
             </h2>
             <p>
-              Layout-aware OCR plus a vision model resolves names, amounts,
-              dates, and parties — even on a crumpled scan of a 1998 lease.
-              Every field is cited back to a pixel on the page.
+              Advanced OCR and vision models extract names, amounts, dates, and
+              parties — even from crumpled scans, handwritten notes, and
+              multi-column layouts. Every field is cited back to its exact pixel
+              on the page, so you can trust every answer.
             </p>
             <ul
               style={{
@@ -2279,9 +2463,9 @@ function Understand() {
               }}
             >
               {[
-                "Handwriting + multi-column layouts",
-                "32 languages, mixed scripts on one page",
-                "Cited back to pixel coordinates",
+                "Handwriting, tables, and multi-column layouts",
+                "32+ languages, including mixed-script documents",
+                "Pixel-precise citations on every extracted field",
               ].map((l) => (
                 <li
                   key={l}
@@ -2333,7 +2517,7 @@ function OcrDemo() {
 
   return (
     <div
-      className="ds-surface"
+      className="ds-surface ds-ocr-grid"
       style={{
         padding: 0,
         overflow: "hidden",
@@ -2437,8 +2621,7 @@ function OcrDemo() {
                   stage === 0
                     ? "ds-sweep 1400ms cubic-bezier(0.16,1,0.3,1) forwards"
                     : "none",
-                transform:
-                  stage === 0 ? undefined : "translateY(360px)",
+                transform: stage === 0 ? undefined : "translateY(360px)",
                 opacity: stage === 0 ? 1 : 0,
               }}
             />
@@ -2603,9 +2786,7 @@ function Stat({
 }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-      <span
-        style={{ fontSize: 22, fontWeight: 500, letterSpacing: "-0.02em" }}
-      >
+      <span style={{ fontSize: 22, fontWeight: 500, letterSpacing: "-0.02em" }}>
         <CountUp to={n} decimals={decimals} suffix={suffix} />
       </span>
       <span
@@ -2651,13 +2832,14 @@ function Organize() {
         <div className="section-head">
           <span className="ds-label">03 · Organize</span>
           <h2>
-            Finally. Never name <span className="ds-serif">another</span>{" "}
-            folder.
+            Auto-filing that <span className="ds-serif">learns</span> how you
+            think.
           </h2>
           <p>
-            DocSavvy reads each document and files it where it belongs — Health,
-            Finance, Home, whatever you've taught it. You can rename a folder
-            once. It will remember forever.
+            Every document lands in the right place the moment it arrives.
+            Health, Finance, Home, Travel, Receipts — DocSavvy reads what's
+            inside and shelves it for you. Nothing to drag, nothing to rename,
+            nothing to remember.
           </p>
         </div>
         <Reveal>
@@ -2796,7 +2978,7 @@ function Filer() {
             textTransform: "uppercase",
           }}
         >
-          Auto-filing · learns your taxonomy in ~12 documents
+          AI-powered auto-filing · zero folders to manage
         </span>
         <span style={{ display: "inline-flex", gap: 6 }}>
           {CYCLE.map((_, i) => (
@@ -2858,10 +3040,7 @@ function DocCard({ name }: { name: string }) {
         />
       </span>
       <div style={{ display: "flex", flexDirection: "column" }}>
-        <span
-          className="ds-mono"
-          style={{ fontSize: 12, color: "var(--ink)" }}
-        >
+        <span className="ds-mono" style={{ fontSize: 12, color: "var(--ink)" }}>
           {name}
         </span>
         <span
@@ -2949,13 +3128,12 @@ function Retrieve() {
           <div className="section-head" style={{ marginBottom: 0 }}>
             <span className="ds-label">04 · Retrieve</span>
             <h2>
-              Ask it the way <span className="ds-serif">you'd</span> ask a
-              friend.
+              Ask it like you'd <span className="ds-serif">ask</span> a friend.
             </h2>
             <p>
-              Two retrievers run in parallel — semantic for meaning, keyword for
-              exact phrases — then a fusion ranker decides what actually answers
-              the question. P50 latency: 38ms.
+              Type the way you think. DocSavvy understands what you mean — not
+              just what you typed — and points to the exact line in the exact
+              document. Answers arrive in a blink, with receipts.
             </p>
             <div
               style={{
@@ -2968,18 +3146,18 @@ function Retrieve() {
               {[
                 {
                   c: "var(--violet)",
-                  h: "Semantic",
-                  b: "Vector retrieval over 1024-dim embeddings — finds the meaning.",
+                  h: "Understands meaning",
+                  b: "Ask in plain English — or any of 32 languages — and find what you mean, even when you don't remember the exact words.",
                 },
                 {
                   c: "var(--cyan)",
-                  h: "Keyword",
-                  b: "BM25 over the original text — catches names, IDs, exact phrases.",
+                  h: "Catches every detail",
+                  b: "Specific names, account numbers, dates, dollar amounts. Nothing slips through, even in 12,000-document vaults.",
                 },
                 {
                   c: "var(--emerald)",
-                  h: "Fusion ranker",
-                  b: "Reciprocal rank fusion plus cross-encoder rerank on the top 40.",
+                  h: "Always cited",
+                  b: "Every answer links to the source page. Tap to see the highlighted line in the original document.",
                 },
               ].map((r) => (
                 <div
@@ -3034,7 +3212,7 @@ function FusionArcs() {
   const isReduced = reduced();
   return (
     <div
-      className="ds-surface"
+      className="ds-surface ds-fusion"
       style={{
         padding: 24,
         position: "relative",
@@ -3310,8 +3488,8 @@ function Proof() {
             <div className="section-head" style={{ marginBottom: 0 }}>
               <span className="ds-label">Proof · April 2026</span>
               <h2>
-                The numbers <span className="ds-serif">your</span> vault stands
-                on.
+                The numbers our customers{" "}
+                <span className="ds-serif">count</span> on.
               </h2>
             </div>
             <span
@@ -3492,11 +3670,12 @@ function Multilingual() {
         <div className="section-head">
           <span className="ds-label">05 · Multilingual</span>
           <h2>
-            It speaks <span className="ds-serif">your</span> language.
+            Speaks <span className="ds-serif">every</span> language you do.
           </h2>
           <p>
-            Mixed scripts, code-switched sentences, handwritten margins —
-            DocSavvy reads them and answers in the same language you wrote in.
+            Mixed scripts, code-switched sentences, regional dialects, even
+            handwritten margins — DocSavvy understands documents in dozens of
+            languages and replies in the same language you asked.
           </p>
         </div>
 
@@ -3724,9 +3903,12 @@ function Testimonials() {
             margin: "0 auto 48px",
           }}
         >
-          <span className="ds-label">Loved by people with too much paper</span>
+          <span className="ds-label">
+            Loved by people drowning in paperwork
+          </span>
           <h2 style={{ textAlign: "center" }}>
-            People who <span className="ds-serif">stay</span>.
+            Stories from customers who <span className="ds-serif">stopped</span>{" "}
+            filing.
           </h2>
         </div>
       </div>
@@ -3871,7 +4053,7 @@ function Pricing() {
     {
       name: "Free",
       price: 0,
-      blurb: "Try the vault. Up to 100 documents.",
+      blurb: "Try the vault — up to 100 documents.",
       feats: ["100 docs", "1 connector", "Ask in 3 languages", "7-day history"],
       cta: "Start free",
       featured: false,
@@ -3879,13 +4061,13 @@ function Pricing() {
     {
       name: "Pro",
       price: annual ? 12 : 16,
-      blurb: "For one mind, all paperwork.",
+      blurb: "For individuals serious about their paperwork.",
       feats: [
         "Unlimited docs",
         "All 9 connectors",
-        "32 languages",
+        "32+ languages",
         "Cited answers",
-        "Vault encryption",
+        "End-to-end encryption",
         "Priority retrieval",
       ],
       cta: "Start 14-day trial",
@@ -3894,7 +4076,7 @@ function Pricing() {
     {
       name: "Family",
       price: annual ? 24 : 32,
-      blurb: "Up to 5 vaults, shared shelf.",
+      blurb: "For households — 5 vaults plus a shared shelf.",
       feats: [
         "Everything in Pro",
         "5 private vaults",
@@ -3920,7 +4102,8 @@ function Pricing() {
         >
           <span className="ds-label">Pricing</span>
           <h2 style={{ textAlign: "center" }}>
-            Start free. <span className="ds-serif">Stay</span> free if you like.
+            Simple pricing. <span className="ds-serif">Start</span> free, scale
+            when you need to.
           </h2>
         </div>
 
@@ -4000,8 +4183,8 @@ function Pricing() {
               color: "var(--ink-4)",
             }}
           >
-            Cancel any time. Your vault stays — exports as a zip of cited
-            markdown.
+            Cancel anytime. Your vault stays yours — full export to a zip of
+            cited markdown plus original files.
           </p>
         </Reveal>
       </div>
@@ -4073,9 +4256,7 @@ function PriceCard({
             justifyContent: "space-between",
           }}
         >
-          <span
-            style={{ fontSize: 14, color: "var(--ink)", fontWeight: 500 }}
-          >
+          <span style={{ fontSize: 14, color: "var(--ink)", fontWeight: 500 }}>
             {name}
           </span>
           {featured && (
@@ -4175,19 +4356,19 @@ function PriceCard({
 const FAQS = [
   {
     q: "Where do my documents actually live?",
-    a: "On disks you control. Vaults are encrypted with your key — we don't hold a copy. You can move a vault between devices in one click.",
+    a: "On infrastructure you control. Every vault is encrypted with your own key — we never hold a copy. Move a vault between devices in a single click.",
   },
   {
     q: "What happens if I cancel?",
-    a: "Your vault exports as a zip of cited markdown plus the original files. No lock-in, ever. You can re-import to anything else.",
+    a: "You take everything with you. Vaults export as a zip of cited markdown plus the original files. No lock-in, no hostage data — re-import to anything else.",
   },
   {
-    q: "Does it train on my documents?",
-    a: "No. Embeddings and answers are generated per-vault, isolated, and never used for training. Read the threat model — we publish it.",
+    q: "Does DocSavvy train on my documents?",
+    a: "Never. Embeddings and answers are generated per-vault, fully isolated, and excluded from any model training. Our threat model is published publicly.",
   },
   {
     q: "Can I share a vault with someone?",
-    a: "Family plan supports five vaults plus a shared shelf. Each member keeps their own private vault — sharing is opt-in, document by document.",
+    a: "Yes. The Family plan supports five private vaults plus a shared shelf. Sharing is opt-in at the document level — every member keeps their own private space.",
   },
   {
     q: "How does it handle handwriting and old scans?",
@@ -4195,7 +4376,7 @@ const FAQS = [
   },
   {
     q: "What if I have ten thousand receipts?",
-    a: "Bulk ingest is parallel — 12,000 documents averages 47 minutes on a fresh account. Pro removes the per-batch cap.",
+    a: "Bulk ingestion runs in parallel — 12,000 documents averages 47 minutes on a fresh account. Pro removes the per-batch cap entirely.",
   },
 ];
 
@@ -4215,11 +4396,12 @@ function FAQ() {
           <div className="section-head" style={{ marginBottom: 0 }}>
             <span className="ds-label">FAQ</span>
             <h2>
-              Questions, <span className="ds-serif">honestly</span> answered.
+              Questions, <span className="ds-serif">transparently</span>{" "}
+              answered.
             </h2>
             <p>
-              Math-honest answers. If we don't know, we say so. If a number
-              changes, we update the page.
+              No fine print. If we don't know, we say so. When numbers change,
+              we update this page.
             </p>
           </div>
         </Reveal>
@@ -4489,7 +4671,7 @@ function CTA() {
             textTransform: "uppercase",
           }}
         >
-          Free forever · 100 docs · No card
+          Free forever · 100 docs · No credit card
         </p>
       </div>
     </section>
@@ -4528,6 +4710,7 @@ function Footer() {
 
   return (
     <footer
+      className="ds-footer"
       style={{
         padding: "80px 32px 40px",
         borderTop: "1px solid var(--line)",
@@ -4556,8 +4739,9 @@ function Footer() {
                 maxWidth: 280,
               }}
             >
-              The AI vault that <span className="ds-serif">reads</span>, files,
-              and answers questions about every document you own.
+              The AI-powered document vault that{" "}
+              <span className="ds-serif">reads</span>, files, and answers
+              questions across every PDF, scan, and email attachment you own.
             </p>
             <span
               className="ds-mono"
@@ -4605,6 +4789,7 @@ function Footer() {
         </div>
 
         <div
+          className="ds-foot-bottom"
           style={{
             marginTop: 56,
             paddingTop: 24,
