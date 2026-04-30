@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => {
       external: [/prisma\/generated/],
     },
     server: {
-      allowedHosts: ["localhost", "6c11-76-71-170-91.ngrok-free.app"],
+      allowedHosts: ["localhost", env.APP_URL].filter(Boolean),
       proxy: {
         // Fallback proxy for when VITE_API_URL is not set (e.g. CI, quick local runs).
         // In normal dev, api.ts uses import.meta.env.VITE_API_URL directly.
