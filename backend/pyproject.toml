@@ -20,6 +20,10 @@ dependencies = [
     "psycopg-pool>=3.2",
     "pgvector>=0.3",
     "sentence-transformers>=3.0",
+    # Pin torch/torchvision as direct deps so the CPU-only index override
+    # in [tool.uv.sources] applies (uv sources only affect direct deps).
+    "torch>=2.4",
+    "torchvision>=0.19",
 ]
 
 [project.optional-dependencies]
@@ -33,3 +37,16 @@ dev = [
 # Do not install the backend package itself — only install its dependencies.
 # Run uvicorn from the repo root: uvicorn backend.app:app
 package = false
+
+# Force CPU-only torch wheels. The worker runs on CPU and does not need
+# CUDA. This avoids ~2.5GB of nvidia-* wheels (cublas, cudnn, cufft,
+# nvshmem, nccl, triton, etc.) that torch 2.8+ pulls in by default and
+# which routinely fail to download on resource-constrained build hosts.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+torchvision = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
