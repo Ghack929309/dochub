@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router";
+import { isChatRoute } from "~/utils/routes";
 import { Icon } from "./Icon";
 
 const tabs = [
@@ -13,11 +14,7 @@ export function TabBar() {
   const location = useLocation();
 
   // Hide on full-screen chat surfaces — chat owns its own bottom (Composer).
-  const isChatRoute =
-    location.pathname === "/chat" ||
-    location.pathname.startsWith("/chat/") ||
-    /^\/documents\/[^/]+\/chat$/.test(location.pathname);
-  if (isChatRoute) return null;
+  if (isChatRoute(location.pathname)) return null;
 
   return (
     <div className="fixed bottom-0 left-0 right-0 bg-bg px-[21px] pt-3 pb-[21px] z-50">

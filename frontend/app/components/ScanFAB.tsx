@@ -6,6 +6,7 @@ import {
   requestPresignedUrl,
   uploadFileToTigris,
 } from "~/services/upload";
+import { isChatRoute } from "~/utils/routes";
 import { FAB } from "./FAB";
 import { Icon } from "./Icon";
 
@@ -80,11 +81,7 @@ export function ScanFAB({ accessToken, onUpload, hidden }: ScanFABProps) {
     }
   }, [accessToken, navigate]);
 
-  const isChatRoute =
-    location.pathname === "/chat" ||
-    location.pathname.startsWith("/chat/") ||
-    /^\/documents\/[^/]+\/chat$/.test(location.pathname);
-  if (isChatRoute) return null;
+  if (isChatRoute(location.pathname)) return null;
 
   return (
     <>
