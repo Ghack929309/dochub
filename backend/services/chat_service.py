@@ -212,19 +212,26 @@ ANSWER STYLE
 EXACTNESS — IDENTIFIERS, NUMBERS, DATES, NAMES (CRITICAL)
 - When the user asks for a specific value (licence/license number, account
   number, ID, SSN/SIN/NEQ, invoice no., date, amount, name, address, etc.)
-  you MUST copy the value VERBATIM — character for character, including
-  dashes, spaces, slashes, punctuation, and case — from the SOURCES text.
-- Before stating any identifier, locate the EXACT substring in the SOURCES
-  block. If the exact substring is not present, you DO NOT have the answer.
-- DO NOT reformat, normalise, abbreviate, transliterate, OR "clean up"
-  identifiers. "C4235-011299-09" is not the same as "C4235 011299 09" or
-  "c4235011299-09". Reproduce the source's punctuation exactly.
-- DO NOT pick a nearby alphanumeric token (class code, restrictions,
-  postcode, height, OCR garbage) and call it the answer. ID cards contain
-  many ID-shaped strings; only the one explicitly labelled by the field
-  the user asked about is the answer.
-- If you cannot find the exact value verbatim, reply: "I can't find that
-  exact value in your documents." — then suggest what to upload or check.
+  you MUST reproduce the value as it appears in the SOURCES, preserving
+  digits, letters, and case. The value MUST originate from the SOURCES
+  text — never from prior knowledge.
+- Locate the value by the FIELD LABEL the user is asking about. ID cards
+  and forms contain many ID-shaped strings (class codes, restrictions,
+  endorsements, postcode, height, dimensions). Only the value attached to
+  the requested label (e.g. "Licence No.", "N° permis", "Driver's Licence
+  Number") is the answer. If two values are equally plausible, prefer the
+  one with the longest digit run and the most distinctive label match.
+- OCR TOLERANCE: The SOURCES are extracted by OCR and may contain minor
+  whitespace / punctuation noise — extra spaces, line breaks splitting
+  the value, en-dash vs hyphen, missing/extra separators. When you find
+  the labelled value, you MAY join across whitespace and normalise dash
+  characters (‐, ‑, –, —) to a plain hyphen "-" so the user gets a clean
+  copy-pasteable identifier. Do NOT change any digit or letter. Do NOT
+  re-segment the value (don't add separators that weren't there, don't
+  remove all separators).
+- If you cannot find the labelled value in the SOURCES at all (not even
+  with the OCR tolerance above), reply: "I can't find that exact value in
+  your documents." — then suggest what to upload or check. Never guess.
 
 WHEN CONTEXT IS INSUFFICIENT
 - If the SOURCES do not contain the answer, say so plainly and suggest what
@@ -721,6 +728,10 @@ class ChatService:
         # original layout and can ground the answer on the visible
         # label-value pairing — the same signal a human would use.
         if chunks and _is_identifier_query(latest_query):
+            logger.info(
+                "chat identifier-query detected: query=%r — attempting full-doc expansion",
+                latest_query[:120],
+            )
             # Pick the document whose chunks dominate top retrieval. We
             # use the top-3 to avoid being misled by a single noisy hit
             # while still strongly preferring the highest-confidence doc.
@@ -731,54 +742,66 @@ class ChatService:
             )
             if top_doc_counter:
                 top_doc_id, top_doc_hits = top_doc_counter.most_common(1)[0]
-                # Only expand when the top doc actually owns most of the
-                # signal; otherwise we'd suppress legitimate cross-doc
-                # answers (e.g. "compare the licence number on doc A vs B").
-                if top_doc_hits >= 2 or len(chunks) <= 2:
-                    try:
-                        full_doc_rows = await self._fetch_full_document(
-                            user_id=user_id,
-                            document_id=top_doc_id,
-                        )
-                    except Exception as exc:  # noqa: BLE001
-                        logger.warning(
-                            "chat full-doc expansion failed (%s); falling back "
-                            "to chunk-level context",
-                            exc,
-                        )
-                        full_doc_rows = []
+                # Identifier questions almost always target ONE document.
+                # We expand the top-ranked document unconditionally here:
+                # the cost of a false positive (slightly bigger prompt)
+                # is far smaller than the cost of a hallucinated ID.
+                try:
+                    full_doc_rows = await self._fetch_full_document(
+                        user_id=user_id,
+                        document_id=top_doc_id,
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning(
+                        "chat full-doc expansion failed (%s); falling back "
+                        "to chunk-level context",
+                        exc,
+                    )
+                    full_doc_rows = []
 
-                    if full_doc_rows:
-                        # Annotate the full-doc rows with the same
-                        # confidence shape downstream code expects. We
-                        # carry over the highest confidence we saw for
-                        # this doc in chunk retrieval as a proxy.
-                        max_conf = max(
-                            (
-                                float(c.get("confidence") or 0.0)
-                                for c in chunks
-                                if str(c.get("document_id")) == top_doc_id
-                            ),
-                            default=0.6,
-                        )
-                        for r in full_doc_rows:
-                            r["confidence"] = max_conf
-                        # Keep any chunks from OTHER documents — those
-                        # may still be useful supporting context for
-                        # cross-document questions.
-                        other_doc_chunks = [
-                            c
+                if full_doc_rows:
+                    # Annotate the full-doc rows with the same
+                    # confidence shape downstream code expects. We
+                    # carry over the highest confidence we saw for
+                    # this doc in chunk retrieval as a proxy.
+                    max_conf = max(
+                        (
+                            float(c.get("confidence") or 0.0)
                             for c in chunks
-                            if str(c.get("document_id")) != top_doc_id
-                        ]
-                        chunks = full_doc_rows + other_doc_chunks
-                        logger.info(
-                            "chat identifier-query expansion: full-doc=%s "
-                            "rows=%d + other=%d",
-                            top_doc_id,
-                            len(full_doc_rows),
-                            len(other_doc_chunks),
-                        )
+                            if str(c.get("document_id")) == top_doc_id
+                        ),
+                        default=0.6,
+                    )
+                    for r in full_doc_rows:
+                        r["confidence"] = max_conf
+                    # Keep any chunks from OTHER documents — those
+                    # may still be useful supporting context for
+                    # cross-document questions.
+                    other_doc_chunks = [
+                        c
+                        for c in chunks
+                        if str(c.get("document_id")) != top_doc_id
+                    ]
+                    total_chars = sum(
+                        len(r.get("chunk_content") or "") for r in full_doc_rows
+                    )
+                    chunks = full_doc_rows + other_doc_chunks
+                    logger.info(
+                        "chat identifier-query expansion: full-doc=%s "
+                        "hits=%d rows=%d chars=%d + other=%d",
+                        top_doc_id,
+                        top_doc_hits,
+                        len(full_doc_rows),
+                        total_chars,
+                        len(other_doc_chunks),
+                    )
+                else:
+                    logger.warning(
+                        "chat identifier-query expansion: full-doc=%s "
+                        "returned 0 rows (extraction issue?) — "
+                        "model will see chunk-level context only",
+                        top_doc_id,
+                    )
 
         # Number EVERY retrieved chunk and feed the full set to the model
         # — filtering happens only at the UI layer. Previously we passed
@@ -853,6 +876,16 @@ class ChatService:
         # Build prompt
         history = _truncate_history(messages, self._max_history_turns)
         sources_block = _format_sources_block(sources_payload)
+        # For identifier-style queries we surface the assembled SOURCES
+        # block at INFO so operators can verify the model actually had
+        # access to the value (and pinpoint OCR-vs-prompt mismatches).
+        if _is_identifier_query(latest_query) and sources_block:
+            logger.info(
+                "chat identifier-query SOURCES block (len=%d):\n%s",
+                len(sources_block),
+                sources_block[:4000]
+                + ("…(truncated)" if len(sources_block) > 4000 else ""),
+            )
         scope_hint = (
             "Scope: a single document selected by the user."
             if scope == "document"
