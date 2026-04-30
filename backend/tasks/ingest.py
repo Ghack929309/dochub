@@ -228,6 +228,7 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
                     "token_count": chunk.get("token_count", len(chunk["text"].split())),
                     "embedding": str(vector) if vector else None,
                     "embedding_model": embedding.model_name,
+                    "meta": chunk.get("meta") or {},
                 }
             )
 
@@ -243,6 +244,7 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
                 "token_count": len(summary_text.split()),
                 "embedding": str(summary_vector) if summary_vector else None,
                 "embedding_model": embedding.model_name,
+                "meta": {"bbox_source": "summary"},
             }
         )
 

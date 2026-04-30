@@ -12,6 +12,13 @@ const tabs = [
 export function TabBar() {
   const location = useLocation();
 
+  // Hide on full-screen chat surfaces — chat owns its own bottom (Composer).
+  const isChatRoute =
+    location.pathname === "/chat" ||
+    location.pathname.startsWith("/chat/") ||
+    /^\/documents\/[^/]+\/chat$/.test(location.pathname);
+  if (isChatRoute) return null;
+
   return (
     <div className="fixed bottom-0 left-0 right-0 bg-bg px-[21px] pt-3 pb-[21px] z-50">
       <div className="flex items-center rounded-[36px] bg-surface h-[62px] p-1 border border-border">

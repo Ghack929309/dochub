@@ -387,6 +387,16 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
             />
           </button>
         )}
+        {doc.status === "READY" && (
+          <button
+            type="button"
+            onClick={() => navigate(`/documents/${doc.id}/chat`)}
+            className="w-9 h-9 rounded-xl bg-accent/15 flex items-center justify-center active:scale-95 transition-transform"
+            aria-label="Ask about this document"
+          >
+            <Icon name="sparkles" size={16} color="#A78BFA" />
+          </button>
+        )}
         <StatusBadge status={doc.status} />
       </div>
 

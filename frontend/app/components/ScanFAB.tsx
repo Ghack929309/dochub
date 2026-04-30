@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import {
   computeSHA256,
   confirmUpload,
@@ -17,6 +17,7 @@ interface ScanFABProps {
 
 export function ScanFAB({ accessToken, onUpload, hidden }: ScanFABProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isScanning, setIsScanning] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -78,6 +79,12 @@ export function ScanFAB({ accessToken, onUpload, hidden }: ScanFABProps) {
       setIsUploading(false);
     }
   }, [accessToken, navigate]);
+
+  const isChatRoute =
+    location.pathname === "/chat" ||
+    location.pathname.startsWith("/chat/") ||
+    /^\/documents\/[^/]+\/chat$/.test(location.pathname);
+  if (isChatRoute) return null;
 
   return (
     <>

@@ -371,3 +371,80 @@ export async function* searchDocumentsStream(
     reader.releaseLock();
   }
 }
+
+// ── Chat ────────────────────────────────────────────────
+
+import type { ChatRequestBody, ChatStreamPhase } from "~/types/chat";
+
+/**
+ * POST /chat/stream — streaming RAG chat completion.
+ *
+ * Yields phase objects as they arrive over SSE. Supports cancellation via
+ * AbortSignal so the React component can abort an in-flight stream cleanly
+ * (e.g. on unmount or user-initiated stop).
+ */
+export async function* chatStream(
+  token: string,
+  body: ChatRequestBody,
+  signal?: AbortSignal,
+): AsyncGenerator<ChatStreamPhase> {
+  const res = await fetch(`${API_BASE}/chat/stream`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify(body),
+    signal,
+  });
+
+  if (!res.ok) {
+    let msg = "Failed to start chat";
+    try {
+      const err = await res.json();
+      if (err.detail) msg = err.detail;
+    } catch {}
+    throw new Error(msg);
+  }
+
+  if (!res.body) {
+    throw new Error("Streaming response body is unavailable");
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  const drainMessage = (message: string): ChatStreamPhase | null => {
+    let data = "";
+    for (const line of message.split("\n")) {
+      if (line.startsWith("data: ")) data += line.slice(6);
+      else if (line.startsWith("data:")) data += line.slice(5);
+    }
+    if (!data) return null;
+    try {
+      return JSON.parse(data) as ChatStreamPhase;
+    } catch {
+      return null;
+    }
+  };
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      let boundary: number;
+      while ((boundary = buffer.indexOf("\n\n")) !== -1) {
+        const message = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+        const phase = drainMessage(message);
+        if (phase) yield phase;
+      }
+    }
+    if (buffer.trim()) {
+      const phase = drainMessage(buffer);
+      if (phase) yield phase;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}

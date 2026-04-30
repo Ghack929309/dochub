@@ -3,6 +3,7 @@ import { Link, useOutletContext } from "react-router";
 import { Icon } from "~/components/Icon";
 import { BottomSheet } from "~/components/BottomSheet";
 import { FilterSheet } from "~/components/FilterSheet";
+import { ChatPill } from "~/components/chat/ChatPill";
 import {
   DEFAULT_DOCUMENT_SORT,
   getDefaultDocumentFilters,
@@ -535,6 +536,9 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
       </div>
 
       <div ref={scrollContainerRef} className="flex-1 overflow-y-auto pb-28">
+        <div className="px-6 pb-4">
+          <ChatPill />
+        </div>
         {displayedDocs.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-4 px-6 py-16 text-center">
             <div className="w-16 h-16 rounded-full bg-surface flex items-center justify-center">

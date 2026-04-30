@@ -57,8 +57,14 @@ class Settings(BaseSettings):
     # OpenAI (Phase 4+)
     openai_api_key: str = ""
     openai_chat_model: str = "gpt-4o-mini"
+    openai_chat_model_conversational: str = "gpt-4o"
     openai_embedding_model: str = "text-embedding-3-large"
     openai_embedding_dimensions: int = 1536
+
+    # Chat / RAG tuning
+    chat_max_context_chunks: int = 8
+    chat_history_max_turns: int = 8
+    chat_hnsw_ef_search: int = 32
 
     # Direct Postgres connection (for vector search)
     database_url: str = ""

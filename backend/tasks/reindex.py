@@ -157,6 +157,7 @@ async def reindex_all_documents(ctx: dict) -> dict:
                         "token_count": chunk.get("token_count", len(chunk["text"].split())),
                         "embedding": str(vector) if vector else None,
                         "embedding_model": current_model,
+                        "meta": chunk.get("meta") or {},
                     })
 
                 for i in range(0, len(chunk_rows), 50):

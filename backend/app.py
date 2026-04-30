@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 
 from backend.config import get_settings
 from backend.pgmq import QueueUnavailableError, close_queue_pool, init_queue_pool
-from backend.routers import auth, documents, health, jobs, search, upload, usage
+from backend.routers import auth, chat, documents, health, jobs, search, upload, usage
 
 logger = logging.getLogger(__name__)
 
@@ -92,6 +92,7 @@ def create_app() -> FastAPI:
     app.include_router(jobs.router)
     app.include_router(upload.router)
     app.include_router(search.router)
+    app.include_router(chat.router)
     app.include_router(usage.router)
 
     @app.get("/")

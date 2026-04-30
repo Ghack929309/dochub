@@ -170,6 +170,132 @@ class QuietHuggingFaceTokenizer(HuggingFaceTokenizer):
         return len(encoded["input_ids"])
 
 
+def _page_size(doc, page_no: int) -> tuple[float, float] | None:
+    """Best-effort page width/height lookup from a Docling document.
+
+    Returns ``(width, height)`` in Docling's native units (typically points),
+    or ``None`` if the page can't be resolved. Defensive against API changes.
+    """
+    try:
+        pages = getattr(doc, "pages", None)
+        if pages is None:
+            return None
+        page = None
+        if isinstance(pages, dict):
+            page = pages.get(page_no) or pages.get(str(page_no))
+        else:
+            try:
+                page = pages[page_no - 1] if page_no > 0 else pages[0]
+            except (IndexError, KeyError, TypeError):
+                page = None
+        if page is None:
+            return None
+        size = getattr(page, "size", None)
+        if size is None:
+            return None
+        w = float(getattr(size, "width", 0) or 0)
+        h = float(getattr(size, "height", 0) or 0)
+        if w <= 0 or h <= 0:
+            return None
+        return w, h
+    except Exception:
+        return None
+
+
+def _bbox_to_normalized(bbox, page_w: float, page_h: float) -> dict | None:
+    """Convert a Docling ``BoundingBox`` to a normalized top-left dict.
+
+    Output: ``{"x": 0..1, "y": 0..1, "w": 0..1, "h": 0..1}`` with origin at the
+    page's top-left. Returns ``None`` if the bbox can't be interpreted.
+    """
+    if bbox is None or page_w <= 0 or page_h <= 0:
+        return None
+    try:
+        # Convert to TOP-LEFT origin if the bbox exposes the helper.
+        to_top_left = getattr(bbox, "to_top_left_origin", None)
+        bb = to_top_left(page_h) if callable(to_top_left) else bbox
+        l = float(getattr(bb, "l", 0))
+        t = float(getattr(bb, "t", 0))
+        r = float(getattr(bb, "r", 0))
+        b = float(getattr(bb, "b", 0))
+    except Exception:
+        return None
+    x = max(0.0, min(1.0, l / page_w))
+    y = max(0.0, min(1.0, t / page_h))
+    w = max(0.0, min(1.0 - x, (r - l) / page_w))
+    h = max(0.0, min(1.0 - y, (b - t) / page_h))
+    if w <= 0 or h <= 0:
+        return None
+    return {"x": round(x, 5), "y": round(y, 5), "w": round(w, 5), "h": round(h, 5)}
+
+
+def _union_bboxes(boxes: list[dict]) -> dict | None:
+    """Compute the bounding union of normalized bboxes (same page)."""
+    if not boxes:
+        return None
+    x0 = min(b["x"] for b in boxes)
+    y0 = min(b["y"] for b in boxes)
+    x1 = max(b["x"] + b["w"] for b in boxes)
+    y1 = max(b["y"] + b["h"] for b in boxes)
+    return {
+        "x": round(x0, 5),
+        "y": round(y0, 5),
+        "w": round(max(0.0, x1 - x0), 5),
+        "h": round(max(0.0, y1 - y0), 5),
+    }
+
+
+def _chunk_provenance(doc, chunk) -> dict:
+    """Extract page + bbox metadata from a Docling chunk.
+
+    Walks ``chunk.meta.doc_items[*].prov`` and returns:
+        {
+          "page": int | None,           # primary page (first prov)
+          "bbox": {x,y,w,h} | None,     # union over provs on the primary page
+          "source_bboxes": [            # all provs, normalized
+            {"page": int, "bbox": {x,y,w,h}}, ...
+          ],
+          "bbox_source": "docling" | "none"
+        }
+    """
+    payload: dict = {
+        "page": None,
+        "bbox": None,
+        "source_bboxes": [],
+        "bbox_source": "none",
+    }
+    meta = getattr(chunk, "meta", None)
+    doc_items = getattr(meta, "doc_items", None) if meta is not None else None
+    if not doc_items:
+        return payload
+
+    by_page: dict[int, list[dict]] = {}
+    primary_page: int | None = None
+    for item in doc_items:
+        provs = getattr(item, "prov", None) or []
+        for prov in provs:
+            page_no = getattr(prov, "page_no", None)
+            bbox = getattr(prov, "bbox", None)
+            if page_no is None or bbox is None:
+                continue
+            size = _page_size(doc, page_no)
+            if size is None:
+                continue
+            norm = _bbox_to_normalized(bbox, size[0], size[1])
+            if norm is None:
+                continue
+            if primary_page is None:
+                primary_page = page_no
+            by_page.setdefault(page_no, []).append(norm)
+            payload["source_bboxes"].append({"page": page_no, "bbox": norm})
+
+    if primary_page is not None:
+        payload["page"] = primary_page
+        payload["bbox"] = _union_bboxes(by_page.get(primary_page, []))
+        payload["bbox_source"] = "docling"
+    return payload
+
+
 def _split_text_by_tokens(
     text: str,
     tokenizer: QuietHuggingFaceTokenizer,
@@ -364,18 +490,25 @@ class ExtractionService:
         paragraphs = text.split("\n\n")
         chunks: list[dict] = []
         buf, idx = "", 0
+        _empty_meta = {
+            "headings": [],
+            "page": None,
+            "bbox": None,
+            "source_bboxes": [],
+            "bbox_source": "text",
+        }
         for para in paragraphs:
             candidate = (buf + "\n\n" + para).strip() if buf else para.strip()
             if len(candidate) > 1000 and buf:
                 chunks.append(
-                    {"chunk_index": idx, "text": buf, "meta": {"headings": []}}
+                    {"chunk_index": idx, "text": buf, "meta": dict(_empty_meta)}
                 )
                 idx += 1
                 buf = para.strip()
             else:
                 buf = candidate
         if buf:
-            chunks.append({"chunk_index": idx, "text": buf, "meta": {"headings": []}})
+            chunks.append({"chunk_index": idx, "text": buf, "meta": dict(_empty_meta)})
 
         logger.info("Plain-text extraction: %d chunks from %s", len(chunks), object_key)
         return ExtractionResult(markdown=text, chunks=chunks, page_count=0)
@@ -551,9 +684,21 @@ class ExtractionService:
             tokenizer = chunker.tokenizer
             chunks = []
             next_chunk_index = 0
+            # When the GPT Vision fallback rewrote the markdown, page/bbox
+            # provenance from Docling no longer matches the chunk text — flag
+            # those chunks as vision-sourced (page-level only).
+            bbox_source_override = "vision" if vision_classification else None
             for i, chunk in enumerate(chunker.chunk(doc)):
                 text = chunker.contextualize(chunk)
                 headings = [h for h in (chunk.meta.headings or [])]
+                prov = _chunk_provenance(doc, chunk)
+                if bbox_source_override:
+                    prov = {
+                        "page": prov.get("page"),
+                        "bbox": None,
+                        "source_bboxes": [],
+                        "bbox_source": bbox_source_override,
+                    }
                 segment_texts = _split_text_by_tokens(
                     text=text,
                     tokenizer=tokenizer,
@@ -572,7 +717,13 @@ class ExtractionService:
                         {
                             "chunk_index": next_chunk_index,
                             "text": segment_text,
-                            "meta": {"headings": headings},
+                            "meta": {
+                                "headings": headings,
+                                "page": prov["page"],
+                                "bbox": prov["bbox"],
+                                "source_bboxes": prov["source_bboxes"],
+                                "bbox_source": prov["bbox_source"],
+                            },
                         }
                     )
                     next_chunk_index += 1
@@ -585,12 +736,19 @@ class ExtractionService:
                     tokenizer=tokenizer,
                     max_tokens=chunker.max_tokens,
                 )
+                fallback_source = bbox_source_override or "markdown"
                 for i, segment_text in enumerate(fallback_segments):
                     chunks.append(
                         {
                             "chunk_index": i,
                             "text": segment_text,
-                            "meta": {"headings": []},
+                            "meta": {
+                                "headings": [],
+                                "page": 1 if fallback_source == "vision" else None,
+                                "bbox": None,
+                                "source_bboxes": [],
+                                "bbox_source": fallback_source,
+                            },
                         }
                     )
                 logger.warning(
