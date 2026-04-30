@@ -15,9 +15,12 @@ export const links: Route.LinksFunction = () => [
     href: "https://fonts.gstatic.com",
     crossOrigin: "anonymous",
   },
+  // Only the weights actually used on the page are requested.
+  // `font-display: swap` means fallback text paints immediately — fonts swap in
+  // once downloaded, so this stylesheet never blocks first contentful paint.
   {
     rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap",
+    href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap",
   },
 ];
 
@@ -113,6 +116,16 @@ function GlobalStyle() {
 
       .ds-main { position: relative; z-index: 2; }
       .ds-main section { position: relative; padding: 140px 32px; }
+      /*
+       * FCP optimization — let the browser skip layout & paint for sections
+       * that aren't on screen yet. The hero is excluded so it paints with the
+       * first frame. contain-intrinsic-size gives each section a height
+       * placeholder so the scrollbar/anchor links stay accurate.
+       */
+      .ds-main section:not(:first-child) {
+        content-visibility: auto;
+        contain-intrinsic-size: 1px 900px;
+      }
       .ds-main .container { max-width: 1200px; margin: 0 auto; }
       .ds-main .section-head { display: flex; flex-direction: column; gap: 18px; margin-bottom: 72px; max-width: 760px; }
       .ds-main .section-head h2 {
@@ -134,8 +147,13 @@ function GlobalStyle() {
 
       .ds-grain {
         position: fixed; inset: 0; pointer-events: none; z-index: 60;
-        opacity: 0.08; mix-blend-mode: overlay;
+        opacity: 0; mix-blend-mode: overlay;
         background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScyNDAnIGhlaWdodD0nMjQwJz48ZmlsdGVyIGlkPSduJz48ZmVUdXJidWxlbmNlIHR5cGU9J2ZyYWN0YWxOb2lzZScgYmFzZUZyZXF1ZW5jeT0nMC45JyBudW1PY3RhdmVzPScyJyBzdGl0Y2hUaWxlcz0nc3RpdGNoJy8+PGZlQ29sb3JNYXRyaXggdmFsdWVzPScwIDAgMCAwIDEgICAwIDAgMCAwIDEgICAwIDAgMCAwIDEgICAwIDAgMCAwLjcgMCcvPjwvZmlsdGVyPjxyZWN0IHdpZHRoPScxMDAlJyBoZWlnaHQ9JzEwMCUnIGZpbHRlcj0ndXJsKCNuKScvPjwvc3ZnPg==");
+        animation: ds-grain-in 400ms 600ms ease-out forwards;
+      }
+      @keyframes ds-grain-in { to { opacity: 0.08; } }
+      @media (prefers-reduced-motion: reduce) {
+        .ds-grain { opacity: 0.08; animation: none; }
       }
       .ds-dotgrid {
         position: fixed; inset: 0; pointer-events: none; z-index: 1;
@@ -145,21 +163,33 @@ function GlobalStyle() {
         mask-image: radial-gradient(ellipse 90% 60% at 50% 30%, #000 35%, transparent 80%);
       }
       .ds-glows { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
-      .ds-glow { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.5; will-change: transform, opacity; }
+      /*
+       * FCP optimization — full-viewport blur(80px) gradients are the most
+       * expensive paint on this page. We start them invisible and fade in
+       * after the first paint so the hero text/CTA appear without the GPU
+       * having to composite three giant blurred orbs at the same time.
+       * The fade-in animation (ds-glow-in) leaves opacity at 0.5 via
+       * fill-mode: forwards, then the per-orb breath animation takes over.
+       */
+      .ds-glow { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0; will-change: transform, opacity; }
+      @keyframes ds-glow-in { from { opacity: 0; } to { opacity: 0.5; } }
+      @media (prefers-reduced-motion: reduce) {
+        .ds-glow { opacity: 0.4; animation: none !important; }
+      }
       .ds-glow-a {
         width: 720px; height: 720px; left: -160px; top: -120px;
         background: radial-gradient(circle, rgba(139,92,246,0.55), transparent 60%);
-        animation: ds-breath-a 9s ease-in-out infinite;
+        animation: ds-glow-in 600ms 250ms ease-out forwards, ds-breath-a 9s 850ms ease-in-out infinite;
       }
       .ds-glow-b {
         width: 640px; height: 640px; right: -120px; top: 280px;
         background: radial-gradient(circle, rgba(34,211,238,0.32), transparent 60%);
-        animation: ds-breath-b 11s ease-in-out infinite;
+        animation: ds-glow-in 600ms 250ms ease-out forwards, ds-breath-b 11s 850ms ease-in-out infinite;
       }
       .ds-glow-c {
         width: 800px; height: 800px; left: 30%; bottom: -260px;
         background: radial-gradient(circle, rgba(99,102,241,0.4), transparent 60%);
-        animation: ds-breath-c 13s ease-in-out infinite;
+        animation: ds-glow-in 600ms 250ms ease-out forwards, ds-breath-c 13s 850ms ease-in-out infinite;
       }
       @keyframes ds-breath-a { 0%,100%{transform:translate3d(0,0,0) scale(1);opacity:.5} 50%{transform:translate3d(40px,20px,0) scale(1.08);opacity:.65} }
       @keyframes ds-breath-b { 0%,100%{transform:translate3d(0,0,0) scale(1);opacity:.45} 50%{transform:translate3d(-30px,40px,0) scale(1.12);opacity:.6} }
