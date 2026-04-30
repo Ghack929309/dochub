@@ -65,10 +65,27 @@ export function ChatThread({
     return store.conversations.find((c) => c.id === activeId);
   }, [store.conversations, activeId]);
 
-  // Auto-scroll to bottom when messages change.
+  // Auto-scroll to bottom when messages change — but only when the user
+  // is already near the bottom. This prevents yanking the viewport when
+  // the user scrolls up to re-read an earlier turn while a stream is in
+  // flight.
+  const stickyBottomRef = useRef(true);
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
+    const onScroll = () => {
+      const distanceFromBottom =
+        el.scrollHeight - el.scrollTop - el.clientHeight;
+      stickyBottomRef.current = distanceFromBottom < 80;
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    if (!stickyBottomRef.current) return;
     el.scrollTop = el.scrollHeight;
   }, [conversation?.messages.length, conversation?.messages.at(-1)?.content]);
 
@@ -114,6 +131,41 @@ export function ChatThread({
     abortRef.current = ctrl;
     setBusy(true);
 
+    // ----- Streaming delta batcher --------------------------------------
+    // The model emits ~1 token per 30-60ms; persisting + re-rendering on
+    // every token causes wasted work. We coalesce all tokens that arrive
+    // within a single animation frame into one `appendAssistantDelta`
+    // call, so React renders at most ~60fps regardless of token rate.
+    let pendingDelta = "";
+    let rafHandle: number | null = null;
+    const flushDelta = () => {
+      rafHandle = null;
+      if (!pendingDelta) return;
+      const chunk = pendingDelta;
+      pendingDelta = "";
+      store.appendAssistantDelta(conv.id, assistantMsg.id, chunk);
+    };
+    const scheduleDelta = (delta: string) => {
+      pendingDelta += delta;
+      if (rafHandle != null) return;
+      if (typeof requestAnimationFrame === "function") {
+        rafHandle = requestAnimationFrame(flushDelta);
+      } else {
+        // SSR/Node fallback (shouldn't run in production browsers).
+        rafHandle = setTimeout(flushDelta, 16) as unknown as number;
+      }
+    };
+    const cancelPendingDelta = () => {
+      if (rafHandle != null) {
+        if (typeof cancelAnimationFrame === "function") {
+          cancelAnimationFrame(rafHandle);
+        } else {
+          clearTimeout(rafHandle);
+        }
+        rafHandle = null;
+      }
+    };
+
     try {
       for await (const phase of chatStream(
         accessToken,
@@ -121,18 +173,36 @@ export function ChatThread({
         ctrl.signal,
       )) {
         if (phase.phase === "sources") {
+          // Flush any buffered deltas first so sources don't paint over
+          // mid-stream content visually.
+          if (pendingDelta) {
+            cancelPendingDelta();
+            flushDelta();
+          }
           store.setMessageSources(conv.id, assistantMsg.id, phase.sources);
         } else if (phase.phase === "content") {
-          store.appendAssistantDelta(conv.id, assistantMsg.id, phase.delta);
+          scheduleDelta(phase.delta);
         } else if (phase.phase === "done") {
+          cancelPendingDelta();
+          flushDelta();
           store.finalizeMessage(conv.id, assistantMsg.id);
         } else if (phase.phase === "error") {
+          cancelPendingDelta();
+          pendingDelta = "";
           store.finalizeMessage(conv.id, assistantMsg.id, {
             error: phase.detail || "Something went wrong.",
           });
         }
       }
+      // Stream ended without an explicit `done` (e.g. server closed
+      // gracefully) — make sure trailing tokens are committed.
+      cancelPendingDelta();
+      flushDelta();
     } catch (err: unknown) {
+      cancelPendingDelta();
+      // Drain any tokens we already received so the partial answer is
+      // preserved alongside the error message.
+      flushDelta();
       const aborted = err instanceof DOMException && err.name === "AbortError";
       store.finalizeMessage(conv.id, assistantMsg.id, {
         error: aborted
@@ -161,35 +231,46 @@ export function ChatThread({
   const messages = conversation?.messages ?? [];
 
   return (
-    <div className="flex h-full flex-col bg-bg">
-      <div
-        ref={scrollRef}
-        className="flex-1 overflow-y-auto px-4 pt-4 pb-4 scrollbar-hide"
-      >
+    <div className="relative flex h-full flex-col bg-bg">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto scrollbar-hide">
         {messages.length === 0 ? (
-          <div className="h-full flex items-center justify-center">
+          <div className="flex h-full items-center justify-center px-4">
             {emptyState ?? null}
           </div>
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pt-6 pb-10">
             {messages.map((m: ChatMessage) => (
               <MessageBubble key={m.id} message={m} />
             ))}
           </div>
         )}
       </div>
-      <div className="shrink-0 border-t border-border/50 bg-bg/95 backdrop-blur-sm px-3 pt-2 pb-[max(env(safe-area-inset-bottom),12px)]">
-        <Composer
-          onSend={send}
-          onStop={stop}
-          busy={busy}
-          placeholder={
-            scope === "document"
-              ? "Ask about this document…"
-              : "Ask anything about your documents…"
-          }
-          autoFocus
-        />
+
+      {/* Soft fade so streaming text doesn't visually collide with the
+          composer when the list scrolls behind it. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-[88px] h-8 bg-gradient-to-t from-bg to-transparent"
+      />
+
+      <div className="shrink-0 px-3 pt-2 pb-[max(env(safe-area-inset-bottom),12px)]">
+        <div className="mx-auto w-full max-w-3xl">
+          <Composer
+            onSend={send}
+            onStop={stop}
+            busy={busy}
+            placeholder={
+              scope === "document"
+                ? "Ask about this document…"
+                : "Ask anything about your documents…"
+            }
+            autoFocus
+          />
+          <p className="mt-2 text-center text-[10.5px] text-text-muted">
+            DocSavvy can make mistakes. Verify important details against the
+            cited sources.
+          </p>
+        </div>
       </div>
     </div>
   );

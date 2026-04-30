@@ -51,7 +51,7 @@ export function Composer({
         e.preventDefault();
         submit();
       }}
-      className="flex items-end gap-2 rounded-3xl border border-border bg-surface px-3 py-2"
+      className="group flex items-end gap-2 rounded-3xl border border-border/80 bg-surface/80 px-3 py-2 shadow-lg shadow-black/20 backdrop-blur-md transition-colors focus-within:border-accent/50 focus-within:shadow-accent/10"
     >
       <textarea
         ref={taRef}
@@ -65,23 +65,23 @@ export function Composer({
         }}
         rows={1}
         placeholder={placeholder}
-        className="flex-1 resize-none bg-transparent text-[15px] text-text-primary placeholder:text-text-muted outline-none px-2 py-1.5 leading-relaxed"
+        className="flex-1 resize-none bg-transparent px-2 py-1.5 text-[15px] leading-relaxed text-text-primary outline-none placeholder:text-text-muted"
         aria-label="Message"
       />
       {busy && onStop ? (
         <button
           type="button"
           onClick={onStop}
-          className="flex shrink-0 items-center justify-center w-9 h-9 rounded-full bg-surface-2 border border-border"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 transition-colors hover:bg-danger/10 hover:border-danger/40"
           aria-label="Stop generating"
         >
-          <Icon name="square" size={16} color="#F87171" />
+          <Icon name="square" size={14} color="#F87171" />
         </button>
       ) : (
         <button
           type="submit"
           disabled={!value.trim() || busy}
-          className="flex shrink-0 items-center justify-center w-9 h-9 rounded-full bg-accent text-white disabled:opacity-40 disabled:cursor-not-allowed"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-sm shadow-accent/30 transition-all hover:bg-accent-light hover:shadow-accent/50 disabled:cursor-not-allowed disabled:opacity-30 disabled:shadow-none"
           aria-label="Send"
         >
           <Icon name="arrow-up" size={18} color="#FFFFFF" />

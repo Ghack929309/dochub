@@ -65,6 +65,15 @@ class Settings(BaseSettings):
     chat_max_context_chunks: int = 8
     chat_history_max_turns: int = 8
     chat_hnsw_ef_search: int = 32
+    # Relevance filtering for chat citations. Sources whose blended
+    # confidence falls below this threshold are dropped from the surfaced
+    # citation list (the top match is always kept so the UI never shows a
+    # lonely empty state when *any* candidate exists).
+    chat_min_source_confidence: float = 0.35
+    # Hard cap on the number of citations shown to the user. The model
+    # still sees every retrieved chunk above the threshold, but the UI
+    # only renders this many to keep the answer scannable.
+    chat_max_sources: int = 5
 
     # Direct Postgres connection (for vector search)
     database_url: str = ""

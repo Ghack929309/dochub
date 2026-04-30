@@ -1,8 +1,9 @@
 import { memo } from "react";
 import { CitationList } from "./CitationList";
-import { MarkdownText } from "./MarkdownText";
+
 import { ThinkingDots } from "./ThinkingDots";
 import type { ChatMessage } from "~/types/chat";
+import MarkdownText from "./MarkdownText";
 
 /**
  * Single message in the chat thread.
@@ -50,12 +51,14 @@ export const MessageBubble = memo(function MessageBubble({
         <AssistantAvatar />
         <div className="min-w-0 flex-1">
           {isEmpty && message.pending ? (
-            <div className="pt-1.5">
+            <div className="pt-0.5">
               <ThinkingDots
                 label={
-                  message.sources && message.sources.length > 0
-                    ? "Composing"
-                    : "Searching your documents"
+                  message.sources === undefined
+                    ? "Searching your documents"
+                    : message.sources.length === 0
+                      ? "No matching sources — answering anyway"
+                      : `Reading ${message.sources.length} source${message.sources.length === 1 ? "" : "s"}`
                 }
               />
             </div>

@@ -4,11 +4,31 @@ import { ChatThread } from "~/components/chat/ChatThread";
 import { Icon } from "~/components/Icon";
 import { BackButton } from "~/components/backButton";
 
-const SUGGESTIONS = [
-  "What's my total spending in Q1?",
-  "Find my insurance policy details",
-  "Show me unpaid invoices",
-  "Summarize my latest contract",
+const SUGGESTIONS: Array<{
+  label: string;
+  hint: string;
+  icon: "wallet" | "scale" | "receipt" | "file-text";
+}> = [
+  {
+    label: "What's my total spending in Q1?",
+    hint: "Across all categories",
+    icon: "wallet",
+  },
+  {
+    label: "Find my insurance policy details",
+    hint: "Premiums, coverage, expiry",
+    icon: "scale",
+  },
+  {
+    label: "Show me unpaid invoices",
+    hint: "With due dates",
+    icon: "receipt",
+  },
+  {
+    label: "Summarize my latest contract",
+    hint: "Key terms & dates",
+    icon: "file-text",
+  },
 ];
 
 export function meta() {
@@ -26,20 +46,25 @@ export default function ChatHome() {
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-bg">
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border/50 bg-bg/95 px-4 backdrop-blur-sm">
+      <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b border-border/40 bg-bg/80 px-4 backdrop-blur-xl">
         <BackButton />
-        <div className="flex-1">
-          <h1 className="text-base font-semibold text-text-primary">
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[15px] font-semibold tracking-tight text-text-primary">
             Ask DocSavvy
           </h1>
-          <p className="text-[11px] text-text-secondary">
+          <p className="truncate text-[11px] text-text-secondary">
             Searches across all your documents
           </p>
         </div>
-        <Icon name="sparkles" size={20} color="#A78BFA" />
+        <div
+          aria-hidden
+          className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-accent/20 to-accent-light/10 ring-1 ring-inset ring-accent/20"
+        >
+          <Icon name="sparkles" size={16} color="#A78BFA" />
+        </div>
       </header>
 
-      <div className="flex-1 min-h-0">
+      <div className="min-h-0 flex-1">
         <ChatThread
           userId={user.id}
           accessToken={accessToken}
@@ -57,27 +82,47 @@ export default function ChatHome() {
           }}
           initialQuery={seedQuery}
           emptyState={
-            <div className="flex flex-col gap-6 items-center text-center max-w-sm px-4">
-              <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-accent/15">
-                <Icon name="sparkles" size={26} color="#A78BFA" />
+            <div className="flex w-full max-w-md flex-col items-center gap-7 px-4 text-center">
+              <div className="relative">
+                <div
+                  aria-hidden
+                  className="absolute inset-0 -z-10 animate-pulse rounded-3xl bg-accent/20 blur-2xl"
+                />
+                <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-accent to-accent-light shadow-lg shadow-accent/40">
+                  <Icon name="sparkles" size={28} color="#FFFFFF" />
+                </div>
               </div>
+
               <div className="flex flex-col gap-2">
-                <h2 className="text-xl font-semibold text-text-primary">
+                <h2 className="text-[22px] font-semibold tracking-tight text-text-primary">
                   Ask anything about your documents
                 </h2>
-                <p className="text-sm text-text-secondary">
+                <p className="text-[14px] leading-relaxed text-text-secondary">
                   Answers cite the exact page and region they came from.
                 </p>
               </div>
-              <div className="flex flex-col gap-2 w-full">
+
+              <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2">
                 {SUGGESTIONS.map((s) => (
                   <button
-                    key={s}
+                    key={s.label}
                     type="button"
-                    className="text-left rounded-2xl border border-border bg-surface px-4 py-3 text-[14px] text-text-primary active:scale-[0.99] transition-transform"
-                    onClick={() => navigate(`/chat?q=${encodeURIComponent(s)}`)}
+                    className="group flex items-start gap-3 rounded-2xl border border-border/70 bg-surface/60 px-3.5 py-3 text-left transition-all hover:border-accent/40 hover:bg-surface active:scale-[0.99]"
+                    onClick={() =>
+                      navigate(`/chat?q=${encodeURIComponent(s.label)}`)
+                    }
                   >
-                    {s}
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/15 ring-1 ring-inset ring-accent/20 transition-colors group-hover:bg-accent/25">
+                      <Icon name={s.icon} size={15} color="#A78BFA" />
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="text-[13.5px] font-medium leading-snug text-text-primary">
+                        {s.label}
+                      </span>
+                      <span className="text-[11px] text-text-secondary">
+                        {s.hint}
+                      </span>
+                    </span>
                   </button>
                 ))}
               </div>

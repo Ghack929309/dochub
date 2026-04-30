@@ -38,6 +38,22 @@ export interface ChatSource {
   bbox?: ChatBbox | null;
   bbox_source?: string | null;
   snippet: string;
+  /**
+   * Backend-computed relevance score in [0, 1] blended from semantic
+   * similarity (vector) and keyword rank. The backend has already
+   * filtered out sources below the confidence threshold; this field is
+   * surfaced so the UI can communicate match strength to the user.
+   */
+  confidence?: number;
+  /**
+   * Whether this source should be rendered as a visible card in the
+   * citation list. The model is fed every retrieved chunk (so it can
+   * answer fact questions even when the answer is in a low-confidence
+   * chunk), but the UI only surfaces high-confidence ones to keep the
+   * source list focused. Hidden sources still render an anchor stub so
+   * `[N]` citation pills in the answer text always resolve to a target.
+   */
+  displayed?: boolean;
   score: number;
 }
 
