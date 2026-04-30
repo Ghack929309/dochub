@@ -6,15 +6,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _BASE_DIR = Path(__file__).resolve().parent
 _APP_ENV = os.getenv("APP_ENV", "development")
-print(f"app_env={_APP_ENV}")
 
-# Load env-specific file first (higher priority), fall back to .env.
-# pydantic-settings gives priority to the FIRST file in the list.
+# pydantic-settings gives priority to the LAST file in the tuple.
+# Load .env first (base defaults), then .env.{APP_ENV} second (overrides).
 _ENV_FILES: tuple[str, ...] = tuple(
     str(p)
-    for p in [_BASE_DIR / f".env.{_APP_ENV}", _BASE_DIR / ".env"]
+    for p in [_BASE_DIR / ".env", _BASE_DIR / f".env.{_APP_ENV}"]
     if p.exists()
 )
+print(f"app_env={_APP_ENV}, env_files={[Path(p).name for p in _ENV_FILES]}")
 
 
 class Settings(BaseSettings):
@@ -30,11 +30,10 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
 
     # API — CORS (comma-separated list of allowed origins)
-    cors_origins: str = "http://localhost:5173"
+    cors_origins: str = "http://localhost:5173,https://docsavvy.io"
 
     # Supabase (Phase 2+)
     supabase_url: str = ""
-    supabase_anon_key: str = ""
     supabase_anon_key: str = ""
     supabase_service_role_key: str = ""
     supabase_jwt_secret: str = ""
@@ -52,17 +51,18 @@ class Settings(BaseSettings):
     # Tigris — S3-compatible object storage (Phase 3+)
     tigris_access_key_id: str = ""
     tigris_secret_access_key: str = ""
-    tigris_endpoint_url: str 
-    tigris_bucket_name: str 
+    tigris_endpoint_url: str = ""
+    tigris_bucket_name: str = ""
 
     # OpenAI (Phase 4+)
     openai_api_key: str = ""
-    openai_chat_model: str 
-    openai_embedding_model: str 
+    openai_chat_model: str = "gpt-4o-mini"
+    openai_embedding_model: str = "text-embedding-3-large"
     openai_embedding_dimensions: int = 1536
 
     # Direct Postgres connection (for vector search)
     database_url: str = ""
+    direct_url: str = ""
 
     # Feature toggles
     enable_reranker: bool = True

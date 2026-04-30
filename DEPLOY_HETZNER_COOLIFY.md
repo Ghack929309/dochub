@@ -23,7 +23,7 @@ Hetzner Server (Ubuntu 22.04 / 24.04 LTS)
 │   │   └── Realtime, Storage, Meta, Imgproxy
 │   ├── Frontend (React Router SSR on Node)
 │   ├── Backend (FastAPI / Uvicorn)
-│   └── Worker (PGMQ background worker, same image as backend)
+│   └── Worker (PGMQ background worker, dedicated Dockerfile)
 │
 ├── External: Tigris (object storage for document files)
 └── External: OpenAI (embeddings, classification, chat)
@@ -48,13 +48,14 @@ Hetzner Server (Ubuntu 22.04 / 24.04 LTS)
 
 `backend/app.py` now registers `CORSMiddleware` inside `create_app()`, reading allowed origins from the `CORS_ORIGINS` env var.
 
-### Fix 2: Backend Dockerfile ✅ Applied
+### Fix 2: Dockerfiles ✅ Applied
 
-`backend/Dockerfile` has been created. Multi-stage build: deps layer (uv + Python 3.11-slim) → runtime layer. Build context must be the **repo root** (not `backend/`), because the container needs both the `backend/` package and the repo root on `PYTHONPATH`.
+`backend/Dockerfile` has been created for the API server. `backend/Dockerfile.worker` has been created for the PGMQ worker. Both use the same multi-stage build (uv + Python 3.11-slim deps layer → runtime layer) but have different CMD entries. Build context for both must be the **repo root** (not `backend/`), because the container needs both the `backend/` package and the repo root on `PYTHONPATH`.
 
 ### Fix 3: Frontend Dockerfile ✅ Applied
 
 `frontend/Dockerfile` now:
+
 - Accepts `ARG VITE_API_URL` and `ARG VITE_SCANBOT_LICENSE_KEY` in the build stage (baked into the Vite bundle)
 - Runs `npx prisma generate` before `npm run build` (Prisma client lives at `./generated/prisma`)
 - Copies `generated/` to the final runtime stage
@@ -68,12 +69,13 @@ Removed hardcoded ngrok tunnel from `allowedHosts`.
 
 ### Summary of Required Changes
 
-| File                  | Change                                | Status   |
-| --------------------- | ------------------------------------- | -------- |
-| `backend/app.py`      | Add CORSMiddleware                    | ✅ Done  |
-| `backend/Dockerfile`  | Create file                           | ✅ Done  |
-| `frontend/Dockerfile` | Add VITE build args + EXPOSE + PORT   | ✅ Done  |
-| `frontend/vite.config.ts` | Remove hardcoded ngrok host       | ✅ Done  |
+| File                        | Change                              | Status  |
+| --------------------------- | ----------------------------------- | ------- |
+| `backend/app.py`            | Add CORSMiddleware                  | ✅ Done |
+| `backend/Dockerfile`        | Create API server Dockerfile        | ✅ Done |
+| `backend/Dockerfile.worker` | Create worker Dockerfile            | ✅ Done |
+| `frontend/Dockerfile`       | Add VITE build args + EXPOSE + PORT | ✅ Done |
+| `frontend/vite.config.ts`   | Remove hardcoded ngrok host         | ✅ Done |
 
 ---
 
@@ -405,32 +407,24 @@ Click Deploy. Coolify will:
 
 ## Phase 6: Deploy the Worker
 
-The PGMQ worker uses the **same Docker image** as the backend but with a different command.
+The PGMQ worker has its own dedicated Dockerfile (`backend/Dockerfile.worker`) that uses the same deps layer as the API but starts the worker process directly.
 
 ### 6.1 Create Another Application
 
 1. Go to **Applications → New Application**
 2. Same repository and branch
-3. Same Dockerfile: `backend/Dockerfile`
-4. Same build context: `/`
+3. Set **Dockerfile location:** `backend/Dockerfile.worker`
+4. Set **Build context:** `/` (repository root — same as the API)
 
-### 6.2 Override the Start Command
-
-In Coolify application settings, override the CMD:
-
-```
-uv run --directory backend python -m backend.worker
-```
-
-### 6.3 Set Environment Variables
+### 6.2 Set Environment Variables
 
 Use the **same environment variables as the backend** — the worker needs the same database, Tigris, and OpenAI credentials.
 
-### 6.4 No Domain Needed
+### 6.3 No Domain Needed
 
 The worker does not serve HTTP traffic. Do not configure a domain for it.
 
-### 6.5 Deploy
+### 6.4 Deploy
 
 Deploy the worker. Watch its logs to confirm it connects to the PGMQ queues and is ready to pick up jobs.
 
@@ -442,8 +436,8 @@ Deploy the worker. Watch its logs to confirm it connects to the PGMQ queues and 
 
 1. Go to **Applications → New Application**
 2. Select your GitHub repository and branch
-3. Set **Dockerfile location:** `frontend/Dockerfile`
-4. Set **Build context:** `frontend/` (the frontend Dockerfile expects to be built from the frontend directory)
+3. Set **Dockerfile location:** `Dockerfile`
+4. Set **Base directory:** `/frontend` (the frontend Dockerfile expects to be built from the frontend directory)
 
 ### 7.2 Set Build Arguments (Critical)
 
@@ -802,7 +796,7 @@ Enable Hetzner server snapshots as a secondary backup mechanism.
 - [ ] Migration verification queries return expected results
 - [ ] PGMQ extension enabled (included in Supabase)
 - [ ] Backend deployed with correct environment variables and CORS_ORIGINS set
-- [ ] Worker deployed with same environment variables, different CMD
+- [ ] Worker deployed using `backend/Dockerfile.worker` with same environment variables
 - [ ] Frontend deployed with correct runtime env vars AND build arguments (VITE_API_URL)
 - [ ] SMTP configured in Supabase Studio
 - [ ] OAuth redirect URLs configured in Supabase, Google, and Apple

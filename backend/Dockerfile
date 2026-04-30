@@ -9,18 +9,17 @@ RUN apt-get update \
        libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
-# Install uv from the official image
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
+# Install uv from the official image (pinned version for reproducible builds)
+COPY --from=ghcr.io/astral-sh/uv:0.4.30 /uv /bin/uv
 
 WORKDIR /app
 
-# Copy only the dependency manifest first — this layer is cached until
-# pyproject.toml changes, regardless of application code changes.
-COPY backend/pyproject.toml backend/
+# Copy only the dependency manifests first — this layer is cached until
+# pyproject.toml or uv.lock changes, regardless of application code changes.
+COPY backend/pyproject.toml backend/uv.lock backend/
 
-# Sync production dependencies into backend/.venv
-# --frozen uses uv.lock if present; falls back gracefully if not committed.
-RUN cd backend && (uv sync --frozen --no-dev 2>/dev/null || uv sync --no-dev)
+# Sync production dependencies into backend/.venv using the locked versions.
+RUN cd backend && uv sync --frozen --no-dev
 
 
 ## ─── Stage 2: production image ───────────────────────────────────────────────

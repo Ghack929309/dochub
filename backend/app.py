@@ -3,10 +3,11 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from backend.config import get_settings
-from backend.queue import QueueUnavailableError, close_queue_pool, init_queue_pool
+from backend.pgmq import QueueUnavailableError, close_queue_pool, init_queue_pool
 from backend.routers import auth, documents, health, jobs, search, upload, usage
 
 logger = logging.getLogger(__name__)
@@ -65,6 +66,16 @@ def create_app() -> FastAPI:
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
         lifespan=lifespan,
+    )
+
+    # Configure CORS
+    cors_origins = [origin.strip() for origin in settings.cors_origins.split(",")]
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
     )
 
     @app.exception_handler(QueueUnavailableError)

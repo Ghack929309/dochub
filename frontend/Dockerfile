@@ -1,19 +1,19 @@
 ## ─── Stage 1: install all deps (dev + prod) for the build ───────────────────
-FROM node:20-alpine AS development-dependencies-env
-COPY . /app
+FROM node:20-slim AS development-dependencies-env
+COPY ./package.json ./package-lock.json /app/
 WORKDIR /app
 RUN npm ci
 
 
 ## ─── Stage 2: install prod-only deps for the runtime image ──────────────────
-FROM node:20-alpine AS production-dependencies-env
-COPY ./package.json package-lock.json /app/
+FROM node:20-slim AS production-dependencies-env
+COPY ./package.json ./package-lock.json /app/
 WORKDIR /app
 RUN npm ci --omit=dev
 
 
 ## ─── Stage 3: build the application ─────────────────────────────────────────
-FROM node:20-alpine AS build-env
+FROM node:20-slim AS build-env
 
 # Accept Vite build-time variables.
 # VITE_* values are baked into the browser bundle during `npm run build`.
@@ -27,18 +27,23 @@ COPY . /app/
 COPY --from=development-dependencies-env /app/node_modules /app/node_modules
 WORKDIR /app
 
-# Generate Prisma client before building (client output is at ./generated/prisma)
+# Generate Prisma client before building (schema output is prisma/generated/prisma)
 RUN npx prisma generate
 RUN npm run build
 
 
 ## ─── Stage 4: production runtime ─────────────────────────────────────────────
-FROM node:20-alpine
-COPY ./package.json package-lock.json /app/
+FROM node:20-slim
+# Runtime shared libs for the canvas native binary (jscanify).
+# Only needed if the SSR server bundle loads canvas; cheap to include as a safeguard.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libcairo2 libpango-1.0-0 libjpeg62-turbo libgif7 libpixman-1-0 \
+    && rm -rf /var/lib/apt/lists/*
+COPY ./package.json ./package-lock.json /app/
 COPY --from=production-dependencies-env /app/node_modules /app/node_modules
 COPY --from=build-env /app/build /app/build
-# Prisma client is generated to ./generated/prisma — copy it alongside the build
-COPY --from=build-env /app/generated /app/generated
+# Prisma client is generated to prisma/generated/prisma — copy the actual output path
+COPY --from=build-env /app/prisma/generated /app/prisma/generated
 WORKDIR /app
 
 ENV NODE_ENV=production

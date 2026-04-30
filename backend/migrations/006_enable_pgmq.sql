@@ -9,7 +9,7 @@ SELECT pgmq.create('ingestion_jobs');
 SELECT pgmq.create('reindex_jobs');
 
 -- 3. Table for resumable reindex progress tracking (replaces Redis set)
-CREATE TABLE IF NOT EXISTS reindex_progress (
+CREATE TABLE IF NOT EXISTS public.reindex_progress (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     reindex_run text        NOT NULL,
     document_id text        NOT NULL,
@@ -18,4 +18,4 @@ CREATE TABLE IF NOT EXISTS reindex_progress (
 );
 
 CREATE INDEX IF NOT EXISTS idx_reindex_progress_run
-    ON reindex_progress (reindex_run);
+    ON public.reindex_progress (reindex_run);
