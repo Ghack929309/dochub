@@ -121,10 +121,17 @@ function GlobalStyle() {
        * that aren't on screen yet. The hero is excluded so it paints with the
        * first frame. contain-intrinsic-size gives each section a height
        * placeholder so the scrollbar/anchor links stay accurate.
+       *
+       * Desktop only: on mobile, momentum scroll + dynamic address bar +
+       * tall stacked sections make 'content-visibility: auto' freeze
+       * keyframe animations and break Reveal's scroll-position checks,
+       * which is why the page looked static on phones.
        */
-      .ds-main section:not(:first-child) {
-        content-visibility: auto;
-        contain-intrinsic-size: 1px 900px;
+      @media (min-width: 901px) and (hover: hover) {
+        .ds-main section:not(:first-child) {
+          content-visibility: auto;
+          contain-intrinsic-size: 1px 900px;
+        }
       }
       .ds-main .container { max-width: 1200px; margin: 0 auto; }
       .ds-main .section-head { display: flex; flex-direction: column; gap: 18px; margin-bottom: 72px; max-width: 760px; }
