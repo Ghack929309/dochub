@@ -25,14 +25,28 @@ COPY backend/pyproject.toml backend/uv.lock backend/
 #   - UV_HTTP_TIMEOUT: longer per-request timeout (default is 30s).
 #   - A buildkit cache mount on /root/.cache/uv so retried downloads
 #     resume from cache instead of re-fetching every wheel from scratch.
-#   - A retry loop: up to 5 attempts with a short backoff.
+#   - A retry loop that FAILS HARD if all attempts fail. The previous
+#     version of this loop swallowed the final non-zero exit, which let
+#     a partially-installed .venv get baked into a cached image layer
+#     (e.g. missing sentence-transformers) and silently poisoned every
+#     subsequent build until something downstream (model pre-bake)
+#     finally tripped over the missing module.
 ENV UV_HTTP_TIMEOUT=300
 RUN --mount=type=cache,target=/root/.cache/uv \
     cd backend && \
+    success=0 && \
     for i in 1 2 3 4 5; do \
-      uv sync --frozen --no-dev && break || \
-        { echo "uv sync attempt $i failed, retrying in 5s..."; sleep 5; }; \
-    done
+      if uv sync --frozen --no-dev; then success=1; break; fi; \
+      echo "uv sync attempt $i failed, retrying in 5s..."; \
+      sleep 5; \
+    done && \
+    if [ "$success" != "1" ]; then \
+      echo "uv sync failed after 5 attempts — aborting build"; \
+      exit 1; \
+    fi && \
+    /app/backend/.venv/bin/python -c \
+      "import sentence_transformers, transformers, torch; \
+       print('deps verify ok:', sentence_transformers.__version__, transformers.__version__, torch.__version__)"
 
 
 ## ─── Stage 2: production image ───────────────────────────────────────────────
