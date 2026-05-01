@@ -39,7 +39,7 @@ export function ChatThread({
   emptyState,
 }: {
   userId: string;
-  accessToken: string;
+  accessToken: string | null;
   scope: ChatScope;
   documentId?: string | null;
   documentTitle?: string | null;
@@ -96,7 +96,7 @@ export function ChatThread({
   // can always stop a stream explicitly via the Composer's stop button.
 
   const send = async (text: string) => {
-    if (busy) return;
+    if (busy || !accessToken) return;
     let conv = conversation;
     if (!conv) {
       conv = store.createConversation({
