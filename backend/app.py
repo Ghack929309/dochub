@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -8,7 +9,15 @@ from fastapi.responses import JSONResponse
 
 from backend.config import get_settings
 from backend.pgmq import QueueUnavailableError, close_queue_pool, init_queue_pool
-from backend.routers import auth, documents, health, jobs, search, upload, usage
+from backend.routers import auth, chat, documents, health, jobs, search, upload, usage
+
+# Make our INFO logs visible when no logging has been configured yet.
+# This avoids overriding or duplicating handlers installed by uvicorn/gunicorn.
+if not logging.getLogger().handlers:
+    logging.basicConfig(
+        level=os.environ.get("LOG_LEVEL", "INFO"),
+        format="%(asctime)s %(levelname)s %(name)s — %(message)s",
+    )
 
 logger = logging.getLogger(__name__)
 
@@ -92,6 +101,7 @@ def create_app() -> FastAPI:
     app.include_router(jobs.router)
     app.include_router(upload.router)
     app.include_router(search.router)
+    app.include_router(chat.router)
     app.include_router(usage.router)
 
     @app.get("/")

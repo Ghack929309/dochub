@@ -1,11 +1,12 @@
 import { useCallback, useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import {
   computeSHA256,
   confirmUpload,
   requestPresignedUrl,
   uploadFileToTigris,
 } from "~/services/upload";
+import { isChatRoute } from "~/utils/routes";
 import { FAB } from "./FAB";
 import { Icon } from "./Icon";
 
@@ -17,6 +18,7 @@ interface ScanFABProps {
 
 export function ScanFAB({ accessToken, onUpload, hidden }: ScanFABProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isScanning, setIsScanning] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -78,6 +80,8 @@ export function ScanFAB({ accessToken, onUpload, hidden }: ScanFABProps) {
       setIsUploading(false);
     }
   }, [accessToken, navigate]);
+
+  if (isChatRoute(location.pathname)) return null;
 
   return (
     <>

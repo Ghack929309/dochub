@@ -118,3 +118,38 @@ class SearchResponse(BaseModel):
     results: list[SearchResultItem]
     query: str
     total: int
+
+
+# ── Chat ──────────────────────────────────────────────────
+
+
+class ChatMessage(BaseModel):
+    role: str = Field(..., pattern=r"^(user|assistant|system)$")
+    content: str = Field(..., min_length=1, max_length=8000)
+
+
+class ChatRequest(BaseModel):
+    messages: list[ChatMessage] = Field(..., min_length=1, max_length=40)
+    scope: str = Field("global", pattern=r"^(global|document)$")
+    document_id: str | None = None
+    limit: int = Field(8, ge=1, le=20)
+
+
+class ChatBbox(BaseModel):
+    x: float
+    y: float
+    w: float
+    h: float
+
+
+class ChatSource(BaseModel):
+    n: int
+    document_id: str
+    title: str
+    filename: str | None = None
+    category: str = "Other"
+    page: int | None = None
+    bbox: ChatBbox | None = None
+    bbox_source: str | None = None
+    snippet: str
+    score: float

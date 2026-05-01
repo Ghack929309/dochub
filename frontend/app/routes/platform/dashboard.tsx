@@ -2,6 +2,7 @@ import { Link, redirect, useOutletContext } from "react-router";
 import { Icon } from "~/components/Icon";
 import { DocumentCard } from "~/components/DocumentCard";
 import { CategoryCard } from "~/components/CategoryCard";
+import { ChatPill } from "~/components/chat/ChatPill";
 import { prisma } from "~/services/db.server";
 import { createSupabaseClient } from "~/services/supabase.server";
 import type { Route } from "./+types/dashboard";
@@ -130,16 +131,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
       <div className="flex-1 overflow-y-auto pb-28 scrollbar-hide">
         <div className="flex flex-col gap-6">
           <div className="px-6">
-            <Link
-              to="/search"
-              className="flex items-center gap-3 h-[52px] rounded-full bg-surface border border-border px-6"
-            >
-              <Icon name="search" size={20} color="#475569" />
-              <span className="flex-1 text-[15px] text-text-muted">
-                Ask anything...
-              </span>
-              <Icon name="sparkles" size={20} color="#6366F1" />
-            </Link>
+            <ChatPill />
           </div>
 
           <div className="flex gap-3 px-6">
