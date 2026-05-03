@@ -178,7 +178,9 @@ export function ChatThread({
         requestBody,
         ctrl.signal,
       )) {
-        if (phase.phase === "sources") {
+        if (phase.phase === "retrieving" && "stage" in phase && phase.stage) {
+          store.updateMessageStage(conv.id, assistantMsg.id, phase.stage);
+        } else if (phase.phase === "sources") {
           // Flush any buffered deltas first so sources don't paint over
           // mid-stream content visually.
           if (pendingDelta) {

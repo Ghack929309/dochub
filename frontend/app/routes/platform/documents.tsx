@@ -12,7 +12,6 @@ import {
   usePreservedDocumentFilters,
 } from "~/hooks/usePreservedDocumentFilters";
 import { prisma } from "~/services/db.server";
-import { createSupabaseClient } from "~/services/supabase.server";
 import { fetchDocuments, deleteDocuments, retryDocument } from "~/services/api";
 import type { ApiDocument } from "~/services/api";
 import {

@@ -369,7 +369,7 @@ def _get_converter() -> DocumentConverter:
         with _converter_lock:
             if _converter_instance is None:
                 _shared_accel = AcceleratorOptions(num_threads=1)
-                _shared_table = TableStructureOptions(mode=TableFormerMode.FAST)
+                _shared_table = TableStructureOptions(mode=TableFormerMode.ACCURATE)
 
                 # PDF pipeline: OCR enabled but not forced full-page (PDFs have embedded text)
                 pdf_pipeline_opts = PdfPipelineOptions(

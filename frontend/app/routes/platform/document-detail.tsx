@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useOutletContext } from "react-router";
+import type { User } from "@supabase/supabase-js";
 import { Icon } from "~/components/Icon";
 import { prisma } from "~/services/db.server";
 import {
@@ -13,6 +14,7 @@ import { getConfidenceMeta } from "~/utils/confidence";
 import { formatDateTime } from "~/utils/date";
 import type { Route } from "./+types/document-detail";
 import { BackButton } from "~/components/backButton";
+import { DocumentChatFloating } from "~/components/DocumentChatFloating";
 import { authService } from "~/services/auth";
 
 export function meta() {
@@ -129,7 +131,10 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
   const { document: doc } = loaderData;
   const navigate = useNavigate();
-  const { accessToken } = useOutletContext<{ accessToken: string }>();
+  const { user, accessToken } = useOutletContext<{
+    user: User;
+    accessToken: string | null;
+  }>();
 
   const [jobLabel, setJobLabel] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -388,10 +393,11 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
           </button>
         )}
         {doc.status === "READY" && (
+          // Mobile only — desktop uses the floating panel
           <button
             type="button"
             onClick={() => navigate(`/documents/${doc.id}/chat`)}
-            className="w-9 h-9 rounded-xl bg-accent/15 flex items-center justify-center active:scale-95 transition-transform"
+            className="lg:hidden w-9 h-9 rounded-xl bg-accent/15 flex items-center justify-center active:scale-95 transition-transform"
             aria-label="Ask about this document"
           >
             <Icon name="sparkles" size={16} color="#A78BFA" />
@@ -402,9 +408,9 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
 
       <div className="flex-1 overflow-y-auto">
         <div className="lg:max-w-7xl lg:mx-auto lg:w-full lg:px-10 lg:grid lg:grid-cols-[1.6fr_1fr] lg:gap-6 flex flex-col gap-5 px-4 pt-4 pb-6 lg:pt-6 lg:pb-10">
-          <div className="lg:col-start-1 relative bg-surface rounded-2xl overflow-hidden lg:min-h-120">
+          <div className="lg:col-start-1 lg:flex lg:flex-col relative bg-surface rounded-2xl overflow-hidden lg:min-h-120">
             {isProcessing ? (
-              <div className="h-65 flex flex-col items-center justify-center gap-3">
+              <div className="h-65 lg:flex-1 flex flex-col items-center justify-center gap-3">
                 <div className="w-12 h-12 border-2 border-accent border-t-transparent rounded-full animate-spin" />
                 <p className="text-sm font-medium text-accent">
                   {jobLabel ?? "Processing..."}
@@ -414,11 +420,11 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
                 </p>
               </div>
             ) : loadingUrl ? (
-              <div className="h-65 flex items-center justify-center">
+              <div className="h-65 lg:flex-1 flex items-center justify-center">
                 <div className="w-8 h-8 border-2 border-accent/40 border-t-accent rounded-full animate-spin" />
               </div>
             ) : fileUrl && isPdf ? (
-              <div className="relative h-75">
+              <div className="relative h-75 lg:flex-1">
                 <iframe
                   src={`${fileUrl}#toolbar=0&navpanes=0&zoom=page-width`}
                   className="w-full h-full border-0"
@@ -434,11 +440,11 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
                 </a>
               </div>
             ) : fileUrl && isImage ? (
-              <div className="relative">
+              <div className="relative lg:flex-1 lg:flex lg:items-center lg:justify-center lg:p-4">
                 <img
                   src={fileUrl}
                   alt={doc.title}
-                  className="w-full max-h-75 object-contain"
+                  className="w-full max-h-75 lg:max-h-full lg:max-w-full object-contain"
                 />
                 <a
                   href={fileUrl}
@@ -450,7 +456,7 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
                 </a>
               </div>
             ) : fileUrl && isDocx ? (
-              <div className="relative">
+              <div className="relative lg:flex-1">
                 {!docxReady && (
                   <div className="h-65 flex flex-col items-center justify-center gap-2">
                     <div className="w-8 h-8 border-2 border-accent/40 border-t-accent rounded-full animate-spin" />
@@ -461,7 +467,7 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
                 )}
                 <div
                   ref={docxContainerRef}
-                  className={`max-h-87.5 overflow-auto bg-white rounded-2xl [&_.docx-wrapper]:bg-white! [&_.docx-wrapper]:p-4! [&_.docx-wrapper]:shadow-none! [&_.docx-wrapper]:w-full! [&_.docx-wrapper>section]:w-full! [&_.docx-wrapper>section]:max-w-full! [&_.docx-wrapper>section]:box-border! [&_.docx-wrapper>section]:overflow-hidden${docxReady ? "" : " hidden"}`}
+                  className={`max-h-87.5 lg:max-h-full lg:h-full overflow-auto bg-white rounded-2xl [&_.docx-wrapper]:bg-white! [&_.docx-wrapper]:p-4! [&_.docx-wrapper]:shadow-none! [&_.docx-wrapper]:w-full! [&_.docx-wrapper>section]:w-full! [&_.docx-wrapper>section]:max-w-full! [&_.docx-wrapper>section]:box-border! [&_.docx-wrapper>section]:overflow-hidden${docxReady ? "" : " hidden"}`}
                 />
                 <a
                   href={fileUrl}
@@ -473,8 +479,8 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
                 </a>
               </div>
             ) : fileUrl && isText && textContent !== null ? (
-              <div className="relative">
-                <pre className="max-h-87.5 overflow-auto p-4 text-xs text-text-primary font-mono whitespace-pre-wrap break-words leading-relaxed">
+              <div className="relative lg:flex-1">
+                <pre className="max-h-87.5 lg:max-h-full lg:h-full overflow-auto p-4 text-xs text-text-primary font-mono whitespace-pre-wrap wrap-break-word leading-relaxed">
                   {textContent}
                 </pre>
                 <a
@@ -487,7 +493,7 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
                 </a>
               </div>
             ) : (
-              <div className="h-50 flex flex-col items-center justify-center gap-3">
+              <div className="h-50 lg:flex-1 flex flex-col items-center justify-center gap-3">
                 <div
                   className="w-14 h-14 rounded-2xl flex items-center justify-center"
                   style={{ backgroundColor: cat.bg }}
@@ -747,6 +753,16 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
           </button>
         </div>
       </div>
+
+      {/* ── Desktop floating chat panel (desktop-only) ─── */}
+      {doc.status === "READY" && (
+        <DocumentChatFloating
+          userId={user.id}
+          accessToken={accessToken}
+          documentId={doc.id}
+          documentTitle={doc.title}
+        />
+      )}
 
       {/* ── Recategorization Bottom Sheet ─── */}
       {showRecatSheet && (

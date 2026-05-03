@@ -13,6 +13,7 @@ from backend.models import ChatRequest
 from backend.services.chat_service import ChatService
 from backend.services.embedding_service import EmbeddingService
 from backend.services.query_expansion_service import QueryUnderstandingService
+from backend.services.reranking_service import RerankerService
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +25,7 @@ def _get_chat_service() -> ChatService:
     return ChatService(
         embedding_svc=EmbeddingService(),
         query_understanding=QueryUnderstandingService(),
+        reranker_svc=RerankerService(),
     )
 
 

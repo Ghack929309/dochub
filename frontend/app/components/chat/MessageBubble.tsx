@@ -54,11 +54,13 @@ export const MessageBubble = memo(function MessageBubble({
             <div className="pt-0.5">
               <ThinkingDots
                 label={
-                  message.sources === undefined
-                    ? "Searching your documents"
-                    : message.sources.length === 0
+                  message.sources !== undefined
+                    ? message.sources.length === 0
                       ? "No matching sources — answering anyway"
                       : `Reading ${message.sources.length} source${message.sources.length === 1 ? "" : "s"}`
+                    : message.pendingStage === "reranking"
+                      ? "Ranking results"
+                      : "Searching your documents"
                 }
               />
             </div>

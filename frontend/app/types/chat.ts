@@ -16,6 +16,8 @@ export interface ChatMessage {
   sources?: ChatSource[];
   /** True while the assistant is streaming this message. */
   pending?: boolean;
+  /** Current retrieval stage — drives the ThinkingDots label while pending. */
+  pendingStage?: "searching" | "expanding" | "reranking";
   /** Set when the assistant turn errored out (rendered in red). */
   error?: string;
 }
@@ -68,7 +70,7 @@ export interface ChatRequestBody {
 
 /** Server-Sent Events payload shape from POST /chat/stream. */
 export type ChatStreamPhase =
-  | { phase: "retrieving" }
+  | { phase: "retrieving"; stage?: "searching" | "expanding" | "reranking" }
   | { phase: "sources"; sources: ChatSource[] }
   | { phase: "content"; delta: string }
   | {
