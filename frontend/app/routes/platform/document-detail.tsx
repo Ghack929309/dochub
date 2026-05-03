@@ -16,7 +16,7 @@ import { BackButton } from "~/components/backButton";
 import { authService } from "~/services/auth";
 
 export function meta() {
-  return [{ title: "Document Detail - DocOrganizer" }];
+  return [{ title: "Document Detail - DocSavvy" }];
 }
 
 /* ── Helpers ─────────────────────────────────────────── */

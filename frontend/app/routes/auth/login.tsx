@@ -15,7 +15,7 @@ import { env } from "~/utils/env.server";
 import type { Route } from "./+types/login";
 
 export function meta() {
-  return [{ title: "Sign In - DocOrganizer" }];
+  return [{ title: "Sign In - DocSavvy" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -149,7 +149,7 @@ export default function Auth() {
             <Icon name="file-text" size={32} color="#FFFFFF" />
           </div>
           <span className="text-3xl font-bold text-text-primary tracking-tight">
-            DocOrganizer
+            DocSavvy
           </span>
           <span className="text-[15px] text-text-secondary">
             Organize your documents with AI
@@ -163,7 +163,7 @@ export default function Auth() {
           <Icon name="file-text" size={20} color="#FFFFFF" />
         </div>
         <span className="text-lg font-semibold text-text-primary">
-          DocOrganizer
+          DocSavvy
         </span>
       </div>
 

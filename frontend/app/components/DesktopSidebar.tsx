@@ -44,7 +44,7 @@ export function DesktopSidebar({ user, onUpload }: DesktopSidebarProps) {
           <Icon name="file-text" size={16} color="#FFFFFF" />
         </div>
         <span className="text-[15px] font-semibold text-text-primary tracking-tight">
-          DocOrganizer
+          DocSavvy
         </span>
       </Link>
 

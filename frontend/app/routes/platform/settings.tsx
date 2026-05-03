@@ -8,7 +8,7 @@ import type { Route } from "./+types/settings";
 import { authService } from "~/services/auth";
 
 export function meta() {
-  return [{ title: "Settings - DocOrganizer" }];
+  return [{ title: "Settings - DocSavvy" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -496,7 +496,7 @@ export default function Settings() {
 
           {/* Version */}
           <p className="lg:col-span-2 text-xs text-text-muted text-center">
-            DocOrganizer v1.0.0 · {user.email ?? ""}
+            DocSavvy v1.0.0 · {user.email ?? ""}
           </p>
 
           {/* Log Out */}

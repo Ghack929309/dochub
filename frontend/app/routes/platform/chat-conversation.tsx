@@ -6,7 +6,7 @@ import { Icon } from "~/components/Icon";
 import type { Route } from "./+types/chat-conversation";
 
 export function meta() {
-  return [{ title: "Conversation - DocOrganizer" }];
+  return [{ title: "Conversation - DocSavvy" }];
 }
 
 export default function ChatConversation({ params }: Route.ComponentProps) {

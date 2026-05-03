@@ -46,7 +46,7 @@ function normalizeDoc(d: ApiDocument) {
 
 export function meta({ params }: Route.MetaArgs) {
   const name = params.name.charAt(0).toUpperCase() + params.name.slice(1);
-  return [{ title: `${name} - DocOrganizer` }];
+  return [{ title: `${name} - DocSavvy` }];
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {

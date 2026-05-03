@@ -1,11 +1,11 @@
 # Graph Report - /Users/jonathancalixte/Desktop/collab/document-organizer  (2026-05-03)
 
 ## Corpus Check
-- 116 files · ~230,549 words
+- 117 files · ~231,924 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 761 nodes · 1268 edges · 92 communities detected
+- 762 nodes · 1268 edges · 93 communities detected
 - Extraction: 63% EXTRACTED · 37% INFERRED · 0% AMBIGUOUS · INFERRED: 469 edges (avg confidence: 0.64)
 - Token cost: 0 input · 0 output
 
@@ -102,6 +102,7 @@
 - [[_COMMUNITY_Community 89|Community 89]]
 - [[_COMMUNITY_Community 90|Community 90]]
 - [[_COMMUNITY_Community 91|Community 91]]
+- [[_COMMUNITY_Community 92|Community 92]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `EmbeddingService` - 71 edges
@@ -428,11 +429,11 @@ Nodes (0):
 
 ### Community 73 - "Community 73"
 Cohesion: 1.0
-Nodes (1): Resolve the best available Supabase key.          Prefers service_role key (bypa
+Nodes (0): 
 
 ### Community 74 - "Community 74"
 Cohesion: 1.0
-Nodes (0): 
+Nodes (1): Resolve the best available Supabase key.          Prefers service_role key (bypa
 
 ### Community 75 - "Community 75"
 Cohesion: 1.0
@@ -452,53 +453,57 @@ Nodes (0):
 
 ### Community 79 - "Community 79"
 Cohesion: 1.0
-Nodes (1): Query for embedding — use the English translation for consistency.
+Nodes (0): 
 
 ### Community 80 - "Community 80"
 Cohesion: 1.0
-Nodes (1): Query for keyword/fuzzy search — enriched terms.
+Nodes (1): Query for embedding — use the English translation for consistency.
 
 ### Community 81 - "Community 81"
 Cohesion: 1.0
-Nodes (1): PGMQ queue helpers — thin async wrapper around pgmq SQL functions via psycopg.
+Nodes (1): Query for keyword/fuzzy search — enriched terms.
 
 ### Community 82 - "Community 82"
 Cohesion: 1.0
-Nodes (1): Raised when the PGMQ connection pool is not initialised or unavailable.
+Nodes (1): PGMQ queue helpers — thin async wrapper around pgmq SQL functions via psycopg.
 
 ### Community 83 - "Community 83"
 Cohesion: 1.0
-Nodes (1): Create the shared async connection pool used for queue operations.
+Nodes (1): Raised when the PGMQ connection pool is not initialised or unavailable.
 
 ### Community 84 - "Community 84"
 Cohesion: 1.0
-Nodes (1): Gracefully close the queue pool.
+Nodes (1): Create the shared async connection pool used for queue operations.
 
 ### Community 85 - "Community 85"
 Cohesion: 1.0
-Nodes (1): Send a message to a PGMQ queue.  Returns the message ID.
+Nodes (1): Gracefully close the queue pool.
 
 ### Community 86 - "Community 86"
 Cohesion: 1.0
-Nodes (1): Long-poll for messages.  Returns up to *qty* messages.
+Nodes (1): Send a message to a PGMQ queue.  Returns the message ID.
 
 ### Community 87 - "Community 87"
 Cohesion: 1.0
-Nodes (1): Delete a message after successful processing.
+Nodes (1): Long-poll for messages.  Returns up to *qty* messages.
 
 ### Community 88 - "Community 88"
 Cohesion: 1.0
-Nodes (1): Archive a message (moves to archive table instead of deleting).
+Nodes (1): Delete a message after successful processing.
 
 ### Community 89 - "Community 89"
 Cohesion: 1.0
-Nodes (1): Resolve the best available Supabase key.          Prefers service_role key (bypa
+Nodes (1): Archive a message (moves to archive table instead of deleting).
 
 ### Community 90 - "Community 90"
 Cohesion: 1.0
-Nodes (1): Increment the attempt counter for a job (called on each retry).
+Nodes (1): Resolve the best available Supabase key.          Prefers service_role key (bypa
 
 ### Community 91 - "Community 91"
+Cohesion: 1.0
+Nodes (1): Increment the attempt counter for a job (called on each retry).
+
+### Community 92 - "Community 92"
 Cohesion: 1.0
 Nodes (1): DocumentCard Component (List Item with Status)
 
@@ -525,9 +530,9 @@ Nodes (1): DocumentCard Component (List Item with Status)
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 35`** (2 nodes): `ThinkingDots()`, `ThinkingDots.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 36`** (2 nodes): `scan.tsx`, `meta()`
+- **Thin community `Community 36`** (2 nodes): `meta()`, `scan.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 37`** (2 nodes): `platform-layout.tsx`, `PlatformLayout()`
+- **Thin community `Community 37`** (2 nodes): `PlatformLayout()`, `platform-layout.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 38`** (2 nodes): `health.py`, `health_check()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
@@ -547,61 +552,61 @@ Nodes (1): DocumentCard Component (List Item with Status)
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 46`** (1 nodes): `auth.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 47`** (1 nodes): `FilterSheet.tsx`
+- **Thin community `Community 47`** (1 nodes): `DesktopSidebar.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 48`** (1 nodes): `FAB.tsx`
+- **Thin community `Community 48`** (1 nodes): `FilterSheet.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 49`** (1 nodes): `ScanFAB.tsx`
+- **Thin community `Community 49`** (1 nodes): `FAB.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 50`** (1 nodes): `ChatPill.tsx`
+- **Thin community `Community 50`** (1 nodes): `ScanFAB.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 51`** (1 nodes): `MessageBubble.tsx`
+- **Thin community `Community 51`** (1 nodes): `ChatPill.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 52`** (1 nodes): `mock.ts`
+- **Thin community `Community 52`** (1 nodes): `MessageBubble.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 53`** (1 nodes): `browser.ts`
+- **Thin community `Community 53`** (1 nodes): `mock.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 54`** (1 nodes): `client.ts`
+- **Thin community `Community 54`** (1 nodes): `browser.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 55`** (1 nodes): `models.ts`
+- **Thin community `Community 55`** (1 nodes): `client.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 56`** (1 nodes): `commonInputTypes.ts`
+- **Thin community `Community 56`** (1 nodes): `models.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 57`** (1 nodes): `enums.ts`
+- **Thin community `Community 57`** (1 nodes): `commonInputTypes.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 58`** (1 nodes): `prismaNamespace.ts`
+- **Thin community `Community 58`** (1 nodes): `enums.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 59`** (1 nodes): `prismaNamespaceBrowser.ts`
+- **Thin community `Community 59`** (1 nodes): `prismaNamespace.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 60`** (1 nodes): `SearchAnalytics.ts`
+- **Thin community `Community 60`** (1 nodes): `prismaNamespaceBrowser.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 61`** (1 nodes): `Workspace.ts`
+- **Thin community `Community 61`** (1 nodes): `SearchAnalytics.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 62`** (1 nodes): `WorkspaceMember.ts`
+- **Thin community `Community 62`** (1 nodes): `Workspace.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 63`** (1 nodes): `DocumentChunk.ts`
+- **Thin community `Community 63`** (1 nodes): `WorkspaceMember.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 64`** (1 nodes): `Document.ts`
+- **Thin community `Community 64`** (1 nodes): `DocumentChunk.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 65`** (1 nodes): `SyncHistory.ts`
+- **Thin community `Community 65`** (1 nodes): `Document.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 66`** (1 nodes): `AuditLog.ts`
+- **Thin community `Community 66`** (1 nodes): `SyncHistory.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 67`** (1 nodes): `UserUsage.ts`
+- **Thin community `Community 67`** (1 nodes): `AuditLog.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 68`** (1 nodes): `Notification.ts`
+- **Thin community `Community 68`** (1 nodes): `UserUsage.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 69`** (1 nodes): `ConnectedSource.ts`
+- **Thin community `Community 69`** (1 nodes): `Notification.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 70`** (1 nodes): `IngestionJob.ts`
+- **Thin community `Community 70`** (1 nodes): `ConnectedSource.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 71`** (1 nodes): `sw.js`
+- **Thin community `Community 71`** (1 nodes): `IngestionJob.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 72`** (1 nodes): `conftest.py`
+- **Thin community `Community 72`** (1 nodes): `sw.js`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 73`** (1 nodes): `Resolve the best available Supabase key.          Prefers service_role key (bypa`
+- **Thin community `Community 73`** (1 nodes): `conftest.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 74`** (1 nodes): `__init__.py`
+- **Thin community `Community 74`** (1 nodes): `Resolve the best available Supabase key.          Prefers service_role key (bypa`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 75`** (1 nodes): `__init__.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
@@ -611,31 +616,33 @@ Nodes (1): DocumentCard Component (List Item with Status)
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 78`** (1 nodes): `__init__.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 79`** (1 nodes): `Query for embedding — use the English translation for consistency.`
+- **Thin community `Community 79`** (1 nodes): `__init__.py`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 80`** (1 nodes): `Query for keyword/fuzzy search — enriched terms.`
+- **Thin community `Community 80`** (1 nodes): `Query for embedding — use the English translation for consistency.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 81`** (1 nodes): `PGMQ queue helpers — thin async wrapper around pgmq SQL functions via psycopg.`
+- **Thin community `Community 81`** (1 nodes): `Query for keyword/fuzzy search — enriched terms.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 82`** (1 nodes): `Raised when the PGMQ connection pool is not initialised or unavailable.`
+- **Thin community `Community 82`** (1 nodes): `PGMQ queue helpers — thin async wrapper around pgmq SQL functions via psycopg.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 83`** (1 nodes): `Create the shared async connection pool used for queue operations.`
+- **Thin community `Community 83`** (1 nodes): `Raised when the PGMQ connection pool is not initialised or unavailable.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 84`** (1 nodes): `Gracefully close the queue pool.`
+- **Thin community `Community 84`** (1 nodes): `Create the shared async connection pool used for queue operations.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 85`** (1 nodes): `Send a message to a PGMQ queue.  Returns the message ID.`
+- **Thin community `Community 85`** (1 nodes): `Gracefully close the queue pool.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 86`** (1 nodes): `Long-poll for messages.  Returns up to *qty* messages.`
+- **Thin community `Community 86`** (1 nodes): `Send a message to a PGMQ queue.  Returns the message ID.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 87`** (1 nodes): `Delete a message after successful processing.`
+- **Thin community `Community 87`** (1 nodes): `Long-poll for messages.  Returns up to *qty* messages.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 88`** (1 nodes): `Archive a message (moves to archive table instead of deleting).`
+- **Thin community `Community 88`** (1 nodes): `Delete a message after successful processing.`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 89`** (1 nodes): `Resolve the best available Supabase key.          Prefers service_role key (bypa`
+- **Thin community `Community 89`** (1 nodes): `Archive a message (moves to archive table instead of deleting).`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 90`** (1 nodes): `Increment the attempt counter for a job (called on each retry).`
+- **Thin community `Community 90`** (1 nodes): `Resolve the best available Supabase key.          Prefers service_role key (bypa`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 91`** (1 nodes): `DocumentCard Component (List Item with Status)`
+- **Thin community `Community 91`** (1 nodes): `Increment the attempt counter for a job (called on each retry).`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 92`** (1 nodes): `DocumentCard Component (List Item with Status)`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 
 ## Suggested Questions

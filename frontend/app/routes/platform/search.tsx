@@ -195,7 +195,7 @@ function saveRecentSearch(q: string) {
 }
 
 export function meta() {
-  return [{ title: "Search - DocOrganizer" }];
+  return [{ title: "Search - DocSavvy" }];
 }
 
 function SkeletonCard() {

@@ -8,7 +8,7 @@ import type { Route } from "./+types/dashboard";
 import { authService } from "~/services/auth";
 
 export function meta() {
-  return [{ title: "Dashboard - DocOrganizer" }];
+  return [{ title: "Dashboard - DocSavvy" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
