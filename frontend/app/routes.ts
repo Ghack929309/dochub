@@ -34,4 +34,16 @@ export default [
       route("categories/:name", "routes/platform/category-detail.tsx"),
     ]),
   ]),
+
+  // Admin panel (requires is_admin=true in Supabase app_metadata)
+  layout("routes/layouts/admin-guard.tsx", [
+    layout("routes/admin/layout.tsx", [
+      route("admin", "routes/admin/overview.tsx"),
+      route("admin/accounts", "routes/admin/accounts.tsx"),
+      route("admin/documents", "routes/admin/documents.tsx"),
+      route("admin/pipeline", "routes/admin/pipeline.tsx"),
+      route("admin/audit", "routes/admin/audit.tsx"),
+      route("admin/health", "routes/admin/health.tsx"),
+    ]),
+  ]),
 ] satisfies RouteConfig;

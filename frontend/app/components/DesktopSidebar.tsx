@@ -89,6 +89,19 @@ export function DesktopSidebar({ user, onUpload }: DesktopSidebarProps) {
         </button>
       </div>
 
+      {/* Admin link — only visible to users with is_admin in app_metadata */}
+      {user.app_metadata?.is_admin && (
+        <div className="px-3 pb-2 shrink-0">
+          <Link
+            to="/admin"
+            className="flex items-center gap-2.5 h-9 px-3 rounded-lg text-[12px] font-medium text-text-muted hover:text-text-primary hover:bg-surface-2 transition-colors border border-border/50"
+          >
+            <Icon name="layout-dashboard" size={14} color="#A78BFA" />
+            Admin Panel
+          </Link>
+        </div>
+      )}
+
       <div className="flex items-center gap-3 px-4 py-3 border-t border-border/60 shrink-0">
         {avatarUrl ? (
           <img

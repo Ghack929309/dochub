@@ -99,11 +99,15 @@ async def get_current_user(request: Request):
     if not user_id:
         raise HTTPException(status_code=401, detail="Invalid token payload")
 
-    # Return a lightweight object matching the shape routers expect
+    _app_meta = payload.get("app_metadata") or {}
+
     class _User:
         def __init__(self, id: str, email: str):
             self.id = id
             self.email = email
             self.email_confirmed_at = payload.get("email_confirmed_at")
+            # app_metadata is set server-side by Supabase (not editable by users).
+            # Contains is_admin and provider info.
+            self.app_metadata: dict = _app_meta
 
     return _User(id=user_id, email=email)
