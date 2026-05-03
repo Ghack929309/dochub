@@ -6,7 +6,10 @@ import { Icon } from "~/components/Icon";
 import type { Route } from "./+types/chat-conversation";
 
 export function meta() {
-  return [{ title: "Conversation - DocSavvy" }];
+  return [
+    { title: "Conversation - DocSavvy" },
+    { name: "robots", content: "noindex, nofollow" },
+  ];
 }
 
 export default function ChatConversation({ params }: Route.ComponentProps) {

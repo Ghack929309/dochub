@@ -8,7 +8,10 @@ import type { Route } from "./+types/settings";
 import { authService } from "~/services/auth";
 
 export function meta() {
-  return [{ title: "Settings - DocSavvy" }];
+  return [
+    { title: "Settings - DocSavvy" },
+    { name: "robots", content: "noindex, nofollow" },
+  ];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -500,7 +503,11 @@ export default function Settings() {
           </p>
 
           {/* Log Out */}
-          <Form method="post" action="/auth/logout" className="lg:col-span-2 lg:hidden">
+          <Form
+            method="post"
+            action="/auth/logout"
+            className="lg:col-span-2 lg:hidden"
+          >
             <button
               type="submit"
               className="flex w-full items-center justify-center h-13 rounded-xl border-[1.5px] border-danger"

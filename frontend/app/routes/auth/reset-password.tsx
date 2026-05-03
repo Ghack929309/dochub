@@ -5,7 +5,10 @@ import { resetPasswordSchema } from "~/schemas/auth";
 import type { Route } from "./+types/reset-password";
 
 export function meta() {
-  return [{ title: "Reset Password - DocSavvy" }];
+  return [
+    { title: "Reset Password - DocSavvy" },
+    { name: "robots", content: "noindex, nofollow" },
+  ];
 }
 
 export async function action({ request }: Route.ActionArgs) {

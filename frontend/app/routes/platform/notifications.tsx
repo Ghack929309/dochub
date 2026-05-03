@@ -8,7 +8,10 @@ import { authService } from "~/services/auth";
 const filters = ["All", "Processing", "Completed", "Failed"];
 
 export function meta() {
-  return [{ title: "Activity - DocSavvy" }];
+  return [
+    { title: "Activity - DocSavvy" },
+    { name: "robots", content: "noindex, nofollow" },
+  ];
 }
 
 function timeAgo(date: Date): string {

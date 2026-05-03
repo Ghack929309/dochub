@@ -25,12 +25,50 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export function meta() {
+  const title = "DocSavvy — The AI Document Vault for Everything You Own";
+  const description =
+    "Turn every PDF, scan, and email attachment into a searchable, AI-powered knowledge vault. Connect Gmail, Drive, and iCloud in two clicks — then ask questions and get cited answers in milliseconds.";
+  const url = "https://docsavvy.app";
+  const ogImage = `${url}/og-image.png`;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "DocSavvy",
+    applicationCategory: "ProductivityApplication",
+    operatingSystem: "Web",
+    url,
+    description,
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "USD",
+    },
+  };
+
   return [
-    { title: "DocSavvy — The AI Document Vault for Everything You Own" },
+    { title },
+    { name: "description", content: description },
+    // Open Graph
+    { property: "og:type", content: "website" },
+    { property: "og:url", content: url },
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
+    { property: "og:image", content: ogImage },
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
+    { property: "og:image:alt", content: "DocSavvy — AI Document Vault" },
+    // Twitter Card
+    { name: "twitter:card", content: "summary_large_image" },
+    { name: "twitter:title", content: title },
+    { name: "twitter:description", content: description },
+    { name: "twitter:image", content: ogImage },
+    { name: "twitter:image:alt", content: "DocSavvy — AI Document Vault" },
+    // Canonical
+    { tagName: "link", rel: "canonical", href: url },
+    // JSON-LD structured data
     {
-      name: "description",
-      content:
-        "Turn every PDF, scan, and email attachment into a searchable, AI-powered knowledge vault. Connect Gmail, Drive, and iCloud in two clicks — then ask questions and get cited answers in milliseconds.",
+      "script:ld+json": jsonLd,
     },
   ];
 }

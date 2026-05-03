@@ -46,7 +46,10 @@ function normalizeDoc(d: ApiDocument) {
 
 export function meta({ params }: Route.MetaArgs) {
   const name = params.name.charAt(0).toUpperCase() + params.name.slice(1);
-  return [{ title: `${name} - DocSavvy` }];
+  return [
+    { title: `${name} - DocSavvy` },
+    { name: "robots", content: "noindex, nofollow" },
+  ];
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -370,7 +373,10 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
         </button>
       </div>
 
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto pb-28 lg:pb-10">
+      <div
+        ref={scrollContainerRef}
+        className="flex-1 overflow-y-auto pb-28 lg:pb-10"
+      >
         {displayedDocs.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 gap-4">
             <div className="w-16 h-16 rounded-full bg-surface flex items-center justify-center">

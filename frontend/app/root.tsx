@@ -11,6 +11,8 @@ import type { ReactNode } from "react";
 import type { Route } from "./+types/root";
 import "./app.css";
 
+const SITE_URL = "https://docsavvy.app";
+
 export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   {
@@ -22,7 +24,31 @@ export const links: Route.LinksFunction = () => [
     rel: "stylesheet",
     href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap",
   },
+  { rel: "manifest", href: "/site.webmanifest" },
 ];
+
+export function meta({ location }: Route.MetaArgs) {
+  const canonical = `${SITE_URL}${location.pathname}`;
+  return [
+    { title: "DocSavvy — The AI Document Vault" },
+    {
+      name: "description",
+      content:
+        "Turn every PDF, scan, and email attachment into a searchable, AI-powered knowledge vault.",
+    },
+    { tagName: "link", rel: "canonical", href: canonical },
+    { property: "og:site_name", content: "DocSavvy" },
+    { property: "og:type", content: "website" },
+    { property: "og:url", content: canonical },
+    { property: "og:image", content: `${SITE_URL}/og-image.png` },
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
+    { name: "twitter:card", content: "summary_large_image" },
+    { name: "twitter:site", content: "@docsavvy" },
+    { name: "twitter:image", content: `${SITE_URL}/og-image.png` },
+    { name: "theme-color", content: "#0a0a0a" },
+  ];
+}
 
 export function Layout({ children }: { children: ReactNode }) {
   return (

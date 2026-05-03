@@ -79,7 +79,10 @@ function getCreatedAtFilter(dateFrom: string, dateTo: string) {
 }
 
 export function meta() {
-  return [{ title: "Documents - DocSavvy" }];
+  return [
+    { title: "Documents - DocSavvy" },
+    { name: "robots", content: "noindex, nofollow" },
+  ];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -533,7 +536,10 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
         )}
       </div>
 
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto pb-28 lg:pb-10">
+      <div
+        ref={scrollContainerRef}
+        className="flex-1 overflow-y-auto pb-28 lg:pb-10"
+      >
         <div className="px-6 pb-4 lg:hidden">
           <ChatPill />
         </div>

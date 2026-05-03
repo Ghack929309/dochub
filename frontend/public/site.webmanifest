@@ -1,0 +1,16 @@
+{
+  "name": "DocSavvy",
+  "short_name": "DocSavvy",
+  "description": "The AI document vault for everything you own. Search, chat with, and organize all your PDFs, scans, and files in one place.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
+    }
+  ]
+}

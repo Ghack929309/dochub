@@ -6,6 +6,9 @@ import {
 } from "@react-router/dev/routes";
 
 export default [
+  // SEO
+  route("sitemap.xml", "routes/sitemap[.]xml.tsx"),
+
   // Site (public, no auth required)
   index("routes/site/home.tsx"),
 

@@ -9,7 +9,10 @@ import {
 } from "~/services/upload";
 
 export function meta() {
-  return [{ title: "Scan - DocSavvy" }];
+  return [
+    { title: "Scan - DocSavvy" },
+    { name: "robots", content: "noindex, nofollow" },
+  ];
 }
 
 export default function Scan() {

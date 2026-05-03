@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /$
+Allow: /auth/login
+Disallow: /auth/
+Disallow: /dashboard
+Disallow: /documents
+Disallow: /search
+Disallow: /chat
+Disallow: /notifications
+Disallow: /settings
+Disallow: /scan
+Disallow: /categories/
+
+Sitemap: https://docsavvy.app/sitemap.xml

@@ -32,7 +32,10 @@ const SUGGESTIONS: Array<{
 ];
 
 export function meta() {
-  return [{ title: "Chat - DocSavvy" }];
+  return [
+    { title: "Chat - DocSavvy" },
+    { name: "robots", content: "noindex, nofollow" },
+  ];
 }
 
 export default function ChatHome() {
@@ -71,7 +74,8 @@ export default function ChatHome() {
               Session expired
             </h2>
             <p className="mt-2 text-sm text-text-secondary">
-              Your session is no longer authenticated. Please go back and sign in again to continue chatting.
+              Your session is no longer authenticated. Please go back and sign
+              in again to continue chatting.
             </p>
             <button
               type="button"

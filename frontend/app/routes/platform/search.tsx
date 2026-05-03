@@ -195,7 +195,10 @@ function saveRecentSearch(q: string) {
 }
 
 export function meta() {
-  return [{ title: "Search - DocSavvy" }];
+  return [
+    { title: "Search - DocSavvy" },
+    { name: "robots", content: "noindex, nofollow" },
+  ];
 }
 
 function SkeletonCard() {

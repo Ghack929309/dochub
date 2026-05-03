@@ -15,7 +15,10 @@ import { env } from "~/utils/env.server";
 import type { Route } from "./+types/login";
 
 export function meta() {
-  return [{ title: "Sign In - DocSavvy" }];
+  return [
+    { title: "Sign In - DocSavvy" },
+    { name: "robots", content: "noindex, nofollow" },
+  ];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {

@@ -10,6 +10,7 @@ import type { Route } from "./+types/document-chat";
 export function meta({ data }: Route.MetaArgs) {
   return [
     { title: `Ask: ${data?.document?.title ?? "Document"} - DocSavvy` },
+    { name: "robots", content: "noindex, nofollow" },
   ];
 }
 
@@ -41,7 +42,9 @@ export default function DocumentChat({ loaderData }: Route.ComponentProps) {
   }>();
   const navigate = useNavigate();
   const data = loaderData as
-    | { document: { id: string; title: string; category: string | null } | null }
+    | {
+        document: { id: string; title: string; category: string | null } | null;
+      }
     | undefined;
   const doc = data?.document;
   if (!doc) {
