@@ -56,7 +56,7 @@
       "source_file": "frontend/react-router.config.ts",
       "source_location": "L1",
       "id": "frontend_react_router_config_ts",
-      "community": 50,
+      "community": 52,
       "norm_label": "react-router.config.ts"
     },
     {
@@ -65,7 +65,7 @@
       "source_file": "frontend/prisma.config.ts",
       "source_location": "L1",
       "id": "frontend_prisma_config_ts",
-      "community": 51,
+      "community": 53,
       "norm_label": "prisma.config.ts"
     },
     {
@@ -74,7 +74,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/vite.config.ts",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_vite_config_ts",
-      "community": 52,
+      "community": 54,
       "norm_label": "vite.config.ts"
     },
     {
@@ -83,52 +83,61 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes.ts",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_ts",
-      "community": 53,
+      "community": 55,
       "norm_label": "routes.ts"
     },
     {
       "label": "root.tsx",
       "file_type": "code",
-      "source_file": "frontend/app/root.tsx",
+      "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/root.tsx",
       "source_location": "L1",
-      "id": "frontend_app_root_tsx",
-      "community": 18,
+      "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_root_tsx",
+      "community": 19,
       "norm_label": "root.tsx"
     },
     {
       "label": "links()",
       "file_type": "code",
-      "source_file": "frontend/app/root.tsx",
-      "source_location": "L14",
+      "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/root.tsx",
+      "source_location": "L16",
       "id": "root_links",
-      "community": 18,
+      "community": 19,
       "norm_label": "links()"
+    },
+    {
+      "label": "meta()",
+      "file_type": "code",
+      "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/root.tsx",
+      "source_location": "L30",
+      "id": "root_meta",
+      "community": 19,
+      "norm_label": "meta()"
     },
     {
       "label": "Layout()",
       "file_type": "code",
-      "source_file": "frontend/app/root.tsx",
-      "source_location": "L27",
+      "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/root.tsx",
+      "source_location": "L53",
       "id": "root_layout",
-      "community": 18,
+      "community": 19,
       "norm_label": "layout()"
     },
     {
       "label": "App()",
       "file_type": "code",
-      "source_file": "frontend/app/root.tsx",
-      "source_location": "L45",
+      "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/root.tsx",
+      "source_location": "L71",
       "id": "root_app",
-      "community": 18,
+      "community": 19,
       "norm_label": "app()"
     },
     {
       "label": "ErrorBoundary()",
       "file_type": "code",
-      "source_file": "frontend/app/root.tsx",
-      "source_location": "L49",
+      "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/root.tsx",
+      "source_location": "L75",
       "id": "root_errorboundary",
-      "community": 18,
+      "community": 19,
       "norm_label": "errorboundary()"
     },
     {
@@ -137,7 +146,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/types/chat.ts",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_types_chat_ts",
-      "community": 54,
+      "community": 56,
       "norm_label": "chat.ts"
     },
     {
@@ -146,7 +155,7 @@
       "source_file": "frontend/app/types/upload.ts",
       "source_location": "L1",
       "id": "frontend_app_types_upload_ts",
-      "community": 55,
+      "community": 57,
       "norm_label": "upload.ts"
     },
     {
@@ -155,7 +164,7 @@
       "source_file": "frontend/app/types/jscanify-client.d.ts",
       "source_location": "L1",
       "id": "frontend_app_types_jscanify_client_d_ts",
-      "community": 29,
+      "community": 30,
       "norm_label": "jscanify-client.d.ts"
     },
     {
@@ -164,7 +173,7 @@
       "source_file": "frontend/app/types/jscanify-client.d.ts",
       "source_location": "L14",
       "id": "jscanify_client_d_jscanify",
-      "community": 29,
+      "community": 30,
       "norm_label": "jscanify"
     },
     {
@@ -173,7 +182,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/utils/routes.ts",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_utils_routes_ts",
-      "community": 21,
+      "community": 22,
       "norm_label": "routes.ts"
     },
     {
@@ -182,7 +191,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/utils/routes.ts",
       "source_location": "L6",
       "id": "routes_ischatroute",
-      "community": 21,
+      "community": 22,
       "norm_label": "ischatroute()"
     },
     {
@@ -191,7 +200,7 @@
       "source_file": "frontend/app/utils/env.server.ts",
       "source_location": "L1",
       "id": "frontend_app_utils_env_server_ts",
-      "community": 30,
+      "community": 31,
       "norm_label": "env.server.ts"
     },
     {
@@ -200,7 +209,7 @@
       "source_file": "frontend/app/utils/env.server.ts",
       "source_location": "L1",
       "id": "env_server_required",
-      "community": 30,
+      "community": 31,
       "norm_label": "required()"
     },
     {
@@ -209,7 +218,7 @@
       "source_file": "frontend/app/utils/date.ts",
       "source_location": "L1",
       "id": "frontend_app_utils_date_ts",
-      "community": 11,
+      "community": 12,
       "norm_label": "date.ts"
     },
     {
@@ -218,7 +227,7 @@
       "source_file": "frontend/app/utils/date.ts",
       "source_location": "L3",
       "id": "date_formatdatetime",
-      "community": 11,
+      "community": 12,
       "norm_label": "formatdatetime()"
     },
     {
@@ -227,7 +236,7 @@
       "source_file": "frontend/app/utils/document-filters.ts",
       "source_location": "L1",
       "id": "frontend_app_utils_document_filters_ts",
-      "community": 11,
+      "community": 12,
       "norm_label": "document-filters.ts"
     },
     {
@@ -236,7 +245,7 @@
       "source_file": "frontend/app/utils/document-filters.ts",
       "source_location": "L39",
       "id": "document_filters_getcategorystyle",
-      "community": 11,
+      "community": 12,
       "norm_label": "getcategorystyle()"
     },
     {
@@ -245,7 +254,7 @@
       "source_file": "frontend/app/utils/document-filters.ts",
       "source_location": "L43",
       "id": "document_filters_expandfiletypes",
-      "community": 11,
+      "community": 12,
       "norm_label": "expandfiletypes()"
     },
     {
@@ -254,7 +263,7 @@
       "source_file": "frontend/app/utils/document-filters.ts",
       "source_location": "L47",
       "id": "document_filters_matchesfiletype",
-      "community": 11,
+      "community": 12,
       "norm_label": "matchesfiletype()"
     },
     {
@@ -263,7 +272,7 @@
       "source_file": "frontend/app/utils/document-filters.ts",
       "source_location": "L56",
       "id": "document_filters_sortkeytoapiparams",
-      "community": 11,
+      "community": 12,
       "norm_label": "sortkeytoapiparams()"
     },
     {
@@ -272,7 +281,7 @@
       "source_file": "frontend/app/utils/document-filters.ts",
       "source_location": "L74",
       "id": "document_filters_formatfilesize",
-      "community": 11,
+      "community": 12,
       "norm_label": "formatfilesize()"
     },
     {
@@ -281,7 +290,7 @@
       "source_file": "frontend/app/utils/document-filters.ts",
       "source_location": "L80",
       "id": "document_filters_formatdate",
-      "community": 11,
+      "community": 12,
       "norm_label": "formatdate()"
     },
     {
@@ -290,7 +299,7 @@
       "source_file": "frontend/app/utils/document-filters.ts",
       "source_location": "L84",
       "id": "document_filters_sortdocs",
-      "community": 11,
+      "community": 12,
       "norm_label": "sortdocs()"
     },
     {
@@ -299,7 +308,7 @@
       "source_file": "frontend/app/utils/confidence.ts",
       "source_location": "L1",
       "id": "frontend_app_utils_confidence_ts",
-      "community": 5,
+      "community": 15,
       "norm_label": "confidence.ts"
     },
     {
@@ -308,7 +317,7 @@
       "source_file": "frontend/app/utils/confidence.ts",
       "source_location": "L13",
       "id": "confidence_clampconfidence",
-      "community": 5,
+      "community": 15,
       "norm_label": "clampconfidence()"
     },
     {
@@ -317,7 +326,7 @@
       "source_file": "frontend/app/utils/confidence.ts",
       "source_location": "L17",
       "id": "confidence_getconfidencemeta",
-      "community": 5,
+      "community": 15,
       "norm_label": "getconfidencemeta()"
     },
     {
@@ -326,7 +335,7 @@
       "source_file": "frontend/app/schemas/auth.ts",
       "source_location": "L1",
       "id": "frontend_app_schemas_auth_ts",
-      "community": 56,
+      "community": 58,
       "norm_label": "auth.ts"
     },
     {
@@ -335,7 +344,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/backButton.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_backbutton_tsx",
-      "community": 31,
+      "community": 32,
       "norm_label": "backbutton.tsx"
     },
     {
@@ -344,7 +353,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/backButton.tsx",
       "source_location": "L4",
       "id": "backbutton_backbutton",
-      "community": 31,
+      "community": 32,
       "norm_label": "backbutton()"
     },
     {
@@ -353,7 +362,7 @@
       "source_file": "frontend/app/components/BottomSheet.tsx",
       "source_location": "L1",
       "id": "frontend_app_components_bottomsheet_tsx",
-      "community": 32,
+      "community": 33,
       "norm_label": "bottomsheet.tsx"
     },
     {
@@ -362,7 +371,7 @@
       "source_file": "frontend/app/components/BottomSheet.tsx",
       "source_location": "L33",
       "id": "bottomsheet_handler",
-      "community": 32,
+      "community": 33,
       "norm_label": "handler()"
     },
     {
@@ -371,7 +380,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/DesktopSidebar.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_desktopsidebar_tsx",
-      "community": 57,
+      "community": 59,
       "norm_label": "desktopsidebar.tsx"
     },
     {
@@ -380,7 +389,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/Icon.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_icon_tsx",
-      "community": 33,
+      "community": 34,
       "norm_label": "icon.tsx"
     },
     {
@@ -389,7 +398,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/Icon.tsx",
       "source_location": "L99",
       "id": "icon_icon",
-      "community": 33,
+      "community": 34,
       "norm_label": "icon()"
     },
     {
@@ -398,7 +407,7 @@
       "source_file": "frontend/app/components/UploadSheet.tsx",
       "source_location": "L1",
       "id": "frontend_app_components_uploadsheet_tsx",
-      "community": 24,
+      "community": 25,
       "norm_label": "uploadsheet.tsx"
     },
     {
@@ -407,7 +416,7 @@
       "source_file": "frontend/app/components/UploadSheet.tsx",
       "source_location": "L25",
       "id": "uploadsheet_formatfilesize",
-      "community": 24,
+      "community": 25,
       "norm_label": "formatfilesize()"
     },
     {
@@ -416,7 +425,7 @@
       "source_file": "frontend/app/components/UploadSheet.tsx",
       "source_location": "L31",
       "id": "uploadsheet_fileicon",
-      "community": 24,
+      "community": 25,
       "norm_label": "fileicon()"
     },
     {
@@ -425,7 +434,7 @@
       "source_file": "frontend/app/components/CategoryCard.tsx",
       "source_location": "L1",
       "id": "frontend_app_components_categorycard_tsx",
-      "community": 34,
+      "community": 35,
       "norm_label": "categorycard.tsx"
     },
     {
@@ -434,7 +443,7 @@
       "source_file": "frontend/app/components/CategoryCard.tsx",
       "source_location": "L5",
       "id": "categorycard_categorycard",
-      "community": 34,
+      "community": 35,
       "norm_label": "categorycard()"
     },
     {
@@ -443,7 +452,7 @@
       "source_file": "frontend/app/components/DocumentCard.tsx",
       "source_location": "L1",
       "id": "frontend_app_components_documentcard_tsx",
-      "community": 22,
+      "community": 23,
       "norm_label": "documentcard.tsx"
     },
     {
@@ -452,7 +461,7 @@
       "source_file": "frontend/app/components/DocumentCard.tsx",
       "source_location": "L32",
       "id": "documentcard_getcategorystyle",
-      "community": 22,
+      "community": 23,
       "norm_label": "getcategorystyle()"
     },
     {
@@ -461,7 +470,7 @@
       "source_file": "frontend/app/components/DocumentCard.tsx",
       "source_location": "L36",
       "id": "documentcard_formatfilesize",
-      "community": 22,
+      "community": 23,
       "norm_label": "formatfilesize()"
     },
     {
@@ -470,7 +479,7 @@
       "source_file": "frontend/app/components/DocumentCard.tsx",
       "source_location": "L42",
       "id": "documentcard_documentcard",
-      "community": 22,
+      "community": 23,
       "norm_label": "documentcard()"
     },
     {
@@ -479,7 +488,7 @@
       "source_file": "frontend/app/components/FilterSheet.tsx",
       "source_location": "L1",
       "id": "frontend_app_components_filtersheet_tsx",
-      "community": 58,
+      "community": 60,
       "norm_label": "filtersheet.tsx"
     },
     {
@@ -488,7 +497,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/GlobalChatFloating.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_globalchatfloating_tsx",
-      "community": 59,
+      "community": 61,
       "norm_label": "globalchatfloating.tsx"
     },
     {
@@ -497,7 +506,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/DocumentChatFloating.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_documentchatfloating_tsx",
-      "community": 35,
+      "community": 36,
       "norm_label": "documentchatfloating.tsx"
     },
     {
@@ -506,7 +515,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/DocumentChatFloating.tsx",
       "source_location": "L13",
       "id": "documentchatfloating_documentchatfloating",
-      "community": 35,
+      "community": 36,
       "norm_label": "documentchatfloating()"
     },
     {
@@ -515,7 +524,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/FAB.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_fab_tsx",
-      "community": 60,
+      "community": 62,
       "norm_label": "fab.tsx"
     },
     {
@@ -524,7 +533,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/TabBar.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_tabbar_tsx",
-      "community": 21,
+      "community": 22,
       "norm_label": "tabbar.tsx"
     },
     {
@@ -533,7 +542,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/TabBar.tsx",
       "source_location": "L13",
       "id": "tabbar_tabbar",
-      "community": 21,
+      "community": 22,
       "norm_label": "tabbar()"
     },
     {
@@ -542,7 +551,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/ScanFAB.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_scanfab_tsx",
-      "community": 61,
+      "community": 63,
       "norm_label": "scanfab.tsx"
     },
     {
@@ -551,7 +560,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/MarkdownText.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_chat_markdowntext_tsx",
-      "community": 19,
+      "community": 20,
       "norm_label": "markdowntext.tsx"
     },
     {
@@ -560,7 +569,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/MarkdownText.tsx",
       "source_location": "L25",
       "id": "markdowntext_transformcitations",
-      "community": 19,
+      "community": 20,
       "norm_label": "transformcitations()"
     },
     {
@@ -569,7 +578,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/MarkdownText.tsx",
       "source_location": "L89",
       "id": "markdowntext_cite",
-      "community": 19,
+      "community": 20,
       "norm_label": "cite()"
     },
     {
@@ -578,7 +587,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/MarkdownText.tsx",
       "source_location": "L94",
       "id": "markdowntext_p",
-      "community": 19,
+      "community": 20,
       "norm_label": "p()"
     },
     {
@@ -587,7 +596,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/MarkdownText.tsx",
       "source_location": "L164",
       "id": "markdowntext_if",
-      "community": 19,
+      "community": 20,
       "norm_label": "if()"
     },
     {
@@ -596,7 +605,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/ChatThread.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_chat_chatthread_tsx",
-      "community": 12,
+      "community": 13,
       "norm_label": "chatthread.tsx"
     },
     {
@@ -605,7 +614,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/ChatThread.tsx",
       "source_location": "L80",
       "id": "chatthread_onscroll",
-      "community": 12,
+      "community": 13,
       "norm_label": "onscroll()"
     },
     {
@@ -614,7 +623,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/ChatThread.tsx",
       "source_location": "L102",
       "id": "chatthread_send",
-      "community": 12,
+      "community": 13,
       "norm_label": "send()"
     },
     {
@@ -623,7 +632,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/ChatThread.tsx",
       "source_location": "L230",
       "id": "chatthread_stop",
-      "community": 12,
+      "community": 13,
       "norm_label": "stop()"
     },
     {
@@ -632,7 +641,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/ChatFloatingPanel.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_chat_chatfloatingpanel_tsx",
-      "community": 36,
+      "community": 37,
       "norm_label": "chatfloatingpanel.tsx"
     },
     {
@@ -641,7 +650,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/ChatFloatingPanel.tsx",
       "source_location": "L42",
       "id": "chatfloatingpanel_chatfloatingpanel",
-      "community": 36,
+      "community": 37,
       "norm_label": "chatfloatingpanel()"
     },
     {
@@ -650,7 +659,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/ChatPill.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_chat_chatpill_tsx",
-      "community": 62,
+      "community": 64,
       "norm_label": "chatpill.tsx"
     },
     {
@@ -659,7 +668,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/MessageBubble.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_chat_messagebubble_tsx",
-      "community": 37,
+      "community": 38,
       "norm_label": "messagebubble.tsx"
     },
     {
@@ -668,7 +677,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/MessageBubble.tsx",
       "source_location": "L60",
       "id": "messagebubble_handleciteclick",
-      "community": 37,
+      "community": 38,
       "norm_label": "handleciteclick()"
     },
     {
@@ -677,7 +686,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/Composer.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_chat_composer_tsx",
-      "community": 38,
+      "community": 39,
       "norm_label": "composer.tsx"
     },
     {
@@ -686,7 +695,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/Composer.tsx",
       "source_location": "L9",
       "id": "composer_composer",
-      "community": 38,
+      "community": 39,
       "norm_label": "composer()"
     },
     {
@@ -695,7 +704,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/ThinkingDots.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_chat_thinkingdots_tsx",
-      "community": 39,
+      "community": 40,
       "norm_label": "thinkingdots.tsx"
     },
     {
@@ -704,7 +713,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/ThinkingDots.tsx",
       "source_location": "L6",
       "id": "thinkingdots_thinkingdots",
-      "community": 39,
+      "community": 40,
       "norm_label": "thinkingdots()"
     },
     {
@@ -713,7 +722,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/CitationList.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_components_chat_citationlist_tsx",
-      "community": 23,
+      "community": 24,
       "norm_label": "citationlist.tsx"
     },
     {
@@ -722,7 +731,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/CitationList.tsx",
       "source_location": "L14",
       "id": "citationlist_citationhref",
-      "community": 23,
+      "community": 24,
       "norm_label": "citationhref()"
     },
     {
@@ -731,7 +740,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/CitationList.tsx",
       "source_location": "L34",
       "id": "citationlist_categorystyle",
-      "community": 23,
+      "community": 24,
       "norm_label": "categorystyle()"
     },
     {
@@ -740,7 +749,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/components/chat/CitationList.tsx",
       "source_location": "L58",
       "id": "citationlist_confidencebadge",
-      "community": 23,
+      "community": 24,
       "norm_label": "confidencebadge()"
     },
     {
@@ -749,7 +758,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_hooks_useconversations_ts",
-      "community": 12,
+      "community": 13,
       "norm_label": "useconversations.ts"
     },
     {
@@ -758,7 +767,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
       "source_location": "L22",
       "id": "useconversations_storagekey",
-      "community": 12,
+      "community": 13,
       "norm_label": "storagekey()"
     },
     {
@@ -767,7 +776,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
       "source_location": "L26",
       "id": "useconversations_nowms",
-      "community": 12,
+      "community": 13,
       "norm_label": "nowms()"
     },
     {
@@ -776,7 +785,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
       "source_location": "L30",
       "id": "useconversations_nowiso",
-      "community": 12,
+      "community": 13,
       "norm_label": "nowiso()"
     },
     {
@@ -785,7 +794,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
       "source_location": "L34",
       "id": "useconversations_generateid",
-      "community": 12,
+      "community": 13,
       "norm_label": "generateid()"
     },
     {
@@ -794,7 +803,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
       "source_location": "L42",
       "id": "useconversations_loadall",
-      "community": 12,
+      "community": 13,
       "norm_label": "loadall()"
     },
     {
@@ -803,7 +812,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
       "source_location": "L55",
       "id": "useconversations_saveall",
-      "community": 12,
+      "community": 13,
       "norm_label": "saveall()"
     },
     {
@@ -812,7 +821,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
       "source_location": "L109",
       "id": "useconversations_useconversations",
-      "community": 12,
+      "community": 13,
       "norm_label": "useconversations()"
     },
     {
@@ -821,7 +830,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
       "source_location": "L325",
       "id": "useconversations_makeusermessage",
-      "community": 12,
+      "community": 13,
       "norm_label": "makeusermessage()"
     },
     {
@@ -830,7 +839,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/hooks/useConversations.ts",
       "source_location": "L334",
       "id": "useconversations_makeassistantplaceholder",
-      "community": 12,
+      "community": 13,
       "norm_label": "makeassistantplaceholder()"
     },
     {
@@ -839,7 +848,7 @@
       "source_file": "frontend/app/hooks/usePreservedDocumentFilters.ts",
       "source_location": "L1",
       "id": "frontend_app_hooks_usepreserveddocumentfilters_ts",
-      "community": 11,
+      "community": 12,
       "norm_label": "usepreserveddocumentfilters.ts"
     },
     {
@@ -848,7 +857,7 @@
       "source_file": "frontend/app/hooks/usePreservedDocumentFilters.ts",
       "source_location": "L31",
       "id": "usepreserveddocumentfilters_isvaliddate",
-      "community": 11,
+      "community": 12,
       "norm_label": "isvaliddate()"
     },
     {
@@ -857,7 +866,7 @@
       "source_file": "frontend/app/hooks/usePreservedDocumentFilters.ts",
       "source_location": "L54",
       "id": "usepreserveddocumentfilters_getdefaultdocumentfilters",
-      "community": 11,
+      "community": 12,
       "norm_label": "getdefaultdocumentfilters()"
     },
     {
@@ -866,7 +875,7 @@
       "source_file": "frontend/app/hooks/usePreservedDocumentFilters.ts",
       "source_location": "L66",
       "id": "usepreserveddocumentfilters_parsepreserveddocumentfilters",
-      "community": 11,
+      "community": 12,
       "norm_label": "parsepreserveddocumentfilters()"
     },
     {
@@ -875,7 +884,7 @@
       "source_file": "frontend/app/hooks/usePreservedDocumentFilters.ts",
       "source_location": "L107",
       "id": "usepreserveddocumentfilters_buildpreserveddocumentsearchparams",
-      "community": 11,
+      "community": 12,
       "norm_label": "buildpreserveddocumentsearchparams()"
     },
     {
@@ -884,7 +893,7 @@
       "source_file": "frontend/app/hooks/usePreservedDocumentFilters.ts",
       "source_location": "L135",
       "id": "usepreserveddocumentfilters_getdocumentorderby",
-      "community": 11,
+      "community": 12,
       "norm_label": "getdocumentorderby()"
     },
     {
@@ -893,7 +902,7 @@
       "source_file": "frontend/app/hooks/usePreservedDocumentFilters.ts",
       "source_location": "L153",
       "id": "usepreserveddocumentfilters_usepreserveddocumentfilters",
-      "community": 11,
+      "community": 12,
       "norm_label": "usepreserveddocumentfilters()"
     },
     {
@@ -902,8 +911,26 @@
       "source_file": "frontend/app/data/mock.ts",
       "source_location": "L1",
       "id": "frontend_app_data_mock_ts",
-      "community": 63,
+      "community": 65,
       "norm_label": "mock.ts"
+    },
+    {
+      "label": "sitemap[.]xml.tsx",
+      "file_type": "code",
+      "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/sitemap[.]xml.tsx",
+      "source_location": "L1",
+      "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_sitemap_xml_tsx",
+      "community": 41,
+      "norm_label": "sitemap[.]xml.tsx"
+    },
+    {
+      "label": "loader()",
+      "file_type": "code",
+      "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/sitemap[.]xml.tsx",
+      "source_location": "L9",
+      "id": "sitemap_xml_loader",
+      "community": 41,
+      "norm_label": "loader()"
     },
     {
       "label": "login.tsx",
@@ -911,7 +938,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/auth/login.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_auth_login_tsx",
-      "community": 5,
+      "community": 4,
       "norm_label": "login.tsx"
     },
     {
@@ -920,25 +947,25 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/auth/login.tsx",
       "source_location": "L17",
       "id": "login_meta",
-      "community": 5,
+      "community": 4,
       "norm_label": "meta()"
     },
     {
       "label": "loader()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/auth/login.tsx",
-      "source_location": "L21",
+      "source_location": "L24",
       "id": "login_loader",
-      "community": 5,
+      "community": 4,
       "norm_label": "loader()"
     },
     {
       "label": "action()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/auth/login.tsx",
-      "source_location": "L35",
+      "source_location": "L38",
       "id": "login_action",
-      "community": 5,
+      "community": 4,
       "norm_label": "action()"
     },
     {
@@ -947,7 +974,7 @@
       "source_file": "frontend/app/routes/auth/logout.tsx",
       "source_location": "L1",
       "id": "frontend_app_routes_auth_logout_tsx",
-      "community": 5,
+      "community": 4,
       "norm_label": "logout.tsx"
     },
     {
@@ -956,7 +983,7 @@
       "source_file": "frontend/app/routes/auth/logout.tsx",
       "source_location": "L5",
       "id": "logout_action",
-      "community": 5,
+      "community": 4,
       "norm_label": "action()"
     },
     {
@@ -965,7 +992,7 @@
       "source_file": "frontend/app/routes/auth/logout.tsx",
       "source_location": "L12",
       "id": "logout_loader",
-      "community": 5,
+      "community": 4,
       "norm_label": "loader()"
     },
     {
@@ -992,7 +1019,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/settings.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_settings_tsx",
-      "community": 5,
+      "community": 4,
       "norm_label": "settings.tsx"
     },
     {
@@ -1001,34 +1028,34 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/settings.tsx",
       "source_location": "L10",
       "id": "settings_meta",
-      "community": 5,
+      "community": 4,
       "norm_label": "meta()"
     },
     {
       "label": "loader()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/settings.tsx",
-      "source_location": "L14",
+      "source_location": "L17",
       "id": "settings_loader",
-      "community": 5,
+      "community": 4,
       "norm_label": "loader()"
     },
     {
       "label": "formatBytes()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/settings.tsx",
-      "source_location": "L21",
+      "source_location": "L24",
       "id": "settings_formatbytes",
-      "community": 5,
+      "community": 4,
       "norm_label": "formatbytes()"
     },
     {
       "label": "formatTokens()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/settings.tsx",
-      "source_location": "L29",
+      "source_location": "L32",
       "id": "settings_formattokens",
-      "community": 5,
+      "community": 4,
       "norm_label": "formattokens()"
     },
     {
@@ -1037,7 +1064,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/chat-conversation.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_chat_conversation_tsx",
-      "community": 25,
+      "community": 26,
       "norm_label": "chat-conversation.tsx"
     },
     {
@@ -1046,16 +1073,16 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/chat-conversation.tsx",
       "source_location": "L8",
       "id": "chat_conversation_meta",
-      "community": 25,
+      "community": 26,
       "norm_label": "meta()"
     },
     {
       "label": "ChatConversation()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/chat-conversation.tsx",
-      "source_location": "L12",
+      "source_location": "L15",
       "id": "chat_conversation_chatconversation",
-      "community": 25,
+      "community": 26,
       "norm_label": "chatconversation()"
     },
     {
@@ -1064,7 +1091,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/dashboard.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_dashboard_tsx",
-      "community": 5,
+      "community": 4,
       "norm_label": "dashboard.tsx"
     },
     {
@@ -1073,25 +1100,25 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/dashboard.tsx",
       "source_location": "L12",
       "id": "dashboard_meta",
-      "community": 5,
+      "community": 4,
       "norm_label": "meta()"
     },
     {
       "label": "loader()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/dashboard.tsx",
-      "source_location": "L16",
+      "source_location": "L19",
       "id": "dashboard_loader",
-      "community": 5,
+      "community": 4,
       "norm_label": "loader()"
     },
     {
       "label": "getCatStyle()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/dashboard.tsx",
-      "source_location": "L85",
+      "source_location": "L88",
       "id": "dashboard_getcatstyle",
-      "community": 5,
+      "community": 4,
       "norm_label": "getcatstyle()"
     },
     {
@@ -1100,7 +1127,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/search.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_search_tsx",
-      "community": 5,
+      "community": 15,
       "norm_label": "search.tsx"
     },
     {
@@ -1109,7 +1136,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/search.tsx",
       "source_location": "L15",
       "id": "search_loader",
-      "community": 5,
+      "community": 15,
       "norm_label": "loader()"
     },
     {
@@ -1118,7 +1145,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/search.tsx",
       "source_location": "L48",
       "id": "search_getcat",
-      "community": 5,
+      "community": 15,
       "norm_label": "getcat()"
     },
     {
@@ -1127,7 +1154,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/search.tsx",
       "source_location": "L53",
       "id": "search_highlightedsnippet",
-      "community": 5,
+      "community": 15,
       "norm_label": "highlightedsnippet()"
     },
     {
@@ -1136,25 +1163,25 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/search.tsx",
       "source_location": "L81",
       "id": "search_searchresultcard",
-      "community": 5,
+      "community": 15,
       "norm_label": "searchresultcard()"
     },
     {
       "label": "handleInputChange()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/search.tsx",
-      "source_location": "L346",
+      "source_location": "L349",
       "id": "search_handleinputchange",
-      "community": 5,
+      "community": 15,
       "norm_label": "handleinputchange()"
     },
     {
       "label": "handleSuggestionClick()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/search.tsx",
-      "source_location": "L362",
+      "source_location": "L365",
       "id": "search_handlesuggestionclick",
-      "community": 5,
+      "community": 15,
       "norm_label": "handlesuggestionclick()"
     },
     {
@@ -1163,7 +1190,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/chat-home.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_chat_home_tsx",
-      "community": 4,
+      "community": 10,
       "norm_label": "chat-home.tsx"
     },
     {
@@ -1172,16 +1199,16 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/chat-home.tsx",
       "source_location": "L34",
       "id": "chat_home_meta",
-      "community": 4,
+      "community": 10,
       "norm_label": "meta()"
     },
     {
       "label": "ChatHome()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/chat-home.tsx",
-      "source_location": "L38",
+      "source_location": "L41",
       "id": "chat_home_chathome",
-      "community": 4,
+      "community": 10,
       "norm_label": "chathome()"
     },
     {
@@ -1190,7 +1217,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/notifications.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_notifications_tsx",
-      "community": 5,
+      "community": 4,
       "norm_label": "notifications.tsx"
     },
     {
@@ -1199,25 +1226,25 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/notifications.tsx",
       "source_location": "L10",
       "id": "notifications_meta",
-      "community": 5,
+      "community": 4,
       "norm_label": "meta()"
     },
     {
       "label": "timeAgo()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/notifications.tsx",
-      "source_location": "L14",
+      "source_location": "L17",
       "id": "notifications_timeago",
-      "community": 5,
+      "community": 4,
       "norm_label": "timeago()"
     },
     {
       "label": "loader()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/notifications.tsx",
-      "source_location": "L25",
+      "source_location": "L28",
       "id": "notifications_loader",
-      "community": 5,
+      "community": 4,
       "norm_label": "loader()"
     },
     {
@@ -1244,7 +1271,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
       "source_location": "L68",
       "id": "documents_getcreatedatfilter",
-      "community": 11,
+      "community": 12,
       "norm_label": "getcreatedatfilter()"
     },
     {
@@ -1260,16 +1287,16 @@
       "label": "loader()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L85",
+      "source_location": "L88",
       "id": "documents_loader",
-      "community": 11,
+      "community": 12,
       "norm_label": "loader()"
     },
     {
       "label": "openFilter()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L250",
+      "source_location": "L253",
       "id": "documents_openfilter",
       "community": 7,
       "norm_label": "openfilter()"
@@ -1278,7 +1305,7 @@
       "label": "applyFilters()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L258",
+      "source_location": "L261",
       "id": "documents_applyfilters",
       "community": 7,
       "norm_label": "applyfilters()"
@@ -1287,7 +1314,7 @@
       "label": "resetFilters()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L268",
+      "source_location": "L271",
       "id": "documents_resetfilters",
       "community": 7,
       "norm_label": "resetfilters()"
@@ -1296,7 +1323,7 @@
       "label": "handleCategoryChange()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L275",
+      "source_location": "L278",
       "id": "documents_handlecategorychange",
       "community": 7,
       "norm_label": "handlecategorychange()"
@@ -1305,7 +1332,7 @@
       "label": "togglePendingFileType()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L279",
+      "source_location": "L282",
       "id": "documents_togglependingfiletype",
       "community": 7,
       "norm_label": "togglependingfiletype()"
@@ -1314,7 +1341,7 @@
       "label": "enterSelectionMode()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L286",
+      "source_location": "L289",
       "id": "documents_enterselectionmode",
       "community": 7,
       "norm_label": "enterselectionmode()"
@@ -1323,7 +1350,7 @@
       "label": "exitSelectionMode()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L291",
+      "source_location": "L294",
       "id": "documents_exitselectionmode",
       "community": 7,
       "norm_label": "exitselectionmode()"
@@ -1332,7 +1359,7 @@
       "label": "toggleSelection()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L297",
+      "source_location": "L300",
       "id": "documents_toggleselection",
       "community": 7,
       "norm_label": "toggleselection()"
@@ -1341,7 +1368,7 @@
       "label": "handleBulkDelete()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L306",
+      "source_location": "L309",
       "id": "documents_handlebulkdelete",
       "community": 7,
       "norm_label": "handlebulkdelete()"
@@ -1350,7 +1377,7 @@
       "label": "handleRetry()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L322",
+      "source_location": "L325",
       "id": "documents_handleretry",
       "community": 7,
       "norm_label": "handleretry()"
@@ -1377,7 +1404,7 @@
       "label": "getCat()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/document-detail.tsx",
-      "source_location": "L43",
+      "source_location": "L46",
       "id": "document_detail_getcat",
       "community": 7,
       "norm_label": "getcat()"
@@ -1386,7 +1413,7 @@
       "label": "formatFileSize()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/document-detail.tsx",
-      "source_location": "L58",
+      "source_location": "L61",
       "id": "document_detail_formatfilesize",
       "community": 7,
       "norm_label": "formatfilesize()"
@@ -1395,7 +1422,7 @@
       "label": "StatusBadge()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/document-detail.tsx",
-      "source_location": "L64",
+      "source_location": "L67",
       "id": "document_detail_statusbadge",
       "community": 7,
       "norm_label": "statusbadge()"
@@ -1404,16 +1431,16 @@
       "label": "loader()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/document-detail.tsx",
-      "source_location": "L88",
+      "source_location": "L91",
       "id": "document_detail_loader",
-      "community": 5,
+      "community": 4,
       "norm_label": "loader()"
     },
     {
       "label": "poll()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/document-detail.tsx",
-      "source_location": "L323",
+      "source_location": "L326",
       "id": "document_detail_poll",
       "community": 7,
       "norm_label": "poll()"
@@ -1424,7 +1451,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/document-chat.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_document_chat_tsx",
-      "community": 5,
+      "community": 4,
       "norm_label": "document-chat.tsx"
     },
     {
@@ -1433,25 +1460,25 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/document-chat.tsx",
       "source_location": "L10",
       "id": "document_chat_meta",
-      "community": 5,
+      "community": 4,
       "norm_label": "meta()"
     },
     {
       "label": "loader()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/document-chat.tsx",
-      "source_location": "L16",
+      "source_location": "L17",
       "id": "document_chat_loader",
-      "community": 5,
+      "community": 4,
       "norm_label": "loader()"
     },
     {
       "label": "DocumentChat()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/document-chat.tsx",
-      "source_location": "L37",
+      "source_location": "L38",
       "id": "document_chat_documentchat",
-      "community": 5,
+      "community": 4,
       "norm_label": "documentchat()"
     },
     {
@@ -1460,7 +1487,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/scan.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_scan_tsx",
-      "community": 40,
+      "community": 42,
       "norm_label": "scan.tsx"
     },
     {
@@ -1469,7 +1496,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/scan.tsx",
       "source_location": "L11",
       "id": "scan_meta",
-      "community": 40,
+      "community": 42,
       "norm_label": "meta()"
     },
     {
@@ -1478,7 +1505,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/category-detail.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_category_detail_tsx",
-      "community": 11,
+      "community": 12,
       "norm_label": "category-detail.tsx"
     },
     {
@@ -1487,7 +1514,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/category-detail.tsx",
       "source_location": "L34",
       "id": "category_detail_normalizedoc",
-      "community": 11,
+      "community": 12,
       "norm_label": "normalizedoc()"
     },
     {
@@ -1496,52 +1523,52 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/category-detail.tsx",
       "source_location": "L47",
       "id": "category_detail_meta",
-      "community": 11,
+      "community": 12,
       "norm_label": "meta()"
     },
     {
       "label": "loader()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/category-detail.tsx",
-      "source_location": "L52",
+      "source_location": "L55",
       "id": "category_detail_loader",
-      "community": 11,
+      "community": 12,
       "norm_label": "loader()"
     },
     {
       "label": "openFilter()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/category-detail.tsx",
-      "source_location": "L222",
+      "source_location": "L225",
       "id": "category_detail_openfilter",
-      "community": 11,
+      "community": 12,
       "norm_label": "openfilter()"
     },
     {
       "label": "applyFilters()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/category-detail.tsx",
-      "source_location": "L228",
+      "source_location": "L231",
       "id": "category_detail_applyfilters",
-      "community": 11,
+      "community": 12,
       "norm_label": "applyfilters()"
     },
     {
       "label": "resetFilters()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/category-detail.tsx",
-      "source_location": "L236",
+      "source_location": "L239",
       "id": "category_detail_resetfilters",
-      "community": 11,
+      "community": 12,
       "norm_label": "resetfilters()"
     },
     {
       "label": "togglePendingFileType()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/category-detail.tsx",
-      "source_location": "L241",
+      "source_location": "L244",
       "id": "category_detail_togglependingfiletype",
-      "community": 11,
+      "community": 12,
       "norm_label": "togglependingfiletype()"
     },
     {
@@ -1550,7 +1577,7 @@
       "source_file": "frontend/app/routes/layouts/auth-guard.tsx",
       "source_location": "L1",
       "id": "frontend_app_routes_layouts_auth_guard_tsx",
-      "community": 5,
+      "community": 4,
       "norm_label": "auth-guard.tsx"
     },
     {
@@ -1559,7 +1586,7 @@
       "source_file": "frontend/app/routes/layouts/auth-guard.tsx",
       "source_location": "L5",
       "id": "auth_guard_loader",
-      "community": 5,
+      "community": 4,
       "norm_label": "loader()"
     },
     {
@@ -1568,7 +1595,7 @@
       "source_file": "frontend/app/routes/layouts/auth-guard.tsx",
       "source_location": "L23",
       "id": "auth_guard_authguardlayout",
-      "community": 5,
+      "community": 4,
       "norm_label": "authguardlayout()"
     },
     {
@@ -1577,7 +1604,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/layouts/platform-layout.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_layouts_platform_layout_tsx",
-      "community": 41,
+      "community": 43,
       "norm_label": "platform-layout.tsx"
     },
     {
@@ -1586,7 +1613,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/layouts/platform-layout.tsx",
       "source_location": "L10",
       "id": "platform_layout_platformlayout",
-      "community": 41,
+      "community": 43,
       "norm_label": "platformlayout()"
     },
     {
@@ -1595,7 +1622,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_site_home_tsx",
-      "community": 5,
+      "community": 4,
       "norm_label": "home.tsx"
     },
     {
@@ -1604,7 +1631,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
       "source_location": "L11",
       "id": "home_links",
-      "community": 5,
+      "community": 4,
       "norm_label": "links()"
     },
     {
@@ -1613,124 +1640,124 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
       "source_location": "L27",
       "id": "home_meta",
-      "community": 5,
+      "community": 4,
       "norm_label": "meta()"
     },
     {
       "label": "loader()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L38",
+      "source_location": "L76",
       "id": "home_loader",
-      "community": 5,
+      "community": 4,
       "norm_label": "loader()"
     },
     {
       "label": "Reveal()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L420",
+      "source_location": "L458",
       "id": "home_reveal",
-      "community": 5,
+      "community": 4,
       "norm_label": "reveal()"
     },
     {
       "label": "Magnetic()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L480",
+      "source_location": "L518",
       "id": "home_magnetic",
-      "community": 5,
+      "community": 4,
       "norm_label": "magnetic()"
     },
     {
       "label": "Tilt()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L526",
+      "source_location": "L564",
       "id": "home_tilt",
-      "community": 5,
+      "community": 4,
       "norm_label": "tilt()"
     },
     {
       "label": "CountUp()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L575",
+      "source_location": "L613",
       "id": "home_countup",
-      "community": 5,
+      "community": 4,
       "norm_label": "countup()"
     },
     {
       "label": "ResolveText()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L631",
+      "source_location": "L669",
       "id": "home_resolvetext",
-      "community": 5,
+      "community": 4,
       "norm_label": "resolvetext()"
     },
     {
       "label": "Atmosphere()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L664",
+      "source_location": "L702",
       "id": "home_atmosphere",
-      "community": 5,
+      "community": 4,
       "norm_label": "atmosphere()"
     },
     {
       "label": "onScroll()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L725",
+      "source_location": "L763",
       "id": "home_onscroll",
-      "community": 5,
+      "community": 4,
       "norm_label": "onscroll()"
     },
     {
       "label": "onMove()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L819",
+      "source_location": "L857",
       "id": "home_onmove",
-      "community": 5,
+      "community": 4,
       "norm_label": "onmove()"
     },
     {
       "label": "onLeave()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L827",
+      "source_location": "L865",
       "id": "home_onleave",
-      "community": 5,
+      "community": 4,
       "norm_label": "onleave()"
     },
     {
       "label": "tick()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L1107",
+      "source_location": "L1145",
       "id": "home_tick",
-      "community": 5,
+      "community": 4,
       "norm_label": "tick()"
     },
     {
       "label": "pickVault()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L1122",
+      "source_location": "L1160",
       "id": "home_pickvault",
-      "community": 5,
+      "community": 4,
       "norm_label": "pickvault()"
     },
     {
       "label": "tickQ()",
       "file_type": "code",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L3793",
+      "source_location": "L3831",
       "id": "home_tickq",
-      "community": 5,
+      "community": 4,
       "norm_label": "tickq()"
     },
     {
@@ -1883,7 +1910,7 @@
       "source_file": "frontend/app/services/supabase.server.ts",
       "source_location": "L1",
       "id": "frontend_app_services_supabase_server_ts",
-      "community": 5,
+      "community": 4,
       "norm_label": "supabase.server.ts"
     },
     {
@@ -1892,7 +1919,7 @@
       "source_file": "frontend/app/services/supabase.server.ts",
       "source_location": "L13",
       "id": "supabase_server_createsupabaseclient",
-      "community": 5,
+      "community": 4,
       "norm_label": "createsupabaseclient()"
     },
     {
@@ -2216,7 +2243,7 @@
       "source_file": "frontend/app/services/upload.ts",
       "source_location": "L1",
       "id": "frontend_app_services_upload_ts",
-      "community": 15,
+      "community": 17,
       "norm_label": "upload.ts"
     },
     {
@@ -2225,7 +2252,7 @@
       "source_file": "frontend/app/services/upload.ts",
       "source_location": "L3",
       "id": "upload_authheaders",
-      "community": 15,
+      "community": 17,
       "norm_label": "authheaders()"
     },
     {
@@ -2234,7 +2261,7 @@
       "source_file": "frontend/app/services/upload.ts",
       "source_location": "L10",
       "id": "upload_computesha256",
-      "community": 15,
+      "community": 17,
       "norm_label": "computesha256()"
     },
     {
@@ -2243,7 +2270,7 @@
       "source_file": "frontend/app/services/upload.ts",
       "source_location": "L18",
       "id": "upload_checkduplicates",
-      "community": 15,
+      "community": 17,
       "norm_label": "checkduplicates()"
     },
     {
@@ -2252,7 +2279,7 @@
       "source_file": "frontend/app/services/upload.ts",
       "source_location": "L50",
       "id": "upload_requestpresignedurl",
-      "community": 15,
+      "community": 17,
       "norm_label": "requestpresignedurl()"
     },
     {
@@ -2261,7 +2288,7 @@
       "source_file": "frontend/app/services/upload.ts",
       "source_location": "L75",
       "id": "upload_uploadfiletotigris",
-      "community": 15,
+      "community": 17,
       "norm_label": "uploadfiletotigris()"
     },
     {
@@ -2270,7 +2297,7 @@
       "source_file": "frontend/app/services/upload.ts",
       "source_location": "L97",
       "id": "upload_confirmupload",
-      "community": 15,
+      "community": 17,
       "norm_label": "confirmupload()"
     },
     {
@@ -2279,7 +2306,7 @@
       "source_file": "frontend/app/services/db.server.ts",
       "source_location": "L1",
       "id": "frontend_app_services_db_server_ts",
-      "community": 26,
+      "community": 27,
       "norm_label": "db.server.ts"
     },
     {
@@ -2288,7 +2315,7 @@
       "source_file": "frontend/app/services/db.server.ts",
       "source_location": "L14",
       "id": "db_server_getpool",
-      "community": 26,
+      "community": 27,
       "norm_label": "getpool()"
     },
     {
@@ -2297,7 +2324,7 @@
       "source_file": "frontend/app/services/db.server.ts",
       "source_location": "L31",
       "id": "db_server_createprismaclient",
-      "community": 26,
+      "community": 27,
       "norm_label": "createprismaclient()"
     },
     {
@@ -2306,7 +2333,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/auth.ts",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_services_auth_ts",
-      "community": 5,
+      "community": 4,
       "norm_label": "auth.ts"
     },
     {
@@ -2315,7 +2342,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/auth.ts",
       "source_location": "L4",
       "id": "auth_authservice",
-      "community": 5,
+      "community": 4,
       "norm_label": "authservice"
     },
     {
@@ -2324,7 +2351,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/auth.ts",
       "source_location": "L5",
       "id": "auth_authservice_constructor",
-      "community": 5,
+      "community": 4,
       "norm_label": ".constructor()"
     },
     {
@@ -2333,7 +2360,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/auth.ts",
       "source_location": "L9",
       "id": "auth_authservice_login",
-      "community": 5,
+      "community": 4,
       "norm_label": ".login()"
     },
     {
@@ -2342,7 +2369,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/auth.ts",
       "source_location": "L16",
       "id": "auth_authservice_logout",
-      "community": 5,
+      "community": 4,
       "norm_label": ".logout()"
     },
     {
@@ -2351,7 +2378,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/auth.ts",
       "source_location": "L22",
       "id": "auth_authservice_getcurrentuser",
-      "community": 5,
+      "community": 4,
       "norm_label": ".getcurrentuser()"
     },
     {
@@ -2360,7 +2387,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/services/auth.ts",
       "source_location": "L28",
       "id": "auth_authservice_requireauth",
-      "community": 5,
+      "community": 4,
       "norm_label": ".requireauth()"
     },
     {
@@ -2369,7 +2396,7 @@
       "source_file": "frontend/prisma/generated/prisma/browser.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_browser_ts",
-      "community": 64,
+      "community": 66,
       "norm_label": "browser.ts"
     },
     {
@@ -2378,7 +2405,7 @@
       "source_file": "frontend/prisma/generated/prisma/client.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_client_ts",
-      "community": 65,
+      "community": 67,
       "norm_label": "client.ts"
     },
     {
@@ -2387,7 +2414,7 @@
       "source_file": "frontend/prisma/generated/prisma/models.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_models_ts",
-      "community": 66,
+      "community": 68,
       "norm_label": "models.ts"
     },
     {
@@ -2396,7 +2423,7 @@
       "source_file": "frontend/prisma/generated/prisma/commonInputTypes.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_commoninputtypes_ts",
-      "community": 67,
+      "community": 69,
       "norm_label": "commoninputtypes.ts"
     },
     {
@@ -2405,7 +2432,7 @@
       "source_file": "frontend/prisma/generated/prisma/enums.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_enums_ts",
-      "community": 68,
+      "community": 70,
       "norm_label": "enums.ts"
     },
     {
@@ -2414,7 +2441,7 @@
       "source_file": "frontend/prisma/generated/prisma/internal/class.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_internal_class_ts",
-      "community": 27,
+      "community": 28,
       "norm_label": "class.ts"
     },
     {
@@ -2423,7 +2450,7 @@
       "source_file": "frontend/prisma/generated/prisma/internal/class.ts",
       "source_location": "L41",
       "id": "class_decodebase64aswasm",
-      "community": 27,
+      "community": 28,
       "norm_label": "decodebase64aswasm()"
     },
     {
@@ -2432,7 +2459,7 @@
       "source_file": "frontend/prisma/generated/prisma/internal/class.ts",
       "source_location": "L302",
       "id": "class_getprismaclientclass",
-      "community": 27,
+      "community": 28,
       "norm_label": "getprismaclientclass()"
     },
     {
@@ -2441,7 +2468,7 @@
       "source_file": "frontend/prisma/generated/prisma/internal/prismaNamespace.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_internal_prismanamespace_ts",
-      "community": 69,
+      "community": 71,
       "norm_label": "prismanamespace.ts"
     },
     {
@@ -2450,7 +2477,7 @@
       "source_file": "frontend/prisma/generated/prisma/internal/prismaNamespaceBrowser.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_internal_prismanamespacebrowser_ts",
-      "community": 70,
+      "community": 72,
       "norm_label": "prismanamespacebrowser.ts"
     },
     {
@@ -2459,7 +2486,7 @@
       "source_file": "frontend/prisma/generated/prisma/models/SearchAnalytics.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_models_searchanalytics_ts",
-      "community": 71,
+      "community": 73,
       "norm_label": "searchanalytics.ts"
     },
     {
@@ -2468,7 +2495,7 @@
       "source_file": "frontend/prisma/generated/prisma/models/Workspace.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_models_workspace_ts",
-      "community": 72,
+      "community": 74,
       "norm_label": "workspace.ts"
     },
     {
@@ -2477,7 +2504,7 @@
       "source_file": "frontend/prisma/generated/prisma/models/WorkspaceMember.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_models_workspacemember_ts",
-      "community": 73,
+      "community": 75,
       "norm_label": "workspacemember.ts"
     },
     {
@@ -2486,7 +2513,7 @@
       "source_file": "frontend/prisma/generated/prisma/models/DocumentChunk.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_models_documentchunk_ts",
-      "community": 74,
+      "community": 76,
       "norm_label": "documentchunk.ts"
     },
     {
@@ -2495,7 +2522,7 @@
       "source_file": "frontend/prisma/generated/prisma/models/Document.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_models_document_ts",
-      "community": 75,
+      "community": 77,
       "norm_label": "document.ts"
     },
     {
@@ -2504,7 +2531,7 @@
       "source_file": "frontend/prisma/generated/prisma/models/SyncHistory.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_models_synchistory_ts",
-      "community": 76,
+      "community": 78,
       "norm_label": "synchistory.ts"
     },
     {
@@ -2513,7 +2540,7 @@
       "source_file": "frontend/prisma/generated/prisma/models/AuditLog.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_models_auditlog_ts",
-      "community": 77,
+      "community": 79,
       "norm_label": "auditlog.ts"
     },
     {
@@ -2522,7 +2549,7 @@
       "source_file": "frontend/prisma/generated/prisma/models/UserUsage.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_models_userusage_ts",
-      "community": 78,
+      "community": 80,
       "norm_label": "userusage.ts"
     },
     {
@@ -2531,7 +2558,7 @@
       "source_file": "frontend/prisma/generated/prisma/models/Notification.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_models_notification_ts",
-      "community": 79,
+      "community": 81,
       "norm_label": "notification.ts"
     },
     {
@@ -2540,7 +2567,7 @@
       "source_file": "frontend/prisma/generated/prisma/models/ConnectedSource.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_models_connectedsource_ts",
-      "community": 80,
+      "community": 82,
       "norm_label": "connectedsource.ts"
     },
     {
@@ -2549,7 +2576,7 @@
       "source_file": "frontend/prisma/generated/prisma/models/IngestionJob.ts",
       "source_location": "L1",
       "id": "frontend_prisma_generated_prisma_models_ingestionjob_ts",
-      "community": 81,
+      "community": 83,
       "norm_label": "ingestionjob.ts"
     },
     {
@@ -2558,7 +2585,7 @@
       "source_file": "frontend/public/sw.js",
       "source_location": "L1",
       "id": "frontend_public_sw_js",
-      "community": 82,
+      "community": 84,
       "norm_label": "sw.js"
     },
     {
@@ -2675,7 +2702,7 @@
       "source_file": "",
       "source_location": "",
       "id": "basemodel",
-      "community": 10,
+      "community": 11,
       "norm_label": "basemodel"
     },
     {
@@ -2720,7 +2747,7 @@
       "source_file": "backend/conftest.py",
       "source_location": "L1",
       "id": "backend_conftest_py",
-      "community": 83,
+      "community": 85,
       "norm_label": "conftest.py"
     },
     {
@@ -2773,7 +2800,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/config.py",
       "source_location": "L43",
-      "community": 84,
+      "community": 86,
       "norm_label": "resolve the best available supabase key.          prefers service_role key (bypa",
       "id": "config_rationale_43"
     },
@@ -2783,7 +2810,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_backend_models_py",
-      "community": 10,
+      "community": 11,
       "norm_label": "models.py"
     },
     {
@@ -2792,7 +2819,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L39",
       "id": "models_presignrequest",
-      "community": 10,
+      "community": 11,
       "norm_label": "presignrequest"
     },
     {
@@ -2801,7 +2828,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L46",
       "id": "models_presignresponse",
-      "community": 10,
+      "community": 11,
       "norm_label": "presignresponse"
     },
     {
@@ -2810,7 +2837,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L51",
       "id": "models_duplicatecheckrequest",
-      "community": 10,
+      "community": 11,
       "norm_label": "duplicatecheckrequest"
     },
     {
@@ -2819,7 +2846,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L55",
       "id": "models_duplicatematch",
-      "community": 10,
+      "community": 11,
       "norm_label": "duplicatematch"
     },
     {
@@ -2828,7 +2855,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L61",
       "id": "models_duplicatecheckresponse",
-      "community": 10,
+      "community": 11,
       "norm_label": "duplicatecheckresponse"
     },
     {
@@ -2837,7 +2864,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L65",
       "id": "models_confirmuploadrequest",
-      "community": 10,
+      "community": 11,
       "norm_label": "confirmuploadrequest"
     },
     {
@@ -2846,7 +2873,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L75",
       "id": "models_documentrecord",
-      "community": 10,
+      "community": 11,
       "norm_label": "documentrecord"
     },
     {
@@ -2855,7 +2882,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L94",
       "id": "models_searchrequest",
-      "community": 10,
+      "community": 11,
       "norm_label": "searchrequest"
     },
     {
@@ -2873,7 +2900,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L117",
       "id": "models_searchresponse",
-      "community": 10,
+      "community": 11,
       "norm_label": "searchresponse"
     },
     {
@@ -2882,7 +2909,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L126",
       "id": "models_chatmessage",
-      "community": 10,
+      "community": 11,
       "norm_label": "chatmessage"
     },
     {
@@ -2891,7 +2918,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L131",
       "id": "models_chatrequest",
-      "community": 10,
+      "community": 11,
       "norm_label": "chatrequest"
     },
     {
@@ -2900,7 +2927,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L138",
       "id": "models_chatbbox",
-      "community": 10,
+      "community": 11,
       "norm_label": "chatbbox"
     },
     {
@@ -2909,7 +2936,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py",
       "source_location": "L145",
       "id": "models_chatsource",
-      "community": 10,
+      "community": 11,
       "norm_label": "chatsource"
     },
     {
@@ -2917,7 +2944,7 @@
       "file_type": "rationale",
       "source_file": "backend/models.py",
       "source_location": "L1",
-      "community": 10,
+      "community": 11,
       "norm_label": "shared pydantic models for docorganizer api.  supabase `documents` table schema",
       "id": "models_rationale_1"
     },
@@ -2999,7 +3026,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L118",
       "id": "pgmq_send_job",
-      "community": 3,
+      "community": 9,
       "norm_label": "send_job()"
     },
     {
@@ -3070,7 +3097,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/pgmq.py",
       "source_location": "L119",
-      "community": 3,
+      "community": 9,
       "norm_label": "send a message to a pgmq queue.  returns the message id.",
       "id": "pgmq_rationale_119"
     },
@@ -3107,7 +3134,7 @@
       "source_file": "backend/__init__.py",
       "source_location": "L1",
       "id": "backend_init_py",
-      "community": 85,
+      "community": 87,
       "norm_label": "__init__.py"
     },
     {
@@ -3188,7 +3215,7 @@
       "source_file": "backend/routers/upload.py",
       "source_location": "L1",
       "id": "backend_routers_upload_py",
-      "community": 10,
+      "community": 11,
       "norm_label": "upload.py"
     },
     {
@@ -3197,7 +3224,7 @@
       "source_file": "backend/routers/upload.py",
       "source_location": "L18",
       "id": "upload_get_upload_service",
-      "community": 10,
+      "community": 11,
       "norm_label": "_get_upload_service()"
     },
     {
@@ -3206,7 +3233,7 @@
       "source_file": "backend/routers/upload.py",
       "source_location": "L26",
       "id": "upload_presign_upload",
-      "community": 10,
+      "community": 11,
       "norm_label": "presign_upload()"
     },
     {
@@ -3215,7 +3242,7 @@
       "source_file": "backend/routers/upload.py",
       "source_location": "L35",
       "id": "upload_check_duplicate",
-      "community": 10,
+      "community": 11,
       "norm_label": "check_duplicate()"
     },
     {
@@ -3224,7 +3251,7 @@
       "source_file": "backend/routers/upload.py",
       "source_location": "L44",
       "id": "upload_confirm_upload",
-      "community": 10,
+      "community": 11,
       "norm_label": "confirm_upload()"
     },
     {
@@ -3233,7 +3260,7 @@
       "source_file": "backend/routers/health.py",
       "source_location": "L1",
       "id": "backend_routers_health_py",
-      "community": 42,
+      "community": 44,
       "norm_label": "health.py"
     },
     {
@@ -3242,7 +3269,7 @@
       "source_file": "backend/routers/health.py",
       "source_location": "L7",
       "id": "health_health_check",
-      "community": 42,
+      "community": 44,
       "norm_label": "health_check()"
     },
     {
@@ -3332,7 +3359,7 @@
       "source_file": "backend/routers/documents.py",
       "source_location": "L123",
       "id": "documents_get_document_url",
-      "community": 3,
+      "community": 1,
       "norm_label": "get_document_url()"
     },
     {
@@ -3341,7 +3368,7 @@
       "source_file": "backend/routers/__init__.py",
       "source_location": "L1",
       "id": "backend_routers_init_py",
-      "community": 86,
+      "community": 88,
       "norm_label": "__init__.py"
     },
     {
@@ -3647,7 +3674,7 @@
       "source_file": "backend/tasks/__init__.py",
       "source_location": "L1",
       "id": "backend_tasks_init_py",
-      "community": 87,
+      "community": 89,
       "norm_label": "__init__.py"
     },
     {
@@ -3719,7 +3746,7 @@
       "source_file": "backend/tests/test_auth.py",
       "source_location": "L1",
       "id": "backend_tests_test_auth_py",
-      "community": 4,
+      "community": 10,
       "norm_label": "test_auth.py"
     },
     {
@@ -3737,7 +3764,7 @@
       "source_file": "backend/tests/test_auth.py",
       "source_location": "L16",
       "id": "test_auth_mock_user",
-      "community": 4,
+      "community": 10,
       "norm_label": "_mock_user()"
     },
     {
@@ -3746,7 +3773,7 @@
       "source_file": "backend/tests/test_auth.py",
       "source_location": "L25",
       "id": "test_auth_test_auth_me_returns_401_without_token",
-      "community": 4,
+      "community": 10,
       "norm_label": "test_auth_me_returns_401_without_token()"
     },
     {
@@ -3755,7 +3782,7 @@
       "source_file": "backend/tests/test_auth.py",
       "source_location": "L31",
       "id": "test_auth_test_auth_me_returns_401_with_malformed_header",
-      "community": 4,
+      "community": 10,
       "norm_label": "test_auth_me_returns_401_with_malformed_header()"
     },
     {
@@ -3764,7 +3791,7 @@
       "source_file": "backend/tests/test_auth.py",
       "source_location": "L38",
       "id": "test_auth_test_auth_me_returns_401_with_invalid_token",
-      "community": 4,
+      "community": 10,
       "norm_label": "test_auth_me_returns_401_with_invalid_token()"
     },
     {
@@ -3773,7 +3800,7 @@
       "source_file": "backend/tests/test_auth.py",
       "source_location": "L53",
       "id": "test_auth_test_auth_me_returns_user_with_valid_token",
-      "community": 4,
+      "community": 10,
       "norm_label": "test_auth_me_returns_user_with_valid_token()"
     },
     {
@@ -3782,7 +3809,7 @@
       "source_file": "backend/tests/__init__.py",
       "source_location": "L1",
       "id": "backend_tests_init_py",
-      "community": 88,
+      "community": 90,
       "norm_label": "__init__.py"
     },
     {
@@ -3791,7 +3818,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L1",
       "id": "backend_tests_test_search_service_py",
-      "community": 4,
+      "community": 5,
       "norm_label": "test_search_service.py"
     },
     {
@@ -3800,7 +3827,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L9",
       "id": "test_search_service_fakeembeddingservice",
-      "community": 4,
+      "community": 5,
       "norm_label": "_fakeembeddingservice"
     },
     {
@@ -3809,7 +3836,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L10",
       "id": "test_search_service_fakeembeddingservice_embed_single_async",
-      "community": 4,
+      "community": 5,
       "norm_label": ".embed_single_async()"
     },
     {
@@ -3818,7 +3845,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L14",
       "id": "test_search_service_result_row",
-      "community": 4,
+      "community": 5,
       "norm_label": "_result_row()"
     },
     {
@@ -3827,7 +3854,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L33",
       "id": "test_search_service_test_rrf_merge_retains_keyword_score_for_shared_results",
-      "community": 4,
+      "community": 5,
       "norm_label": "test_rrf_merge_retains_keyword_score_for_shared_results()"
     },
     {
@@ -3836,7 +3863,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L61",
       "id": "test_search_service_test_apply_confidence_scores_is_monotonic_and_normalized",
-      "community": 4,
+      "community": 5,
       "norm_label": "test_apply_confidence_scores_is_monotonic_and_normalized()"
     },
     {
@@ -3845,7 +3872,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L80",
       "id": "test_search_service_fake_keyword_search",
-      "community": 4,
+      "community": 5,
       "norm_label": "_fake_keyword_search()"
     },
     {
@@ -3854,7 +3881,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L105",
       "id": "test_search_service_fake_vector_search",
-      "community": 4,
+      "community": 5,
       "norm_label": "_fake_vector_search()"
     },
     {
@@ -3863,7 +3890,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L134",
       "id": "test_search_service_fake_fuzzy_search",
-      "community": 4,
+      "community": 5,
       "norm_label": "_fake_fuzzy_search()"
     },
     {
@@ -3872,7 +3899,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L138",
       "id": "test_search_service_fake_content_search",
-      "community": 4,
+      "community": 5,
       "norm_label": "_fake_content_search()"
     },
     {
@@ -3881,7 +3908,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L142",
       "id": "test_search_service_fake_record_analytics",
-      "community": 4,
+      "community": 5,
       "norm_label": "_fake_record_analytics()"
     },
     {
@@ -3890,7 +3917,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L150",
       "id": "test_search_service_test_search_uses_post_rerank_confidence_scores",
-      "community": 4,
+      "community": 5,
       "norm_label": "test_search_uses_post_rerank_confidence_scores()"
     },
     {
@@ -3899,7 +3926,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L180",
       "id": "test_search_service_test_fuzzy_fallback_triggers_when_keyword_returns_empty",
-      "community": 4,
+      "community": 5,
       "norm_label": "test_fuzzy_fallback_triggers_when_keyword_returns_empty()"
     },
     {
@@ -3908,7 +3935,7 @@
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L223",
       "id": "test_search_service_test_analytics_is_called_with_correct_data",
-      "community": 4,
+      "community": 5,
       "norm_label": "test_analytics_is_called_with_correct_data()"
     },
     {
@@ -3916,7 +3943,7 @@
       "file_type": "rationale",
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L181",
-      "community": 4,
+      "community": 5,
       "norm_label": "fuzzy search should be called when keyword search returns 0 results.",
       "id": "test_search_service_rationale_181"
     },
@@ -3925,7 +3952,7 @@
       "file_type": "rationale",
       "source_file": "backend/tests/test_search_service.py",
       "source_location": "L224",
-      "community": 4,
+      "community": 5,
       "norm_label": "verify that _record_analytics is called with the right parameters.",
       "id": "test_search_service_rationale_224"
     },
@@ -4025,7 +4052,7 @@
       "source_file": "backend/tests/test_health.py",
       "source_location": "L1",
       "id": "backend_tests_test_health_py",
-      "community": 4,
+      "community": 10,
       "norm_label": "test_health.py"
     },
     {
@@ -4043,7 +4070,7 @@
       "source_file": "backend/tests/test_health.py",
       "source_location": "L14",
       "id": "test_health_test_health_check_returns_200",
-      "community": 4,
+      "community": 10,
       "norm_label": "test_health_check_returns_200()"
     },
     {
@@ -4052,7 +4079,7 @@
       "source_file": "backend/tests/test_health.py",
       "source_location": "L19",
       "id": "test_health_test_health_check_returns_correct_payload",
-      "community": 4,
+      "community": 10,
       "norm_label": "test_health_check_returns_correct_payload()"
     },
     {
@@ -4061,7 +4088,7 @@
       "source_file": "backend/tests/test_health.py",
       "source_location": "L26",
       "id": "test_health_test_root_endpoint",
-      "community": 4,
+      "community": 10,
       "norm_label": "test_root_endpoint()"
     },
     {
@@ -4070,7 +4097,7 @@
       "source_file": "backend/tests/test_health.py",
       "source_location": "L32",
       "id": "test_health_test_documents_stub_returns_501",
-      "community": 4,
+      "community": 10,
       "norm_label": "test_documents_stub_returns_501()"
     },
     {
@@ -4394,7 +4421,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_backend_services_chat_service_py",
-      "community": 0,
+      "community": 10,
       "norm_label": "chat_service.py"
     },
     {
@@ -4403,7 +4430,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L160",
       "id": "chat_service_is_identifier_query",
-      "community": 0,
+      "community": 10,
       "norm_label": "_is_identifier_query()"
     },
     {
@@ -4412,7 +4439,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L181",
       "id": "chat_service_is_summary_chunk",
-      "community": 0,
+      "community": 10,
       "norm_label": "_is_summary_chunk()"
     },
     {
@@ -4421,7 +4448,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L254",
       "id": "chat_service_format_sources_block",
-      "community": 0,
+      "community": 10,
       "norm_label": "_format_sources_block()"
     },
     {
@@ -4430,7 +4457,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L269",
       "id": "chat_service_truncate_history",
-      "community": 0,
+      "community": 10,
       "norm_label": "_truncate_history()"
     },
     {
@@ -4439,7 +4466,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L292",
       "id": "chat_service_rrf_merge_chunks",
-      "community": 0,
+      "community": 10,
       "norm_label": "_rrf_merge_chunks()"
     },
     {
@@ -4448,7 +4475,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L375",
       "id": "chat_service_filter_relevant_sources",
-      "community": 0,
+      "community": 10,
       "norm_label": "_filter_relevant_sources()"
     },
     {
@@ -4457,7 +4484,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L441",
       "id": "chat_service_chatservice",
-      "community": 0,
+      "community": 10,
       "norm_label": "chatservice"
     },
     {
@@ -4466,7 +4493,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L444",
       "id": "chat_service_chatservice_init",
-      "community": 6,
+      "community": 10,
       "norm_label": ".__init__()"
     },
     {
@@ -4475,7 +4502,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L471",
       "id": "chat_service_chatservice_vector_search",
-      "community": 4,
+      "community": 10,
       "norm_label": "._vector_search()"
     },
     {
@@ -4484,7 +4511,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L503",
       "id": "chat_service_chatservice_keyword_search",
-      "community": 4,
+      "community": 10,
       "norm_label": "._keyword_search()"
     },
     {
@@ -4493,7 +4520,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L531",
       "id": "chat_service_chatservice_fetch_full_document",
-      "community": 0,
+      "community": 10,
       "norm_label": "._fetch_full_document()"
     },
     {
@@ -4502,7 +4529,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L572",
       "id": "chat_service_chatservice_retrieve",
-      "community": 4,
+      "community": 10,
       "norm_label": "._retrieve()"
     },
     {
@@ -4511,7 +4538,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/chat_service.py",
       "source_location": "L713",
       "id": "chat_service_chatservice_stream_chat",
-      "community": 0,
+      "community": 10,
       "norm_label": ".stream_chat()"
     },
     {
@@ -4763,7 +4790,7 @@
       "source_file": "backend/services/__init__.py",
       "source_location": "L1",
       "id": "backend_services_init_py",
-      "community": 89,
+      "community": 91,
       "norm_label": "__init__.py"
     },
     {
@@ -4844,7 +4871,7 @@
       "source_file": "backend/services/embedding_service.py",
       "source_location": "L86",
       "id": "embedding_service_embeddingservice_embed_single_async",
-      "community": 4,
+      "community": 5,
       "norm_label": ".embed_single_async()"
     },
     {
@@ -4897,7 +4924,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/embedding_service.py",
       "source_location": "L87",
-      "community": 4,
+      "community": 5,
       "norm_label": "embed a single text using the async openai client.          avoids ``run_in_exec",
       "id": "embedding_service_rationale_87"
     },
@@ -5006,7 +5033,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1",
       "id": "backend_services_search_service_py",
-      "community": 4,
+      "community": 5,
       "norm_label": "search_service.py"
     },
     {
@@ -5015,7 +5042,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L79",
       "id": "search_service_extract_identifiers",
-      "community": 4,
+      "community": 5,
       "norm_label": "_extract_identifiers()"
     },
     {
@@ -5024,7 +5051,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L146",
       "id": "search_service_resolve_content_query",
-      "community": 4,
+      "community": 5,
       "norm_label": "_resolve_content_query()"
     },
     {
@@ -5051,7 +5078,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L192",
       "id": "search_service_normalize",
-      "community": 4,
+      "community": 5,
       "norm_label": "_normalize()"
     },
     {
@@ -5060,7 +5087,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L195",
       "id": "search_service_embeddingcache_get",
-      "community": 4,
+      "community": 5,
       "norm_label": ".get()"
     },
     {
@@ -5069,7 +5096,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L211",
       "id": "search_service_embeddingcache_put",
-      "community": 4,
+      "community": 5,
       "norm_label": ".put()"
     },
     {
@@ -5078,7 +5105,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L221",
       "id": "search_service_stats",
-      "community": 4,
+      "community": 5,
       "norm_label": "stats()"
     },
     {
@@ -5105,7 +5132,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L259",
       "id": "search_service_key",
-      "community": 4,
+      "community": 5,
       "norm_label": "_key()"
     },
     {
@@ -5114,7 +5141,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L263",
       "id": "search_service_searchresultcache_get",
-      "community": 4,
+      "community": 10,
       "norm_label": ".get()"
     },
     {
@@ -5123,7 +5150,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L279",
       "id": "search_service_searchresultcache_put",
-      "community": 4,
+      "community": 5,
       "norm_label": ".put()"
     },
     {
@@ -5132,7 +5159,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L423",
       "id": "search_service_clean_dsn",
-      "community": 4,
+      "community": 5,
       "norm_label": "_clean_dsn()"
     },
     {
@@ -5141,7 +5168,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L434",
       "id": "search_service_configure_connection",
-      "community": 4,
+      "community": 5,
       "norm_label": "_configure_connection()"
     },
     {
@@ -5150,7 +5177,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L443",
       "id": "search_service_init_pool",
-      "community": 4,
+      "community": 5,
       "norm_label": "init_pool()"
     },
     {
@@ -5168,7 +5195,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L469",
       "id": "search_service_get_pool",
-      "community": 4,
+      "community": 5,
       "norm_label": "_get_pool()"
     },
     {
@@ -5177,7 +5204,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L486",
       "id": "search_service_searchservice",
-      "community": 4,
+      "community": 5,
       "norm_label": "searchservice"
     },
     {
@@ -5186,7 +5213,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L489",
       "id": "search_service_searchservice_init",
-      "community": 4,
+      "community": 5,
       "norm_label": ".__init__()"
     },
     {
@@ -5195,7 +5222,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L501",
       "id": "search_service_searchservice_search",
-      "community": 4,
+      "community": 5,
       "norm_label": ".search()"
     },
     {
@@ -5204,7 +5231,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L706",
       "id": "search_service_searchservice_search_stream",
-      "community": 4,
+      "community": 5,
       "norm_label": ".search_stream()"
     },
     {
@@ -5213,7 +5240,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L948",
       "id": "search_service_searchservice_vector_search",
-      "community": 4,
+      "community": 5,
       "norm_label": "._vector_search()"
     },
     {
@@ -5222,7 +5249,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L992",
       "id": "search_service_searchservice_keyword_search",
-      "community": 4,
+      "community": 5,
       "norm_label": "._keyword_search()"
     },
     {
@@ -5231,7 +5258,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1033",
       "id": "search_service_searchservice_fuzzy_search",
-      "community": 4,
+      "community": 5,
       "norm_label": "._fuzzy_search()"
     },
     {
@@ -5240,7 +5267,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1070",
       "id": "search_service_searchservice_content_search",
-      "community": 4,
+      "community": 5,
       "norm_label": "._content_search()"
     },
     {
@@ -5249,7 +5276,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1106",
       "id": "search_service_searchservice_record_analytics",
-      "community": 4,
+      "community": 5,
       "norm_label": "._record_analytics()"
     },
     {
@@ -5258,7 +5285,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1137",
       "id": "search_service_rrf_merge",
-      "community": 4,
+      "community": 5,
       "norm_label": "_rrf_merge()"
     },
     {
@@ -5267,7 +5294,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1190",
       "id": "search_service_build_result_row",
-      "community": 4,
+      "community": 5,
       "norm_label": "_build_result_row()"
     },
     {
@@ -5276,7 +5303,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1213",
       "id": "search_service_clamp",
-      "community": 4,
+      "community": 5,
       "norm_label": "_clamp()"
     },
     {
@@ -5285,7 +5312,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1217",
       "id": "search_service_sigmoid",
-      "community": 4,
+      "community": 5,
       "norm_label": "_sigmoid()"
     },
     {
@@ -5294,7 +5321,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1225",
       "id": "search_service_weighted_average",
-      "community": 4,
+      "community": 5,
       "norm_label": "_weighted_average()"
     },
     {
@@ -5303,7 +5330,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1233",
       "id": "search_service_apply_confidence_scores",
-      "community": 4,
+      "community": 5,
       "norm_label": "_apply_confidence_scores()"
     },
     {
@@ -5312,7 +5339,7 @@
       "source_file": "backend/services/search_service.py",
       "source_location": "L1296",
       "id": "search_service_searchservice_do_rerank",
-      "community": 14,
+      "community": 16,
       "norm_label": "._do_rerank()"
     },
     {
@@ -5465,7 +5492,7 @@
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L1",
       "id": "backend_services_query_expansion_service_py",
-      "community": 16,
+      "community": 18,
       "norm_label": "query_expansion_service.py"
     },
     {
@@ -5474,7 +5501,7 @@
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L54",
       "id": "query_expansion_service_queryunderstandingresult",
-      "community": 16,
+      "community": 18,
       "norm_label": "queryunderstandingresult"
     },
     {
@@ -5483,7 +5510,7 @@
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L64",
       "id": "query_expansion_service_queryunderstandingresult_init",
-      "community": 16,
+      "community": 18,
       "norm_label": ".__init__()"
     },
     {
@@ -5492,7 +5519,7 @@
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L77",
       "id": "query_expansion_service_embedding_query",
-      "community": 16,
+      "community": 18,
       "norm_label": "embedding_query()"
     },
     {
@@ -5501,7 +5528,7 @@
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L82",
       "id": "query_expansion_service_search_query",
-      "community": 16,
+      "community": 18,
       "norm_label": "search_query()"
     },
     {
@@ -5528,7 +5555,7 @@
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L98",
       "id": "query_expansion_service_queryunderstandingservice_understand",
-      "community": 4,
+      "community": 5,
       "norm_label": ".understand()"
     },
     {
@@ -5536,7 +5563,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L1",
-      "community": 16,
+      "community": 18,
       "norm_label": "query understanding service \u2014 multilingual, domain-aware query rewriting.  trans",
       "id": "query_expansion_service_rationale_1"
     },
@@ -5545,7 +5572,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L55",
-      "community": 16,
+      "community": 18,
       "norm_label": "result of query understanding \u2014 provides separate queries for keyword and vector",
       "id": "query_expansion_service_rationale_55"
     },
@@ -5554,7 +5581,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L78",
-      "community": 90,
+      "community": 92,
       "norm_label": "query for embedding \u2014 use the english translation for consistency.",
       "id": "query_expansion_service_rationale_78"
     },
@@ -5563,7 +5590,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L83",
-      "community": 91,
+      "community": 93,
       "norm_label": "query for keyword/fuzzy search \u2014 enriched terms.",
       "id": "query_expansion_service_rationale_83"
     },
@@ -5581,7 +5608,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/query_expansion_service.py",
       "source_location": "L99",
-      "community": 4,
+      "community": 5,
       "norm_label": "rewrite a user query into optimised search terms.          returns a queryunders",
       "id": "query_expansion_service_rationale_99"
     },
@@ -5591,7 +5618,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/upload_service.py",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_backend_services_upload_service_py",
-      "community": 10,
+      "community": 11,
       "norm_label": "upload_service.py"
     },
     {
@@ -5600,7 +5627,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/upload_service.py",
       "source_location": "L26",
       "id": "upload_service_uploadservice",
-      "community": 10,
+      "community": 11,
       "norm_label": "uploadservice"
     },
     {
@@ -5609,7 +5636,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/upload_service.py",
       "source_location": "L29",
       "id": "upload_service_uploadservice_init",
-      "community": 10,
+      "community": 11,
       "norm_label": ".__init__()"
     },
     {
@@ -5618,7 +5645,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/upload_service.py",
       "source_location": "L38",
       "id": "upload_service_derive_title",
-      "community": 10,
+      "community": 11,
       "norm_label": "_derive_title()"
     },
     {
@@ -5627,7 +5654,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/upload_service.py",
       "source_location": "L42",
       "id": "upload_service_derive_file_type",
-      "community": 10,
+      "community": 11,
       "norm_label": "_derive_file_type()"
     },
     {
@@ -5636,7 +5663,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/upload_service.py",
       "source_location": "L46",
       "id": "upload_service_uploadservice_presign",
-      "community": 10,
+      "community": 11,
       "norm_label": ".presign()"
     },
     {
@@ -5645,7 +5672,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/upload_service.py",
       "source_location": "L58",
       "id": "upload_service_uploadservice_check_duplicate",
-      "community": 10,
+      "community": 11,
       "norm_label": ".check_duplicate()"
     },
     {
@@ -5654,7 +5681,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/upload_service.py",
       "source_location": "L78",
       "id": "upload_service_uploadservice_confirm",
-      "community": 10,
+      "community": 11,
       "norm_label": ".confirm()"
     },
     {
@@ -5662,7 +5689,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/upload_service.py",
       "source_location": "L27",
-      "community": 10,
+      "community": 11,
       "norm_label": "handles presigned urls, duplicate checks, and upload confirmation.",
       "id": "upload_service_rationale_27"
     },
@@ -5708,7 +5735,7 @@
       "source_file": "backend/services/storage_service.py",
       "source_location": "L51",
       "id": "storage_service_storageservice_generate_presigned_put_url",
-      "community": 10,
+      "community": 11,
       "norm_label": ".generate_presigned_put_url()"
     },
     {
@@ -5717,7 +5744,7 @@
       "source_file": "backend/services/storage_service.py",
       "source_location": "L68",
       "id": "storage_service_storageservice_generate_presigned_get_url",
-      "community": 3,
+      "community": 1,
       "norm_label": ".generate_presigned_get_url()"
     },
     {
@@ -5807,7 +5834,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/reranking_service.py",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_backend_services_reranking_service_py",
-      "community": 14,
+      "community": 16,
       "norm_label": "reranking_service.py"
     },
     {
@@ -5816,7 +5843,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/reranking_service.py",
       "source_location": "L14",
       "id": "reranking_service_preview_text",
-      "community": 14,
+      "community": 16,
       "norm_label": "_preview_text()"
     },
     {
@@ -5825,7 +5852,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/reranking_service.py",
       "source_location": "L21",
       "id": "reranking_service_get_model",
-      "community": 14,
+      "community": 16,
       "norm_label": "_get_model()"
     },
     {
@@ -5834,7 +5861,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/reranking_service.py",
       "source_location": "L32",
       "id": "reranking_service_warmup_reranker",
-      "community": 14,
+      "community": 16,
       "norm_label": "warmup_reranker()"
     },
     {
@@ -5852,7 +5879,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/reranking_service.py",
       "source_location": "L47",
       "id": "reranking_service_rerankerservice_rerank",
-      "community": 14,
+      "community": 16,
       "norm_label": ".rerank()"
     },
     {
@@ -5861,7 +5888,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/reranking_service.py",
       "source_location": "L149",
       "id": "reranking_service_rerankerservice_rerank_async",
-      "community": 0,
+      "community": 10,
       "norm_label": ".rerank_async()"
     },
     {
@@ -5869,7 +5896,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/reranking_service.py",
       "source_location": "L22",
-      "community": 14,
+      "community": 16,
       "norm_label": "lazy-init singleton crossencoder (loads ~100mb model on first call).",
       "id": "reranking_service_rationale_22"
     },
@@ -5878,7 +5905,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/reranking_service.py",
       "source_location": "L33",
-      "community": 14,
+      "community": 16,
       "norm_label": "pre-load the cross-encoder model so the first search is fast.      call this exp",
       "id": "reranking_service_rationale_33"
     },
@@ -5896,7 +5923,7 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/reranking_service.py",
       "source_location": "L54",
-      "community": 14,
+      "community": 16,
       "norm_label": "re-rank results by cross-encoder score.          args:             query: the us",
       "id": "reranking_service_rationale_54"
     },
@@ -5905,18 +5932,9 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/reranking_service.py",
       "source_location": "L156",
-      "community": 0,
+      "community": 10,
       "norm_label": "non-blocking wrapper around :meth:`rerank`.          offloads cpu-bound cross-en",
       "id": "reranking_service_rationale_156"
-    },
-    {
-      "label": "expo-env.d.ts",
-      "file_type": "code",
-      "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/expo-env.d.ts",
-      "source_location": "L1",
-      "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_expo_env_d_ts",
-      "community": 92,
-      "norm_label": "expo-env.d.ts"
     },
     {
       "label": "eslint.config.js",
@@ -5924,7 +5942,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/eslint.config.js",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_eslint_config_js",
-      "community": 93,
+      "community": 94,
       "norm_label": "eslint.config.js"
     },
     {
@@ -5933,7 +5951,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/app/_layout.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_app_layout_tsx",
-      "community": 13,
+      "community": 14,
       "norm_label": "_layout.tsx"
     },
     {
@@ -5942,7 +5960,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/app/_layout.tsx",
       "source_location": "L12",
       "id": "layout_rootlayout",
-      "community": 13,
+      "community": 14,
       "norm_label": "rootlayout()"
     },
     {
@@ -5951,7 +5969,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/app/modal.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_app_modal_tsx",
-      "community": 43,
+      "community": 45,
       "norm_label": "modal.tsx"
     },
     {
@@ -5960,7 +5978,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/app/modal.tsx",
       "source_location": "L7",
       "id": "modal_modalscreen",
-      "community": 43,
+      "community": 45,
       "norm_label": "modalscreen()"
     },
     {
@@ -5969,7 +5987,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/app/(tabs)/index.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_app_tabs_index_tsx",
-      "community": 94,
+      "community": 95,
       "norm_label": "index.tsx"
     },
     {
@@ -5978,7 +5996,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/app/(tabs)/_layout.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_app_tabs_layout_tsx",
-      "community": 13,
+      "community": 14,
       "norm_label": "_layout.tsx"
     },
     {
@@ -5987,7 +6005,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/app/(tabs)/_layout.tsx",
       "source_location": "L9",
       "id": "layout_tablayout",
-      "community": 13,
+      "community": 14,
       "norm_label": "tablayout()"
     },
     {
@@ -5996,7 +6014,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/app/(tabs)/explore.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_app_tabs_explore_tsx",
-      "community": 95,
+      "community": 96,
       "norm_label": "explore.tsx"
     },
     {
@@ -6005,7 +6023,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/constants/theme.ts",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_constants_theme_ts",
-      "community": 96,
+      "community": 97,
       "norm_label": "theme.ts"
     },
     {
@@ -6014,7 +6032,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/components/themed-text.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_components_themed_text_tsx",
-      "community": 13,
+      "community": 14,
       "norm_label": "themed-text.tsx"
     },
     {
@@ -6023,7 +6041,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/components/themed-text.tsx",
       "source_location": "L11",
       "id": "themed_text_themedtext",
-      "community": 13,
+      "community": 14,
       "norm_label": "themedtext()"
     },
     {
@@ -6032,7 +6050,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/components/hello-wave.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_components_hello_wave_tsx",
-      "community": 44,
+      "community": 46,
       "norm_label": "hello-wave.tsx"
     },
     {
@@ -6041,7 +6059,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/components/hello-wave.tsx",
       "source_location": "L3",
       "id": "hello_wave_hellowave",
-      "community": 44,
+      "community": 46,
       "norm_label": "hellowave()"
     },
     {
@@ -6050,7 +6068,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/components/parallax-scroll-view.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_components_parallax_scroll_view_tsx",
-      "community": 13,
+      "community": 14,
       "norm_label": "parallax-scroll-view.tsx"
     },
     {
@@ -6059,7 +6077,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/components/parallax-scroll-view.tsx",
       "source_location": "L21",
       "id": "parallax_scroll_view_parallaxscrollview",
-      "community": 13,
+      "community": 14,
       "norm_label": "parallaxscrollview()"
     },
     {
@@ -6068,7 +6086,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/components/themed-view.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_components_themed_view_tsx",
-      "community": 13,
+      "community": 14,
       "norm_label": "themed-view.tsx"
     },
     {
@@ -6077,7 +6095,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/components/themed-view.tsx",
       "source_location": "L10",
       "id": "themed_view_themedview",
-      "community": 13,
+      "community": 14,
       "norm_label": "themedview()"
     },
     {
@@ -6086,7 +6104,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/components/external-link.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_components_external_link_tsx",
-      "community": 28,
+      "community": 29,
       "norm_label": "external-link.tsx"
     },
     {
@@ -6095,7 +6113,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/components/external-link.tsx",
       "source_location": "L7",
       "id": "external_link_externallink",
-      "community": 28,
+      "community": 29,
       "norm_label": "externallink()"
     },
     {
@@ -6104,7 +6122,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/components/external-link.tsx",
       "source_location": "L13",
       "id": "external_link_async",
-      "community": 28,
+      "community": 29,
       "norm_label": "async()"
     },
     {
@@ -6113,7 +6131,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/components/haptic-tab.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_components_haptic_tab_tsx",
-      "community": 45,
+      "community": 47,
       "norm_label": "haptic-tab.tsx"
     },
     {
@@ -6122,7 +6140,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/components/haptic-tab.tsx",
       "source_location": "L5",
       "id": "haptic_tab_haptictab",
-      "community": 45,
+      "community": 47,
       "norm_label": "haptictab()"
     },
     {
@@ -6131,7 +6149,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/components/ui/icon-symbol.ios.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_components_ui_icon_symbol_ios_tsx",
-      "community": 46,
+      "community": 48,
       "norm_label": "icon-symbol.ios.tsx"
     },
     {
@@ -6140,7 +6158,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/components/ui/icon-symbol.ios.tsx",
       "source_location": "L4",
       "id": "icon_symbol_ios_iconsymbol",
-      "community": 46,
+      "community": 48,
       "norm_label": "iconsymbol()"
     },
     {
@@ -6149,7 +6167,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/components/ui/icon-symbol.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_components_ui_icon_symbol_tsx",
-      "community": 47,
+      "community": 49,
       "norm_label": "icon-symbol.tsx"
     },
     {
@@ -6158,7 +6176,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/components/ui/icon-symbol.tsx",
       "source_location": "L28",
       "id": "icon_symbol_iconsymbol",
-      "community": 47,
+      "community": 49,
       "norm_label": "iconsymbol()"
     },
     {
@@ -6167,7 +6185,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/components/ui/collapsible.tsx",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_components_ui_collapsible_tsx",
-      "community": 97,
+      "community": 98,
       "norm_label": "collapsible.tsx"
     },
     {
@@ -6176,7 +6194,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/hooks/use-color-scheme.web.ts",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_hooks_use_color_scheme_web_ts",
-      "community": 13,
+      "community": 14,
       "norm_label": "use-color-scheme.web.ts"
     },
     {
@@ -6185,7 +6203,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/hooks/use-color-scheme.web.ts",
       "source_location": "L7",
       "id": "use_color_scheme_web_usecolorscheme",
-      "community": 13,
+      "community": 14,
       "norm_label": "usecolorscheme()"
     },
     {
@@ -6194,7 +6212,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/hooks/use-color-scheme.ts",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_hooks_use_color_scheme_ts",
-      "community": 98,
+      "community": 99,
       "norm_label": "use-color-scheme.ts"
     },
     {
@@ -6203,7 +6221,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/hooks/use-theme-color.ts",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_hooks_use_theme_color_ts",
-      "community": 13,
+      "community": 14,
       "norm_label": "use-theme-color.ts"
     },
     {
@@ -6212,7 +6230,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/hooks/use-theme-color.ts",
       "source_location": "L9",
       "id": "use_theme_color_usethemecolor",
-      "community": 13,
+      "community": 14,
       "norm_label": "usethemecolor()"
     },
     {
@@ -6221,7 +6239,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/scripts/reset-project.js",
       "source_location": "L1",
       "id": "users_jonathancalixte_desktop_collab_document_organizer_mobile_scripts_reset_project_js",
-      "community": 48,
+      "community": 50,
       "norm_label": "reset-project.js"
     },
     {
@@ -6230,7 +6248,7 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/scripts/reset-project.js",
       "source_location": "L48",
       "id": "reset_project_movedirectories",
-      "community": 48,
+      "community": 50,
       "norm_label": "movedirectories()"
     },
     {
@@ -6239,7 +6257,7 @@
       "source_file": "scripts/strip_generated_columns.py",
       "source_location": "L1",
       "id": "scripts_strip_generated_columns_py",
-      "community": 17,
+      "community": 5,
       "norm_label": "strip_generated_columns.py"
     },
     {
@@ -6248,7 +6266,7 @@
       "source_file": "scripts/strip_generated_columns.py",
       "source_location": "L19",
       "id": "strip_generated_columns_tokenize_values",
-      "community": 17,
+      "community": 5,
       "norm_label": "tokenize_values()"
     },
     {
@@ -6257,7 +6275,7 @@
       "source_file": "scripts/strip_generated_columns.py",
       "source_location": "L72",
       "id": "strip_generated_columns_process_insert",
-      "community": 17,
+      "community": 5,
       "norm_label": "process_insert()"
     },
     {
@@ -6266,7 +6284,7 @@
       "source_file": "scripts/strip_generated_columns.py",
       "source_location": "L152",
       "id": "strip_generated_columns_main",
-      "community": 17,
+      "community": 5,
       "norm_label": "main()"
     },
     {
@@ -6274,7 +6292,7 @@
       "file_type": "rationale",
       "source_file": "scripts/strip_generated_columns.py",
       "source_location": "L20",
-      "community": 17,
+      "community": 5,
       "norm_label": "tokenize a sql values string into individual tokens, respecting:     - single-qu",
       "id": "strip_generated_columns_rationale_20"
     },
@@ -6283,7 +6301,7 @@
       "file_type": "rationale",
       "source_file": "scripts/strip_generated_columns.py",
       "source_location": "L73",
-      "community": 17,
+      "community": 5,
       "norm_label": "given the full insert statement text, remove generated_columns from     the colu",
       "id": "strip_generated_columns_rationale_73"
     },
@@ -6670,7 +6688,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/reranking_service.py",
       "source_location": "L21",
-      "community": 99,
+      "community": 100,
       "norm_label": "lazy-init singleton crossencoder (loads ~100mb model on first call).",
       "id": "reranking_service_rationale_21"
     },
@@ -6679,7 +6697,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/reranking_service.py",
       "source_location": "L32",
-      "community": 100,
+      "community": 101,
       "norm_label": "pre-load the cross-encoder model so the first search is fast.      call this exp",
       "id": "reranking_service_rationale_32"
     },
@@ -6688,7 +6706,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/reranking_service.py",
       "source_location": "L44",
-      "community": 101,
+      "community": 102,
       "norm_label": "re-scores search results using a cross-encoder for better ranking.",
       "id": "reranking_service_rationale_44"
     },
@@ -6697,7 +6715,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/reranking_service.py",
       "source_location": "L53",
-      "community": 102,
+      "community": 103,
       "norm_label": "re-rank results by cross-encoder score.          args:             query: the us",
       "id": "reranking_service_rationale_53"
     },
@@ -6940,7 +6958,7 @@
       "file_type": "rationale",
       "source_file": "backend/queue.py",
       "source_location": "L1",
-      "community": 103,
+      "community": 104,
       "norm_label": "pgmq queue helpers \u2014 thin async wrapper around pgmq sql functions via psycopg.",
       "id": "queue_rationale_1"
     },
@@ -6949,7 +6967,7 @@
       "file_type": "rationale",
       "source_file": "backend/queue.py",
       "source_location": "L22",
-      "community": 104,
+      "community": 105,
       "norm_label": "raised when the pgmq connection pool is not initialised or unavailable.",
       "id": "queue_rationale_22"
     },
@@ -6958,7 +6976,7 @@
       "file_type": "rationale",
       "source_file": "backend/queue.py",
       "source_location": "L26",
-      "community": 105,
+      "community": 106,
       "norm_label": "create the shared async connection pool used for queue operations.",
       "id": "queue_rationale_26"
     },
@@ -6967,7 +6985,7 @@
       "file_type": "rationale",
       "source_file": "backend/queue.py",
       "source_location": "L42",
-      "community": 106,
+      "community": 107,
       "norm_label": "gracefully close the queue pool.",
       "id": "queue_rationale_42"
     },
@@ -6976,7 +6994,7 @@
       "file_type": "rationale",
       "source_file": "backend/queue.py",
       "source_location": "L84",
-      "community": 107,
+      "community": 108,
       "norm_label": "send a message to a pgmq queue.  returns the message id.",
       "id": "queue_rationale_84"
     },
@@ -6985,7 +7003,7 @@
       "file_type": "rationale",
       "source_file": "backend/queue.py",
       "source_location": "L102",
-      "community": 108,
+      "community": 109,
       "norm_label": "long-poll for messages.  returns up to *qty* messages.",
       "id": "queue_rationale_102"
     },
@@ -6994,7 +7012,7 @@
       "file_type": "rationale",
       "source_file": "backend/queue.py",
       "source_location": "L114",
-      "community": 109,
+      "community": 110,
       "norm_label": "delete a message after successful processing.",
       "id": "queue_rationale_114"
     },
@@ -7003,7 +7021,7 @@
       "file_type": "rationale",
       "source_file": "backend/queue.py",
       "source_location": "L126",
-      "community": 110,
+      "community": 111,
       "norm_label": "archive a message (moves to archive table instead of deleting).",
       "id": "queue_rationale_126"
     },
@@ -7012,7 +7030,7 @@
       "file_type": "rationale",
       "source_file": "backend/config.py",
       "source_location": "L44",
-      "community": 111,
+      "community": 112,
       "norm_label": "resolve the best available supabase key.          prefers service_role key (bypa",
       "id": "config_rationale_44"
     },
@@ -7021,7 +7039,7 @@
       "file_type": "rationale",
       "source_file": "backend/services/job_service.py",
       "source_location": "L25",
-      "community": 112,
+      "community": 113,
       "norm_label": "increment the attempt counter for a job (called on each retry).",
       "id": "job_service_rationale_25"
     },
@@ -7567,7 +7585,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 20,
+      "community": 21,
       "norm_label": "connectedsource model (oauth cloud connectors)",
       "id": "database_connected_source_model"
     },
@@ -7684,7 +7702,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 49,
+      "community": 51,
       "norm_label": "jscanify + opencv.js + jspdf (camera scanner runtime)",
       "id": "frontend_readme_jscanify"
     },
@@ -7710,7 +7728,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 113,
+      "community": 114,
       "norm_label": "documentcard component (list item with status)",
       "id": "frontend_readme_document_card"
     },
@@ -7801,7 +7819,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 20,
+      "community": 21,
       "norm_label": "gmail integration (oauth 2.0 gmail.readonly)",
       "id": "project_gmail_integration"
     },
@@ -7814,7 +7832,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 20,
+      "community": 21,
       "norm_label": "outlook integration (microsoft graph api)",
       "id": "project_outlook_integration"
     },
@@ -7827,7 +7845,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 20,
+      "community": 21,
       "norm_label": "dropbox integration (watched folder sync)",
       "id": "project_dropbox_integration"
     },
@@ -7840,7 +7858,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 20,
+      "community": 21,
       "norm_label": "onedrive integration (microsoft graph api)",
       "id": "project_onedrive_integration"
     },
@@ -7853,7 +7871,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 49,
+      "community": 51,
       "norm_label": "camera scan feature (pwa, edge detection, multi-page pdf)",
       "id": "project_camera_scan"
     },
@@ -8070,48 +8088,60 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "frontend/app/root.tsx",
-      "source_location": "L14",
+      "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/root.tsx",
+      "source_location": "L16",
       "weight": 1.0,
-      "_src": "frontend_app_root_tsx",
+      "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_root_tsx",
       "_tgt": "root_links",
-      "source": "frontend_app_root_tsx",
+      "source": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_root_tsx",
       "target": "root_links",
       "confidence_score": 1.0
     },
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "frontend/app/root.tsx",
-      "source_location": "L27",
+      "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/root.tsx",
+      "source_location": "L30",
       "weight": 1.0,
-      "_src": "frontend_app_root_tsx",
+      "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_root_tsx",
+      "_tgt": "root_meta",
+      "source": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_root_tsx",
+      "target": "root_meta",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/root.tsx",
+      "source_location": "L53",
+      "weight": 1.0,
+      "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_root_tsx",
       "_tgt": "root_layout",
-      "source": "frontend_app_root_tsx",
+      "source": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_root_tsx",
       "target": "root_layout",
       "confidence_score": 1.0
     },
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "frontend/app/root.tsx",
-      "source_location": "L45",
+      "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/root.tsx",
+      "source_location": "L71",
       "weight": 1.0,
-      "_src": "frontend_app_root_tsx",
+      "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_root_tsx",
       "_tgt": "root_app",
-      "source": "frontend_app_root_tsx",
+      "source": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_root_tsx",
       "target": "root_app",
       "confidence_score": 1.0
     },
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
-      "source_file": "frontend/app/root.tsx",
-      "source_location": "L49",
+      "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/root.tsx",
+      "source_location": "L75",
       "weight": 1.0,
-      "_src": "frontend_app_root_tsx",
+      "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_root_tsx",
       "_tgt": "root_errorboundary",
-      "source": "frontend_app_root_tsx",
+      "source": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_root_tsx",
       "target": "root_errorboundary",
       "confidence_score": 1.0
     },
@@ -9078,6 +9108,18 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/sitemap[.]xml.tsx",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_sitemap_xml_tsx",
+      "_tgt": "sitemap_xml_loader",
+      "source": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_sitemap_xml_tsx",
+      "target": "sitemap_xml_loader",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/auth/login.tsx",
       "source_location": "L17",
       "weight": 1.0,
@@ -9091,7 +9133,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/auth/login.tsx",
-      "source_location": "L21",
+      "source_location": "L24",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_auth_login_tsx",
       "_tgt": "login_loader",
@@ -9103,7 +9145,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/auth/login.tsx",
-      "source_location": "L35",
+      "source_location": "L38",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_auth_login_tsx",
       "_tgt": "login_action",
@@ -9235,7 +9277,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/settings.tsx",
-      "source_location": "L14",
+      "source_location": "L17",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_settings_tsx",
       "_tgt": "settings_loader",
@@ -9247,7 +9289,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/settings.tsx",
-      "source_location": "L21",
+      "source_location": "L24",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_settings_tsx",
       "_tgt": "settings_formatbytes",
@@ -9259,7 +9301,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/settings.tsx",
-      "source_location": "L29",
+      "source_location": "L32",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_settings_tsx",
       "_tgt": "settings_formattokens",
@@ -9295,7 +9337,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/chat-conversation.tsx",
-      "source_location": "L12",
+      "source_location": "L15",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_chat_conversation_tsx",
       "_tgt": "chat_conversation_chatconversation",
@@ -9319,7 +9361,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/dashboard.tsx",
-      "source_location": "L16",
+      "source_location": "L19",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_dashboard_tsx",
       "_tgt": "dashboard_loader",
@@ -9331,7 +9373,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/dashboard.tsx",
-      "source_location": "L85",
+      "source_location": "L88",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_dashboard_tsx",
       "_tgt": "dashboard_getcatstyle",
@@ -9427,7 +9469,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/search.tsx",
-      "source_location": "L346",
+      "source_location": "L349",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_search_tsx",
       "_tgt": "search_handleinputchange",
@@ -9439,7 +9481,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/search.tsx",
-      "source_location": "L362",
+      "source_location": "L365",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_search_tsx",
       "_tgt": "search_handlesuggestionclick",
@@ -9487,7 +9529,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/chat-home.tsx",
-      "source_location": "L38",
+      "source_location": "L41",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_chat_home_tsx",
       "_tgt": "chat_home_chathome",
@@ -9523,7 +9565,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/notifications.tsx",
-      "source_location": "L14",
+      "source_location": "L17",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_notifications_tsx",
       "_tgt": "notifications_timeago",
@@ -9535,7 +9577,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/notifications.tsx",
-      "source_location": "L25",
+      "source_location": "L28",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_notifications_tsx",
       "_tgt": "notifications_loader",
@@ -9607,7 +9649,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L85",
+      "source_location": "L88",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_documents_tsx",
       "_tgt": "documents_loader",
@@ -9619,7 +9661,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L250",
+      "source_location": "L253",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_documents_tsx",
       "_tgt": "documents_openfilter",
@@ -9631,7 +9673,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L258",
+      "source_location": "L261",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_documents_tsx",
       "_tgt": "documents_applyfilters",
@@ -9643,7 +9685,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L268",
+      "source_location": "L271",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_documents_tsx",
       "_tgt": "documents_resetfilters",
@@ -9655,7 +9697,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L275",
+      "source_location": "L278",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_documents_tsx",
       "_tgt": "documents_handlecategorychange",
@@ -9667,7 +9709,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L279",
+      "source_location": "L282",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_documents_tsx",
       "_tgt": "documents_togglependingfiletype",
@@ -9679,7 +9721,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L286",
+      "source_location": "L289",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_documents_tsx",
       "_tgt": "documents_enterselectionmode",
@@ -9691,7 +9733,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L291",
+      "source_location": "L294",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_documents_tsx",
       "_tgt": "documents_exitselectionmode",
@@ -9703,7 +9745,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L297",
+      "source_location": "L300",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_documents_tsx",
       "_tgt": "documents_toggleselection",
@@ -9715,7 +9757,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L306",
+      "source_location": "L309",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_documents_tsx",
       "_tgt": "documents_handlebulkdelete",
@@ -9727,7 +9769,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L322",
+      "source_location": "L325",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_documents_tsx",
       "_tgt": "documents_handleretry",
@@ -9739,7 +9781,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L92",
+      "source_location": "L95",
       "weight": 1.0,
       "_src": "documents_loader",
       "_tgt": "documents_getcreatedatfilter",
@@ -9775,7 +9817,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/documents.tsx",
-      "source_location": "L313",
+      "source_location": "L316",
       "weight": 1.0,
       "_src": "documents_handlebulkdelete",
       "_tgt": "documents_exitselectionmode",
@@ -9823,7 +9865,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/document-detail.tsx",
-      "source_location": "L43",
+      "source_location": "L46",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_document_detail_tsx",
       "_tgt": "document_detail_getcat",
@@ -9835,7 +9877,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/document-detail.tsx",
-      "source_location": "L58",
+      "source_location": "L61",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_document_detail_tsx",
       "_tgt": "document_detail_formatfilesize",
@@ -9847,7 +9889,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/document-detail.tsx",
-      "source_location": "L64",
+      "source_location": "L67",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_document_detail_tsx",
       "_tgt": "document_detail_statusbadge",
@@ -9859,7 +9901,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/document-detail.tsx",
-      "source_location": "L88",
+      "source_location": "L91",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_document_detail_tsx",
       "_tgt": "document_detail_loader",
@@ -9871,7 +9913,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/document-detail.tsx",
-      "source_location": "L323",
+      "source_location": "L326",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_document_detail_tsx",
       "_tgt": "document_detail_poll",
@@ -9931,7 +9973,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/document-chat.tsx",
-      "source_location": "L16",
+      "source_location": "L17",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_document_chat_tsx",
       "_tgt": "document_chat_loader",
@@ -9943,7 +9985,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/document-chat.tsx",
-      "source_location": "L37",
+      "source_location": "L38",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_document_chat_tsx",
       "_tgt": "document_chat_documentchat",
@@ -10003,7 +10045,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/category-detail.tsx",
-      "source_location": "L52",
+      "source_location": "L55",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_category_detail_tsx",
       "_tgt": "category_detail_loader",
@@ -10015,7 +10057,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/category-detail.tsx",
-      "source_location": "L222",
+      "source_location": "L225",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_category_detail_tsx",
       "_tgt": "category_detail_openfilter",
@@ -10027,7 +10069,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/category-detail.tsx",
-      "source_location": "L228",
+      "source_location": "L231",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_category_detail_tsx",
       "_tgt": "category_detail_applyfilters",
@@ -10039,7 +10081,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/category-detail.tsx",
-      "source_location": "L236",
+      "source_location": "L239",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_category_detail_tsx",
       "_tgt": "category_detail_resetfilters",
@@ -10051,7 +10093,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/platform/category-detail.tsx",
-      "source_location": "L241",
+      "source_location": "L244",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_platform_category_detail_tsx",
       "_tgt": "category_detail_togglependingfiletype",
@@ -10147,7 +10189,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L38",
+      "source_location": "L76",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_site_home_tsx",
       "_tgt": "home_loader",
@@ -10159,7 +10201,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L420",
+      "source_location": "L458",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_site_home_tsx",
       "_tgt": "home_reveal",
@@ -10171,7 +10213,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L480",
+      "source_location": "L518",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_site_home_tsx",
       "_tgt": "home_magnetic",
@@ -10183,7 +10225,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L526",
+      "source_location": "L564",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_site_home_tsx",
       "_tgt": "home_tilt",
@@ -10195,7 +10237,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L575",
+      "source_location": "L613",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_site_home_tsx",
       "_tgt": "home_countup",
@@ -10207,7 +10249,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L631",
+      "source_location": "L669",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_site_home_tsx",
       "_tgt": "home_resolvetext",
@@ -10219,7 +10261,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L664",
+      "source_location": "L702",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_site_home_tsx",
       "_tgt": "home_atmosphere",
@@ -10231,7 +10273,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L725",
+      "source_location": "L763",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_site_home_tsx",
       "_tgt": "home_onscroll",
@@ -10243,7 +10285,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L819",
+      "source_location": "L857",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_site_home_tsx",
       "_tgt": "home_onmove",
@@ -10255,7 +10297,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L827",
+      "source_location": "L865",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_site_home_tsx",
       "_tgt": "home_onleave",
@@ -10267,7 +10309,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L1675",
+      "source_location": "L1713",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_site_home_tsx",
       "_tgt": "home_tick",
@@ -10279,7 +10321,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L1122",
+      "source_location": "L1160",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_site_home_tsx",
       "_tgt": "home_pickvault",
@@ -10291,7 +10333,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/frontend/app/routes/site/home.tsx",
-      "source_location": "L3793",
+      "source_location": "L3831",
       "weight": 1.0,
       "_src": "users_jonathancalixte_desktop_collab_document_organizer_frontend_app_routes_site_home_tsx",
       "_tgt": "home_tickq",
