@@ -271,6 +271,8 @@ def _chunk_provenance(doc, chunk) -> dict:
     payload: dict = {
         "page": None,
         "bbox": None,
+        "page_w": None,   # raw page width (pts) — for frontend overlay calibration
+        "page_h": None,   # raw page height (pts)
         "source_bboxes": [],
         "bbox_source": "none",
     }
@@ -280,6 +282,7 @@ def _chunk_provenance(doc, chunk) -> dict:
         return payload
 
     by_page: dict[int, list[dict]] = {}
+    page_sizes: dict[int, tuple[float, float]] = {}
     primary_page: int | None = None
     for item in doc_items:
         provs = getattr(item, "prov", None) or []
@@ -296,13 +299,22 @@ def _chunk_provenance(doc, chunk) -> dict:
                 continue
             if primary_page is None:
                 primary_page = page_no
+            page_sizes[page_no] = size
             by_page.setdefault(page_no, []).append(norm)
-            payload["source_bboxes"].append({"page": page_no, "bbox": norm})
+            payload["source_bboxes"].append({
+                "page": page_no,
+                "bbox": norm,
+                "page_w": round(size[0], 2),
+                "page_h": round(size[1], 2),
+            })
 
     if primary_page is not None:
         payload["page"] = primary_page
         payload["bbox"] = _union_bboxes(by_page.get(primary_page, []))
         payload["bbox_source"] = "docling"
+        if primary_page in page_sizes:
+            payload["page_w"] = round(page_sizes[primary_page][0], 2)
+            payload["page_h"] = round(page_sizes[primary_page][1], 2)
     return payload
 
 
@@ -855,6 +867,8 @@ class ExtractionService:
                     prov = {
                         "page": prov.get("page"),
                         "bbox": None,
+                        "page_w": None,
+                        "page_h": None,
                         "source_bboxes": [],
                         "bbox_source": bbox_source_override,
                     }
@@ -880,6 +894,8 @@ class ExtractionService:
                                 "headings": headings,
                                 "page": prov["page"],
                                 "bbox": prov["bbox"],
+                                "page_w": prov.get("page_w"),
+                                "page_h": prov.get("page_h"),
                                 "source_bboxes": prov["source_bboxes"],
                                 "bbox_source": prov["bbox_source"],
                             },

@@ -8,10 +8,10 @@ import {
   useConversations,
 } from "~/hooks/useConversations";
 import type {
-  ChatBbox,
   ChatMessage,
   ChatRequestBody,
   ChatScope,
+  CitationBboxHandler,
   Conversation,
 } from "~/types/chat";
 
@@ -50,7 +50,7 @@ export function ChatThread({
   initialQuery?: string | null;
   emptyState?: React.ReactNode;
   /** When provided, citation clicks with bbox data call this instead of navigating. */
-  onCitationBbox?: (page: number, bbox: ChatBbox) => void;
+  onCitationBbox?: CitationBboxHandler;
 }) {
   const store = useConversations(userId);
   const [activeId, setActiveId] = useState<string | null>(conversationId);

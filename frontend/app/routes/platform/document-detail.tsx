@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useOutletContext } from "react-router";
 import type { User } from "@supabase/supabase-js";
 import { Icon } from "~/components/Icon";
-import type { ChatBbox } from "~/types/chat";
+import type { ChatBbox, CitationBboxHandler } from "~/types/chat";
 import { prisma } from "~/services/db.server";
 import {
   deleteDocument,
@@ -150,18 +150,86 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
   const [reprocessing, setReprocessing] = useState(false);
   const docxContainerRef = useRef<HTMLDivElement>(null);
 
-  // Active bbox highlight — set when a citation is clicked in the chat panel
-  const [activeBbox, setActiveBbox] = useState<{
-    page: number;
-    bbox: ChatBbox;
-  } | null>(null);
+  // ── Bbox highlight state ───────────────────────────────────────────────
+  // Separation of concerns:
+  //   `iframeSrcPage` — which page the iframe is currently loaded to.
+  //                     Changing this value causes the iframe to remount
+  //                     (via the `key` prop) and reload to that page.
+  //   `activeBbox`    — the currently displayed highlight.  Only set AFTER
+  //                     the iframe has finished loading, preventing the
+  //                     "highlight on a blank frame" race condition.
+  //   `pendingBbox`   — stored while the iframe is loading a new page;
+  //                     promoted to `activeBbox` in the iframe's onLoad.
+  //   `bboxSeq`       — increments on every citation click so the CSS
+  //                     animation re-fires even when the same region is
+  //                     clicked twice.
 
-  // Auto-clear the highlight after 6 s so it doesn't linger forever
+  interface ActiveBbox {
+    page: number;
+    /**
+     * Per-doc-item boxes to render. When the chunk has multiple sub-bboxes
+     * (e.g. one per paragraph or table cell), we render each separately so
+     * the highlight pinpoints the actual text regions instead of one huge
+     * union covering most of the page.
+     */
+    boxes: ChatBbox[];
+    pageW: number | null;
+    pageH: number | null;
+    seq: number;
+  }
+
+  const [iframeSrcPage, setIframeSrcPage] = useState<number | null>(null);
+  const [activeBbox, setActiveBbox] = useState<ActiveBbox | null>(null);
+  const pendingBboxRef = useRef<ActiveBbox | null>(null);
+  const bboxSeqRef = useRef(0);
+
+  const handleCitationBbox = useCallback<CitationBboxHandler>(
+    (loc) => {
+      bboxSeqRef.current += 1;
+
+      // Prefer per-doc-item bboxes when they pinpoint multiple regions.
+      // The chunk's top-level `bbox` is the *union* of all source_bboxes,
+      // so it almost always covers more than the actual answer location.
+      // Only fall back to the union when source_bboxes is empty or trivial.
+      const onPage = (loc.source_bboxes ?? [])
+        .filter((sb) => sb.page === loc.page)
+        .map((sb) => sb.bbox);
+      const boxes = onPage.length > 0 ? onPage : [loc.bbox];
+
+      const next: ActiveBbox = {
+        page: loc.page,
+        boxes,
+        pageW: loc.page_w ?? null,
+        pageH: loc.page_h ?? null,
+        seq: bboxSeqRef.current,
+      };
+
+      if (loc.page !== iframeSrcPage) {
+        // Different page — reload iframe, queue the highlight for after load
+        pendingBboxRef.current = next;
+        setActiveBbox(null);
+        setIframeSrcPage(loc.page);
+      } else {
+        // Same page already loaded — activate the highlight immediately
+        setActiveBbox(next);
+      }
+    },
+    [iframeSrcPage],
+  );
+
+  const handleIframeLoad = useCallback(() => {
+    if (pendingBboxRef.current) {
+      setActiveBbox(pendingBboxRef.current);
+      pendingBboxRef.current = null;
+    }
+  }, []);
+
+  // Auto-dismiss highlight after 8 s
   useEffect(() => {
     if (!activeBbox) return;
-    const t = window.setTimeout(() => setActiveBbox(null), 6000);
+    const t = window.setTimeout(() => setActiveBbox(null), 8000);
     return () => window.clearTimeout(t);
-  }, [activeBbox]);
+  }, [activeBbox?.seq]); // depend on seq so timer resets on every new click
 
   const isProcessing =
     doc?.status === "PROCESSING" || doc?.status === "PENDING_UPLOAD";
@@ -439,61 +507,83 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
               </div>
             ) : fileUrl && isPdf ? (
               <div className="relative h-75 lg:flex-1">
+                {/*
+                  key changes only when the TARGET PAGE changes, not on
+                  every bbox update — avoids needless full reloads when
+                  the user clicks multiple citations on the same page.
+                */}
                 <iframe
-                  key={activeBbox?.page ?? 1}
-                  src={`${fileUrl}#toolbar=0&navpanes=0&zoom=page-width${activeBbox?.page ? `&page=${activeBbox.page}` : ""}`}
+                  key={iframeSrcPage ?? "default"}
+                  src={`${fileUrl}#toolbar=0&navpanes=0&zoom=page-width${iframeSrcPage ? `&page=${iframeSrcPage}` : ""}`}
                   className="w-full h-full border-0"
                   title="Document preview"
+                  onLoad={handleIframeLoad}
                 />
 
                 {/* ── Bbox highlight overlay ─────────────────────── */}
                 {activeBbox && (
                   <div
                     aria-hidden
-                    className="pointer-events-none absolute inset-0 overflow-hidden"
+                    className="pointer-events-none absolute inset-x-0 top-0 overflow-hidden"
                   >
-                    {/* Dimming mask with a cut-out for the highlighted region */}
-                    <div className="absolute inset-0 bg-bg/30" />
+                    {/*
+                      Aspect-ratio container that exactly matches the PDF
+                      page dimensions (width × (page_h/page_w)).  Because
+                      the PDF viewer uses zoom=page-width, the page fills
+                      the full iframe width, so this div is the same size
+                      as one rendered page — making bbox percentages accurate.
 
-                    {/* Highlight box */}
+                      Fallback aspect ratio: A4 (1.414) for documents
+                      processed before page_w/page_h were stored.
+                    */}
                     <div
-                      className="absolute rounded-sm border-2 border-accent shadow-[0_0_0_3px_rgba(99,102,241,0.25)] animate-[bbox-pulse_1s_ease-out]"
                       style={{
-                        left: `${activeBbox.bbox.x * 100}%`,
-                        top: `${activeBbox.bbox.y * 100}%`,
-                        width: `${activeBbox.bbox.w * 100}%`,
-                        height: `${activeBbox.bbox.h * 100}%`,
-                        background: "rgba(99,102,241,0.18)",
+                        paddingTop:
+                          activeBbox.pageW && activeBbox.pageH
+                            ? `${(activeBbox.pageH / activeBbox.pageW) * 100}%`
+                            : "141.4%",
                       }}
                     >
-                      {/* Corner marks */}
-                      {["top-0 left-0", "top-0 right-0", "bottom-0 left-0", "bottom-0 right-0"].map((pos) => (
-                        <span
-                          key={pos}
-                          className={`absolute w-2 h-2 border-accent ${pos} ${
-                            pos.includes("top-0 left-0")
-                              ? "border-t-2 border-l-2 rounded-tl-sm"
-                              : pos.includes("top-0 right-0")
-                                ? "border-t-2 border-r-2 rounded-tr-sm"
-                                : pos.includes("bottom-0 left-0")
-                                  ? "border-b-2 border-l-2 rounded-bl-sm"
-                                  : "border-b-2 border-r-2 rounded-br-sm"
-                          }`}
-                        />
-                      ))}
+                      {/* This inner div fills the padded area */}
+                      <div className="absolute inset-0">
+                        {/* Subtle dim outside the highlighted region(s) */}
+                        <div className="absolute inset-0 bg-bg/20" />
+
+                        {/*
+                          Render every per-doc-item bbox as its own
+                          highlight rectangle.  Multiple smaller boxes
+                          are dramatically more accurate than one giant
+                          union covering the whole chunk's extent.
+                        */}
+                        {activeBbox.boxes.map((b, i) => (
+                          <div
+                            key={`${activeBbox.seq}-${i}`}
+                            className="absolute rounded-xs border-2 border-accent animate-[bbox-pulse_0.9s_ease-out]"
+                            style={{
+                              left: `${b.x * 100}%`,
+                              top: `${b.y * 100}%`,
+                              width: `${b.w * 100}%`,
+                              height: `${b.h * 100}%`,
+                              background: "rgba(99,102,241,0.22)",
+                              boxShadow: "0 0 0 3px rgba(99,102,241,0.18)",
+                              animationDelay: `${i * 40}ms`,
+                            }}
+                          />
+                        ))}
+                      </div>
                     </div>
 
-                    {/* Page label + dismiss */}
-                    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 rounded-full bg-bg/90 px-3 py-1.5 backdrop-blur-sm border border-border/60 shadow-lg pointer-events-auto">
+                    {/* Page label + dismiss — always at the bottom of the CONTAINER (not the page) */}
+                    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 rounded-full border border-border/60 bg-bg/90 px-3 py-1.5 shadow-lg backdrop-blur-sm pointer-events-auto">
                       <Icon name="scan-line" size={13} color="#A78BFA" />
-                      <span className="text-[11px] font-medium text-text-primary whitespace-nowrap">
+                      <span className="whitespace-nowrap text-[11px] font-medium text-text-primary">
                         Page {activeBbox.page}
                       </span>
                       <button
                         type="button"
                         onClick={() => setActiveBbox(null)}
                         aria-label="Clear highlight"
-                        className="ml-1 flex h-4 w-4 items-center justify-center rounded-full text-text-muted hover:text-text-primary transition-colors"
+                        className="ml-1 flex h-4 w-4 items-center justify-center rounded-full text-text-muted transition-colors hover:text-text-primary"
                       >
                         <Icon name="x" size={10} color="currentColor" />
                       </button>
@@ -505,7 +595,7 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
                   href={fileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-bg/80 backdrop-blur-sm flex items-center justify-center z-10"
+                  className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-xl bg-bg/80 backdrop-blur-sm"
                 >
                   <Icon name="external-link" size={16} color="#F1F5F9" />
                 </a>
@@ -832,7 +922,7 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
           accessToken={accessToken}
           documentId={doc.id}
           documentTitle={doc.title}
-          onCitationBbox={(page, bbox) => setActiveBbox({ page, bbox })}
+          onCitationBbox={handleCitationBbox}
         />
       )}
 

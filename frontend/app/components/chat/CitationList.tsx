@@ -1,6 +1,10 @@
 import { Link } from "react-router";
 import { Icon } from "~/components/Icon";
-import type { ChatBbox, ChatSource } from "~/types/chat";
+import type {
+  ChatBbox,
+  ChatSource,
+  CitationBboxHandler,
+} from "~/types/chat";
 
 /**
  * Builds the deep-link to a citation. When the source has a page+bbox we
@@ -108,7 +112,7 @@ interface CitationListProps {
    * with bbox data calls this instead of navigating away — the document
    * detail page then highlights that region on its live PDF preview.
    */
-  onCitationBbox?: (page: number, bbox: ChatBbox) => void;
+  onCitationBbox?: CitationBboxHandler;
 }
 
 export function CitationList({ sources, onCitationBbox }: CitationListProps) {
@@ -224,7 +228,15 @@ export function CitationList({ sources, onCitationBbox }: CitationListProps) {
                     type="button"
                     key={`${src.n}-${src.document_id}-${src.page ?? "na"}`}
                     id={`cite-${src.n}`}
-                    onClick={() => onCitationBbox!(src.page!, src.bbox!)}
+                    onClick={() =>
+                      onCitationBbox!({
+                        page: src.page!,
+                        bbox: src.bbox!,
+                        page_w: src.page_w,
+                        page_h: src.page_h,
+                        source_bboxes: src.source_bboxes,
+                      })
+                    }
                     className={`group relative flex w-full scroll-mt-20 items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-accent/5 ${
                       i > 0 ? "border-t border-border/40" : ""
                     }`}

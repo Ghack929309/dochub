@@ -888,6 +888,12 @@ class ChatService:
                     "category": row.get("category") or "Other",
                     "page": meta.get("page"),
                     "bbox": meta.get("bbox"),
+                    "page_w": meta.get("page_w"),
+                    "page_h": meta.get("page_h"),
+                    # Finer-grained per-doc-item bboxes (one per paragraph,
+                    # cell, etc.). Frontend renders these as multiple smaller
+                    # highlights when the union bbox is too coarse.
+                    "source_bboxes": meta.get("source_bboxes") or [],
                     "bbox_source": meta.get("bbox_source"),
                     "snippet": snippet,
                     "confidence": float(row.get("confidence") or 0.0),

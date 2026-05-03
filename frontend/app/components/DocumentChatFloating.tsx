@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Icon } from "~/components/Icon";
 import { ChatThread } from "~/components/chat/ChatThread";
-import type { ChatBbox } from "~/types/chat";
+import type { CitationBboxHandler } from "~/types/chat";
 
 interface DocumentChatFloatingProps {
   userId: string;
@@ -9,7 +9,7 @@ interface DocumentChatFloatingProps {
   documentId: string;
   documentTitle: string;
   /** Called when the user clicks a citation with bbox data — highlights the PDF region. */
-  onCitationBbox?: (page: number, bbox: ChatBbox) => void;
+  onCitationBbox?: CitationBboxHandler;
 }
 
 // Sidebar width (w-56 = 224px) + panel right margin (24px)

@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { CitationList } from "./CitationList";
 import { ThinkingDots } from "./ThinkingDots";
-import type { ChatBbox, ChatMessage } from "~/types/chat";
+import type { ChatMessage, CitationBboxHandler } from "~/types/chat";
 import MarkdownText from "./MarkdownText";
 
 /**
@@ -18,7 +18,7 @@ export const MessageBubble = memo(function MessageBubble({
   onCitationBbox,
 }: {
   message: ChatMessage;
-  onCitationBbox?: (page: number, bbox: ChatBbox) => void;
+  onCitationBbox?: CitationBboxHandler;
 }) {
   if (message.role === "user") {
     return (
@@ -73,7 +73,13 @@ export const MessageBubble = memo(function MessageBubble({
 
     // If the source has bbox data and a highlight callback, fire it.
     if (source?.bbox && source.page != null && onCitationBbox) {
-      onCitationBbox(source.page, source.bbox);
+      onCitationBbox({
+        page: source.page,
+        bbox: source.bbox,
+        page_w: source.page_w,
+        page_h: source.page_h,
+        source_bboxes: source.source_bboxes,
+      });
       // Also scroll the citation card into view so the user sees which source fired.
       document
         .getElementById(`cite-${n}`)
