@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { Icon } from "~/components/Icon";
 import { prisma } from "~/services/db.server";
-import { createSupabaseClient } from "~/services/supabase.server";
 import type { Route } from "./+types/notifications";
 import { authService } from "~/services/auth";
 

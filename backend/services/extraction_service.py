@@ -51,6 +51,7 @@ logger = logging.getLogger(__name__)
 
 # ── GPT Vision fallback constants ────────────────────────────────────────
 _VISION_MIN_CHARS = 500  # trigger vision fallback if OCR produces ≤ this many chars
+_PDF_TEXT_LAYER_MIN_CHARS = 100  # below this, retry PDF with OCR (likely scanned)
 _IMAGE_EXTS: dict[str, str] = {
     ".png": "image/png",
     ".jpg": "image/jpeg",
@@ -363,7 +364,16 @@ _converter_instance: DocumentConverter | None = None
 
 
 def _get_converter() -> DocumentConverter:
-    """Lazy-init a singleton DocumentConverter with optimized pipeline options."""
+    """Lazy-init a singleton DocumentConverter with optimized pipeline options.
+
+    Two converters are configured:
+      - PDF pipeline: OCR DISABLED. Most PDFs (invoices, receipts, exports)
+        have an embedded text layer; running OCR on top of it corrupts
+        characters (e.g. "37.50" becomes "741415236"). When the embedded
+        text layer is empty, ``extract()`` retries with the OCR pipeline.
+      - PDF-OCR pipeline: OCR ENABLED, used as fallback for scanned PDFs.
+      - IMAGE pipeline: OCR forced (images have no text layer).
+    """
     global _converter_instance
     if _converter_instance is None:
         with _converter_lock:
@@ -371,9 +381,11 @@ def _get_converter() -> DocumentConverter:
                 _shared_accel = AcceleratorOptions(num_threads=1)
                 _shared_table = TableStructureOptions(mode=TableFormerMode.ACCURATE)
 
-                # PDF pipeline: OCR enabled but not forced full-page (PDFs have embedded text)
+                # PDF pipeline: rely on embedded text layer only — no OCR.
+                # This preserves exact characters for digits, decimals, and
+                # tabular data which OCR engines routinely garble.
                 pdf_pipeline_opts = PdfPipelineOptions(
-                    do_ocr=True,
+                    do_ocr=False,
                     do_table_structure=True,
                     table_structure_options=_shared_table,
                     accelerator_options=_shared_accel,
@@ -398,8 +410,38 @@ def _get_converter() -> DocumentConverter:
                         ),
                     }
                 )
-                logger.info("DocumentConverter singleton initialized")
+                logger.info(
+                    "DocumentConverter singleton initialized (PDF: text-layer only, no OCR)"
+                )
     return _converter_instance
+
+
+_pdf_ocr_converter_lock = threading.Lock()
+_pdf_ocr_converter_instance: DocumentConverter | None = None
+
+
+def _get_pdf_ocr_converter() -> DocumentConverter:
+    """Lazy-init the OCR-enabled PDF converter used as fallback for scanned PDFs."""
+    global _pdf_ocr_converter_instance
+    if _pdf_ocr_converter_instance is None:
+        with _pdf_ocr_converter_lock:
+            if _pdf_ocr_converter_instance is None:
+                _shared_accel = AcceleratorOptions(num_threads=1)
+                _shared_table = TableStructureOptions(mode=TableFormerMode.ACCURATE)
+                pdf_ocr_opts = PdfPipelineOptions(
+                    do_ocr=True,
+                    ocr_options=_ocr_options,
+                    do_table_structure=True,
+                    table_structure_options=_shared_table,
+                    accelerator_options=_shared_accel,
+                )
+                _pdf_ocr_converter_instance = DocumentConverter(
+                    format_options={
+                        InputFormat.PDF: PdfFormatOption(pipeline_options=pdf_ocr_opts),
+                    }
+                )
+                logger.info("PDF-OCR fallback converter initialized")
+    return _pdf_ocr_converter_instance
 
 
 _chunker_lock = threading.Lock()
@@ -624,6 +666,40 @@ class ExtractionService:
                 len(markdown),
             )
 
+            # ── PDF OCR-fallback for scanned PDFs (no text layer) ────────
+            # The default PDF pipeline runs WITHOUT OCR to preserve exact
+            # characters from the embedded text layer. When that layer is
+            # empty (scanned PDF), we re-run with OCR enabled.
+            is_pdf = suffix.lower() == ".pdf"
+            if is_pdf and len(markdown.strip()) < _PDF_TEXT_LAYER_MIN_CHARS:
+                logger.warning(
+                    "[extract] PDF text layer produced only %d chars for %s — "
+                    "retrying with OCR pipeline",
+                    len(markdown.strip()),
+                    object_key,
+                )
+                try:
+                    ocr_converter = _get_pdf_ocr_converter()
+                    t2 = time.perf_counter()
+                    with _quiet_stderr():
+                        result = ocr_converter.convert(str(tmp_path))
+                    ocr_ms = (time.perf_counter() - t2) * 1000
+                    doc = result.document
+                    markdown = doc.export_to_markdown()
+                    logger.info(
+                        "[extract] OCR-fallback produced %d chars markdown "
+                        "for %s (%.0f ms)",
+                        len(markdown),
+                        object_key,
+                        ocr_ms,
+                    )
+                except Exception as exc:
+                    logger.warning(
+                        "[extract] PDF OCR fallback failed for %s: %s",
+                        object_key,
+                        exc,
+                    )
+
             # ── GPT Vision fallback for images with poor OCR ─────────────
             vision_classification = None
             stripped_len = len(markdown.strip())
@@ -727,6 +803,76 @@ class ExtractionService:
                         }
                     )
                     next_chunk_index += 1
+
+            # ── Explicit table chunks (insurance against HybridChunker fragmentation) ──
+            # HybridChunker can fragment or drop table rows when merging small cells.
+            # We always add one chunk per detected table using export_to_markdown(),
+            # which serializes the full table (header + all rows) as a proper markdown
+            # table.  Duplicate content is acceptable — it improves recall in RAG.
+            if not bbox_source_override:  # skip when GPT Vision rewrote the markdown
+                for table_idx, table_item in enumerate(getattr(doc, "tables", [])):
+                    try:
+                        table_md = table_item.export_to_markdown()
+                        if not table_md or not table_md.strip():
+                            continue
+
+                        # Provenance from the table item's own prov list
+                        t_prov: dict = {
+                            "page": None,
+                            "bbox": None,
+                            "source_bboxes": [],
+                            "bbox_source": "none",
+                        }
+                        item_provs = getattr(table_item, "prov", None) or []
+                        if item_provs:
+                            first = item_provs[0]
+                            pg = getattr(first, "page_no", None)
+                            bb = getattr(first, "bbox", None)
+                            if pg is not None and bb is not None:
+                                sz = _page_size(doc, pg)
+                                if sz:
+                                    norm = _bbox_to_normalized(bb, sz[0], sz[1])
+                                    if norm:
+                                        t_prov = {
+                                            "page": pg,
+                                            "bbox": norm,
+                                            "source_bboxes": [{"page": pg, "bbox": norm}],
+                                            "bbox_source": "docling",
+                                        }
+
+                        for seg in _split_text_by_tokens(
+                            text=table_md.strip(),
+                            tokenizer=tokenizer,
+                            max_tokens=chunker.max_tokens,
+                        ):
+                            chunks.append(
+                                {
+                                    "chunk_index": next_chunk_index,
+                                    "text": seg,
+                                    "meta": {
+                                        "headings": [],
+                                        "page": t_prov["page"],
+                                        "bbox": t_prov["bbox"],
+                                        "source_bboxes": t_prov["source_bboxes"],
+                                        "bbox_source": t_prov["bbox_source"],
+                                    },
+                                }
+                            )
+                            next_chunk_index += 1
+
+                        logger.info(
+                            "[extract] Added explicit table chunk %d (%d chars) for %s",
+                            table_idx,
+                            len(table_md),
+                            object_key,
+                        )
+                    except Exception as _table_exc:
+                        logger.warning(
+                            "[extract] Failed to export table %d for %s: %s",
+                            table_idx,
+                            object_key,
+                            _table_exc,
+                        )
 
             # Fallback: if chunker returned nothing but markdown has content,
             # split markdown into token-safe chunks so the document is still searchable.
