@@ -1,8 +1,8 @@
 import base64
+import io
 import json
 import logging
 import os
-import re
 import sys
 import tempfile
 import threading
@@ -53,16 +53,14 @@ logger = logging.getLogger(__name__)
 # ── GPT Vision fallback constants ────────────────────────────────────────
 _VISION_MIN_CHARS = 500  # trigger vision fallback if OCR produces ≤ this many chars
 _PDF_TEXT_LAYER_MIN_CHARS = 500  # below this, retry PDF with OCR (likely scanned)
-# Tabular content cues used to trigger OCR fallback when Docling's layout
-# model drops the table region entirely (doc.tables is empty). Catches
-# invoices, receipts, statements, payslips in EN/FR.
-_TABULAR_CUE_RE = re.compile(
-    r"(?ix)"
-    r"(?:\$\s?\d|\b\d+[.,]\d{2}\b)"  # currency or decimal amount
-    r"|\b(?:total|sous[-\s]?total|subtotal|amount|montant|"
-    r"tps|tvq|tva|vat|gst|hst|tax|taxe|invoice|facture|"
-    r"receipt|re[cç]u|statement|relev[eé])\b"
-)
+# White padding (in PDF points; 72pt = 1in) added around each PDF page before
+# sending to Docling. Workaround for docling-project/docling#2965 — the layout
+# model (Heron/Egret) fails to detect tables that extend to or near the page
+# edges. Without padding, edge-to-edge invoice/receipt line-item tables are
+# completely dropped: TableFormer never receives the region and the rows are
+# lost. Adding ~40pt of margin on all sides recovers them. The native fix is
+# tracked upstream but not yet merged.
+_PDF_PAGE_PADDING_PT = 40.0
 _IMAGE_EXTS: dict[str, str] = {
     ".png": "image/png",
     ".jpg": "image/jpeg",
@@ -488,6 +486,40 @@ def _get_chunker() -> HybridChunker:
     return _chunker_instance
 
 
+def _pad_pdf_for_layout(src_path: Path, padding_pt: float = _PDF_PAGE_PADDING_PT) -> Path | None:
+    """Add white padding around each PDF page to help Docling detect edge tables.
+
+    Workaround for docling-project/docling#2965: the layout model misses tables
+    that touch or nearly touch the page edges, dropping line-item rows from
+    invoices/receipts entirely. Adding ~40pt of margin recovers them.
+
+    Returns the path to a new padded PDF (in the same temp dir as ``src_path``),
+    or ``None`` if padding fails — caller should fall back to the original.
+    """
+    try:
+        from pypdf import PdfReader, PdfWriter
+
+        with open(src_path, "rb") as fp:
+            reader = PdfReader(fp)
+            writer = PdfWriter()
+            for page in reader.pages:
+                w = float(page.mediabox.width)
+                h = float(page.mediabox.height)
+                blank = writer.add_blank_page(
+                    width=w + 2 * padding_pt,
+                    height=h + 2 * padding_pt,
+                )
+                blank.merge_translated_page(page, tx=padding_pt, ty=padding_pt)
+            buf = io.BytesIO()
+            writer.write(buf)
+        out_path = src_path.with_name(src_path.stem + ".padded.pdf")
+        out_path.write_bytes(buf.getvalue())
+        return out_path
+    except Exception as exc:
+        logger.warning("[extract] PDF padding failed (%s) — using original", exc)
+        return None
+
+
 class ExtractionService:
     """Download a document from S3, convert with Docling, and return text + chunks."""
 
@@ -667,6 +699,7 @@ class ExtractionService:
         download_ms = (time.perf_counter() - t0) * 1000
         logger.info("[extract] Downloaded %s (%.0f ms)", object_key, download_ms)
 
+        padded_path: Path | None = None
         try:
             # Use plain-text fallback for unsupported formats
             if suffix.lower() in self._PLAIN_TEXT_EXTS:
@@ -674,13 +707,34 @@ class ExtractionService:
 
             converter = _get_converter()
             t1 = time.perf_counter()
+
+            # ── PDF page padding (workaround for docling#2965) ───────────
+            # The layout model misses tables touching page edges. Padding
+            # the page with white margins recovers them. We only do this
+            # for PDFs (other formats don't go through layout detection).
+            convert_path = tmp_path
+            if suffix.lower() == ".pdf":
+                padded_path = _pad_pdf_for_layout(tmp_path)
+                if padded_path is not None:
+                    convert_path = padded_path
+
             # Suppress libjpeg/Pillow corrupt-data noise during conversion
             with _quiet_stderr():
-                result = converter.convert(str(tmp_path))
+                result = converter.convert(str(convert_path))
             convert_ms = (time.perf_counter() - t1) * 1000
             doc = result.document
 
-            markdown = doc.export_to_markdown()
+            # Include FURNITURE (page headers/footers) per docling#1916 —
+            # invoices put supplier name / invoice # in headers and the
+            # default BODY-only export drops them.
+            try:
+                from docling_core.types.doc.document import ContentLayer  # type: ignore
+
+                markdown = doc.export_to_markdown(
+                    included_content_layers={ContentLayer.BODY, ContentLayer.FURNITURE}
+                )
+            except Exception:
+                markdown = doc.export_to_markdown()
             logger.info(
                 "[extract] Converted %s (%.0f ms, %d chars markdown)",
                 object_key,
@@ -688,40 +742,33 @@ class ExtractionService:
                 len(markdown),
             )
 
-            # ── PDF OCR-fallback ─────────────────────────────────────────
-            # The default PDF pipeline runs WITHOUT OCR to preserve exact
-            # characters from the embedded text layer. We retry with OCR when:
-            #   1. The text layer is empty/sparse (scanned PDF), OR
-            #   2. The document looks like an invoice/receipt/statement
-            #      (currency/totals/tax cues) but Docling's layout model
-            #      detected zero tables — a strong sign that the line-item
-            #      region was dropped by layout analysis. Full-page OCR
-            #      bypasses the layout model and recovers those rows.
+            # ── PDF OCR-fallback for scanned PDFs (no text layer) ────────
+            # Default PDF pipeline runs WITHOUT OCR to preserve exact chars
+            # from the embedded text layer. When that layer is empty/sparse
+            # (scanned PDF), re-run with OCR enabled.
             is_pdf = suffix.lower() == ".pdf"
-            stripped_md = markdown.strip()
-            text_layer_sparse = len(stripped_md) < _PDF_TEXT_LAYER_MIN_CHARS
-            tables_missing = is_pdf and len(getattr(doc, "tables", []) or []) == 0
-            tabular_cues = bool(_TABULAR_CUE_RE.search(stripped_md)) if tables_missing else False
-            should_retry_ocr = is_pdf and (text_layer_sparse or (tables_missing and tabular_cues))
-            if should_retry_ocr:
-                reason = (
-                    "text layer too sparse (%d chars)" % len(stripped_md)
-                    if text_layer_sparse
-                    else "layout detected 0 tables but tabular cues present"
-                )
+            if is_pdf and len(markdown.strip()) < _PDF_TEXT_LAYER_MIN_CHARS:
                 logger.warning(
-                    "[extract] PDF %s for %s — retrying with full-page OCR pipeline",
-                    reason,
+                    "[extract] PDF text layer produced only %d chars for %s — "
+                    "retrying with OCR pipeline",
+                    len(markdown.strip()),
                     object_key,
                 )
                 try:
                     ocr_converter = _get_pdf_ocr_converter()
                     t2 = time.perf_counter()
                     with _quiet_stderr():
-                        result = ocr_converter.convert(str(tmp_path))
+                        result = ocr_converter.convert(str(convert_path))
                     ocr_ms = (time.perf_counter() - t2) * 1000
                     doc = result.document
-                    markdown = doc.export_to_markdown()
+                    try:
+                        from docling_core.types.doc.document import ContentLayer  # type: ignore
+
+                        markdown = doc.export_to_markdown(
+                            included_content_layers={ContentLayer.BODY, ContentLayer.FURNITURE}
+                        )
+                    except Exception:
+                        markdown = doc.export_to_markdown()
                     logger.info(
                         "[extract] OCR-fallback produced %d chars markdown "
                         "for %s (%.0f ms)",
@@ -960,3 +1007,8 @@ class ExtractionService:
                 os.unlink(tmp_path)
             except OSError:
                 pass
+            if padded_path is not None:
+                try:
+                    os.unlink(padded_path)
+                except OSError:
+                    pass

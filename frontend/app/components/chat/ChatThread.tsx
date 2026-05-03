@@ -8,6 +8,7 @@ import {
   useConversations,
 } from "~/hooks/useConversations";
 import type {
+  ChatBbox,
   ChatMessage,
   ChatRequestBody,
   ChatScope,
@@ -37,6 +38,7 @@ export function ChatThread({
   onConversationCreated,
   initialQuery,
   emptyState,
+  onCitationBbox,
 }: {
   userId: string;
   accessToken: string | null;
@@ -47,6 +49,8 @@ export function ChatThread({
   onConversationCreated?: (conv: Conversation) => void;
   initialQuery?: string | null;
   emptyState?: React.ReactNode;
+  /** When provided, citation clicks with bbox data call this instead of navigating. */
+  onCitationBbox?: (page: number, bbox: ChatBbox) => void;
 }) {
   const store = useConversations(userId);
   const [activeId, setActiveId] = useState<string | null>(conversationId);
@@ -248,7 +252,11 @@ export function ChatThread({
         ) : (
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pt-6 pb-10">
             {messages.map((m: ChatMessage) => (
-              <MessageBubble key={m.id} message={m} />
+              <MessageBubble
+                key={m.id}
+                message={m}
+                onCitationBbox={onCitationBbox}
+              />
             ))}
           </div>
         )}

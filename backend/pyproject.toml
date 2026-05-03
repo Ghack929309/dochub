@@ -24,6 +24,7 @@ dependencies = [
     # in [tool.uv.sources] applies (uv sources only affect direct deps).
     "torch>=2.4",
     "torchvision>=0.19",
+    "pypdf>=6.10.2",
 ]
 
 [project.optional-dependencies]

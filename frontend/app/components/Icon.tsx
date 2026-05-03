@@ -88,6 +88,8 @@ const iconMap: Record<string, React.ComponentType<LucideProps>> = {
   "log-in": icons.LogIn,
   files: icons.Files,
   apple: icons.Apple,
+  crosshair: icons.Crosshair,
+  "scan-line": icons.ScanLine,
 };
 
 interface IconProps extends LucideProps {

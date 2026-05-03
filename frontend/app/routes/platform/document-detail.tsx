@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useOutletContext } from "react-router";
 import type { User } from "@supabase/supabase-js";
 import { Icon } from "~/components/Icon";
+import type { ChatBbox } from "~/types/chat";
 import { prisma } from "~/services/db.server";
 import {
   deleteDocument,
@@ -148,6 +149,19 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
   const [docxReady, setDocxReady] = useState(false);
   const [reprocessing, setReprocessing] = useState(false);
   const docxContainerRef = useRef<HTMLDivElement>(null);
+
+  // Active bbox highlight — set when a citation is clicked in the chat panel
+  const [activeBbox, setActiveBbox] = useState<{
+    page: number;
+    bbox: ChatBbox;
+  } | null>(null);
+
+  // Auto-clear the highlight after 6 s so it doesn't linger forever
+  useEffect(() => {
+    if (!activeBbox) return;
+    const t = window.setTimeout(() => setActiveBbox(null), 6000);
+    return () => window.clearTimeout(t);
+  }, [activeBbox]);
 
   const isProcessing =
     doc?.status === "PROCESSING" || doc?.status === "PENDING_UPLOAD";
@@ -426,15 +440,72 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
             ) : fileUrl && isPdf ? (
               <div className="relative h-75 lg:flex-1">
                 <iframe
-                  src={`${fileUrl}#toolbar=0&navpanes=0&zoom=page-width`}
+                  key={activeBbox?.page ?? 1}
+                  src={`${fileUrl}#toolbar=0&navpanes=0&zoom=page-width${activeBbox?.page ? `&page=${activeBbox.page}` : ""}`}
                   className="w-full h-full border-0"
                   title="Document preview"
                 />
+
+                {/* ── Bbox highlight overlay ─────────────────────── */}
+                {activeBbox && (
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 overflow-hidden"
+                  >
+                    {/* Dimming mask with a cut-out for the highlighted region */}
+                    <div className="absolute inset-0 bg-bg/30" />
+
+                    {/* Highlight box */}
+                    <div
+                      className="absolute rounded-sm border-2 border-accent shadow-[0_0_0_3px_rgba(99,102,241,0.25)] animate-[bbox-pulse_1s_ease-out]"
+                      style={{
+                        left: `${activeBbox.bbox.x * 100}%`,
+                        top: `${activeBbox.bbox.y * 100}%`,
+                        width: `${activeBbox.bbox.w * 100}%`,
+                        height: `${activeBbox.bbox.h * 100}%`,
+                        background: "rgba(99,102,241,0.18)",
+                      }}
+                    >
+                      {/* Corner marks */}
+                      {["top-0 left-0", "top-0 right-0", "bottom-0 left-0", "bottom-0 right-0"].map((pos) => (
+                        <span
+                          key={pos}
+                          className={`absolute w-2 h-2 border-accent ${pos} ${
+                            pos.includes("top-0 left-0")
+                              ? "border-t-2 border-l-2 rounded-tl-sm"
+                              : pos.includes("top-0 right-0")
+                                ? "border-t-2 border-r-2 rounded-tr-sm"
+                                : pos.includes("bottom-0 left-0")
+                                  ? "border-b-2 border-l-2 rounded-bl-sm"
+                                  : "border-b-2 border-r-2 rounded-br-sm"
+                          }`}
+                        />
+                      ))}
+                    </div>
+
+                    {/* Page label + dismiss */}
+                    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 rounded-full bg-bg/90 px-3 py-1.5 backdrop-blur-sm border border-border/60 shadow-lg pointer-events-auto">
+                      <Icon name="scan-line" size={13} color="#A78BFA" />
+                      <span className="text-[11px] font-medium text-text-primary whitespace-nowrap">
+                        Page {activeBbox.page}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveBbox(null)}
+                        aria-label="Clear highlight"
+                        className="ml-1 flex h-4 w-4 items-center justify-center rounded-full text-text-muted hover:text-text-primary transition-colors"
+                      >
+                        <Icon name="x" size={10} color="currentColor" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 <a
                   href={fileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-bg/80 backdrop-blur-sm flex items-center justify-center"
+                  className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-bg/80 backdrop-blur-sm flex items-center justify-center z-10"
                 >
                   <Icon name="external-link" size={16} color="#F1F5F9" />
                 </a>
@@ -761,6 +832,7 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
           accessToken={accessToken}
           documentId={doc.id}
           documentTitle={doc.title}
+          onCitationBbox={(page, bbox) => setActiveBbox({ page, bbox })}
         />
       )}
 

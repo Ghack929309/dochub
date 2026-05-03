@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { Icon } from "~/components/Icon";
 import { ChatThread } from "~/components/chat/ChatThread";
+import type { ChatBbox } from "~/types/chat";
 
 interface DocumentChatFloatingProps {
   userId: string;
   accessToken: string | null;
   documentId: string;
   documentTitle: string;
+  /** Called when the user clicks a citation with bbox data — highlights the PDF region. */
+  onCitationBbox?: (page: number, bbox: ChatBbox) => void;
 }
 
 // Sidebar width (w-56 = 224px) + panel right margin (24px)
@@ -19,6 +22,7 @@ export function DocumentChatFloating({
   accessToken,
   documentId,
   documentTitle,
+  onCitationBbox,
 }: DocumentChatFloatingProps) {
   const [open, setOpen] = useState(false);
 
@@ -33,24 +37,20 @@ export function DocumentChatFloating({
         role="dialog"
         aria-label={`Ask DocAI about ${documentTitle}`}
         aria-modal="false"
-        className="fixed z-40 flex flex-col rounded-2xl border border-border/80 bg-surface shadow-2xl shadow-black/50 overflow-hidden transition-all duration-300 ease-out"
+        className="fixed z-40 flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-2xl shadow-black/50 transition-all duration-300 ease-out"
         style={{
-          // Pin to bottom-right of the content area (right of sidebar)
           right: PANEL_MARGIN,
           bottom: PANEL_MARGIN,
-          // Never wider than the available content area
           width: PANEL_W,
           maxWidth: `calc(100vw - ${SIDEBAR_W}px - ${PANEL_MARGIN * 2}px)`,
-          // Height respects the nav bar (~80px) and bottom margin
           height: "min(620px, calc(100dvh - 80px - 48px))",
-          // Animate in/out
           opacity: open ? 1 : 0,
           transform: open ? "translateY(0) scale(1)" : "translateY(12px) scale(0.97)",
           pointerEvents: open ? "auto" : "none",
         }}
       >
         {/* ── Panel header ─────────────────────────────────────── */}
-        <div className="flex shrink-0 items-center justify-between h-14 px-4 border-b border-border/60 bg-bg/80 backdrop-blur-sm">
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-border/60 bg-bg/80 px-4 backdrop-blur-sm">
           <div className="flex items-center gap-2.5">
             <div className="flex h-7 w-7 items-center justify-center rounded-full bg-linear-to-br from-accent to-accent-light shadow-sm shadow-accent/30">
               <Icon name="sparkles" size={13} color="#FFFFFF" />
@@ -60,9 +60,9 @@ export function DocumentChatFloating({
             </span>
           </div>
 
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex min-w-0 items-center gap-2">
             {/* Document scope badge */}
-            <span className="hidden sm:flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent max-w-[160px] truncate shrink-0">
+            <span className="hidden max-w-40 shrink-0 items-center gap-1.5 truncate rounded-full border border-accent/25 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent sm:flex">
               <Icon name="file-text" size={11} color="#6366F1" />
               <span className="truncate">{documentTitle}</span>
             </span>
@@ -88,17 +88,18 @@ export function DocumentChatFloating({
             documentId={documentId}
             documentTitle={documentTitle}
             conversationId={null}
+            onCitationBbox={onCitationBbox}
             emptyState={
-              <div className="flex flex-col items-center gap-3 px-6 text-center max-w-xs">
+              <div className="flex max-w-xs flex-col items-center gap-3 px-6 text-center">
                 <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10">
                   <Icon name="sparkles" size={26} color="#A78BFA" />
                 </div>
                 <h3 className="text-[15px] font-semibold text-text-primary">
                   Ask about this document
                 </h3>
-                <p className="text-[13px] text-text-secondary leading-relaxed">
-                  DocAI will answer from "{documentTitle}" and cite the exact
-                  pages it uses.
+                <p className="text-[13px] leading-relaxed text-text-secondary">
+                  DocAI will answer from &ldquo;{documentTitle}&rdquo; and cite
+                  the exact pages it uses.
                 </p>
               </div>
             }
@@ -111,14 +112,15 @@ export function DocumentChatFloating({
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Ask DocAI about this document"
-        className="fixed z-40 flex items-center gap-2 rounded-full bg-accent px-5 h-11 text-[13px] font-semibold text-white shadow-lg shadow-accent/30 transition-all duration-200 hover:bg-accent/90 hover:shadow-accent/50 hover:scale-[1.03] active:scale-[0.98]"
+        className="fixed z-40 flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-[13px] font-semibold text-white shadow-lg shadow-accent/30 transition-all duration-200 hover:scale-[1.03] hover:bg-accent/90 hover:shadow-accent/50 active:scale-[0.98]"
         style={{
           right: PANEL_MARGIN,
           bottom: PANEL_MARGIN,
           opacity: open ? 0 : 1,
           pointerEvents: open ? "none" : "auto",
           transform: open ? "scale(0.8)" : "scale(1)",
-          transition: "opacity 200ms, transform 200ms, background-color 150ms, box-shadow 150ms",
+          transition:
+            "opacity 200ms, transform 200ms, background-color 150ms, box-shadow 150ms",
         }}
       >
         <Icon name="sparkles" size={15} color="#FFFFFF" />
