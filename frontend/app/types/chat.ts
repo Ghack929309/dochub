@@ -16,6 +16,8 @@ export interface ChatMessage {
   sources?: ChatSource[];
   /** True while the assistant is streaming this message. */
   pending?: boolean;
+  /** Current retrieval stage — drives the ThinkingDots label while pending. */
+  pendingStage?: "searching" | "expanding" | "reranking";
   /** Set when the assistant turn errored out (rendered in red). */
   error?: string;
 }
@@ -27,6 +29,21 @@ export interface ChatBbox {
   h: number;
 }
 
+/**
+ * One provenance box from the chunk — typically a single paragraph, table
+ * cell, or line of text. A chunk usually has many of these. The chunk's
+ * top-level `bbox` is their union; rendering the union alone produces
+ * highlights that span the entire chunk content (often most of a page).
+ * Rendering these individually pinpoints the actual text regions.
+ */
+export interface ChatSourceBox {
+  page: number;
+  bbox: ChatBbox;
+  /** Page dimensions in Docling pts — for accurate aspect-ratio overlay. */
+  page_w?: number | null;
+  page_h?: number | null;
+}
+
 export interface ChatSource {
   /** 1-indexed citation key referenced as [n] in assistant text. */
   n: number;
@@ -36,6 +53,15 @@ export interface ChatSource {
   category: string;
   page?: number | null;
   bbox?: ChatBbox | null;
+  /** Raw page dimensions in Docling pts — used to compute correct overlay size. */
+  page_w?: number | null;
+  page_h?: number | null;
+  /**
+   * Per-doc-item bboxes that make up this chunk. When present and
+   * non-trivial (length > 1), the UI prefers these over the coarse
+   * union `bbox` because they pinpoint the actual text regions.
+   */
+  source_bboxes?: ChatSourceBox[] | null;
   bbox_source?: string | null;
   snippet: string;
   /**
@@ -59,6 +85,21 @@ export interface ChatSource {
 
 export type ChatScope = "global" | "document";
 
+/**
+ * Argument passed to onCitationBbox when the user clicks a citation that
+ * has spatial info. Captures the chunk's primary location AND the per-
+ * doc-item sub-bboxes so the renderer can pick the appropriate granularity.
+ */
+export interface ChatCitationLocation {
+  page: number;
+  bbox: ChatBbox;
+  page_w?: number | null;
+  page_h?: number | null;
+  source_bboxes?: ChatSourceBox[] | null;
+}
+
+export type CitationBboxHandler = (location: ChatCitationLocation) => void;
+
 export interface ChatRequestBody {
   messages: { role: ChatRole; content: string }[];
   scope: ChatScope;
@@ -68,7 +109,7 @@ export interface ChatRequestBody {
 
 /** Server-Sent Events payload shape from POST /chat/stream. */
 export type ChatStreamPhase =
-  | { phase: "retrieving" }
+  | { phase: "retrieving"; stage?: "searching" | "expanding" | "reranking" }
   | { phase: "sources"; sources: ChatSource[] }
   | { phase: "content"; delta: string }
   | {

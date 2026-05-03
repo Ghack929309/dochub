@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import threading
 import time
@@ -144,3 +145,20 @@ class RerankerService:
         logger.info("Reranker complete: returning %d results", len(reranked))
 
         return reranked
+
+    async def rerank_async(
+        self,
+        query: str,
+        results: list[dict],
+        content_key: str = "snippet",
+        top_k: int | None = None,
+    ) -> list[dict]:
+        """Non-blocking wrapper around :meth:`rerank`.
+
+        Offloads CPU-bound cross-encoder inference to a thread pool so the
+        asyncio event loop is not stalled during the ~55ms (avg) prediction
+        step. Safe to call with ``await`` from any async context.
+        """
+        return await asyncio.to_thread(
+            self.rerank, query, results, content_key, top_k
+        )

@@ -12,7 +12,6 @@ import {
   usePreservedDocumentFilters,
 } from "~/hooks/usePreservedDocumentFilters";
 import { prisma } from "~/services/db.server";
-import { createSupabaseClient } from "~/services/supabase.server";
 import { fetchDocuments, deleteDocuments, retryDocument } from "~/services/api";
 import type { ApiDocument } from "~/services/api";
 import {
@@ -25,6 +24,7 @@ import {
   formatDate,
 } from "~/utils/document-filters";
 import type { Route } from "./+types/documents";
+import { authService } from "~/services/auth";
 
 const PAGE_SIZE = 20;
 
@@ -79,25 +79,17 @@ function getCreatedAtFilter(dateFrom: string, dateTo: string) {
 }
 
 export function meta() {
-  return [{ title: "Documents - DocOrganizer" }];
+  return [{ title: "Documents - DocSavvy" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
+  const user = await authService.requireAuth(request);
   const url = new URL(request.url);
   const filters = parsePreservedDocumentFilters(
     url.searchParams,
     DOCUMENT_FILTER_OPTIONS,
   );
-  const headers = new Headers();
-  const supabase = createSupabaseClient(request, headers);
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { documents: [], hasMore: false };
-
   const createdAtFilter = getCreatedAtFilter(filters.dateFrom, filters.dateTo);
-
   const docs = await prisma.document.findMany({
     where: {
       userId: user.id,
@@ -366,7 +358,7 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-bg">
       <div className="shrink-0 border-b border-border/50 bg-bg/95 backdrop-blur-sm">
-        <div className="flex h-14 items-center justify-between px-6">
+        <div className="flex h-14 lg:h-20 items-center justify-between px-6 lg:px-10 lg:max-w-7xl lg:mx-auto lg:w-full">
           {selectionMode ? (
             <>
               <button
@@ -407,9 +399,15 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
             </>
           ) : (
             <>
-              <span className="text-[22px] font-bold text-text-primary">
-                Documents
-              </span>
+              <div className="flex flex-col">
+                <span className="text-[22px] lg:text-[26px] font-bold text-text-primary">
+                  Documents
+                </span>
+                <span className="hidden lg:block text-[13px] text-text-secondary mt-0.5">
+                  {displayedDocs.length} document
+                  {displayedDocs.length !== 1 ? "s" : ""}
+                </span>
+              </div>
               <div className="flex items-center gap-3">
                 <button
                   onClick={enterSelectionMode}
@@ -447,7 +445,7 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
 
         {!selectionMode && (
           <>
-            <div className="flex items-center justify-between px-6 py-1.5">
+            <div className="flex items-center justify-between px-6 lg:px-10 lg:max-w-7xl lg:mx-auto lg:w-full py-1.5 lg:hidden">
               <span className="text-[13px] text-text-secondary">
                 {displayedDocs.length} document
                 {displayedDocs.length !== 1 ? "s" : ""}
@@ -467,7 +465,7 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
               </div>
             </div>
 
-            <div className="flex gap-2 overflow-x-auto px-6 pb-3 scrollbar-hide">
+            <div className="flex gap-2 overflow-x-auto px-6 lg:px-10 lg:max-w-7xl lg:mx-auto lg:w-full pb-3 lg:pt-3 scrollbar-hide">
               {CATEGORY_CHIPS.map((cat) => (
                 <button
                   key={cat}
@@ -535,8 +533,8 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
         )}
       </div>
 
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto pb-28">
-        <div className="px-6 pb-4">
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto pb-28 lg:pb-10">
+        <div className="px-6 pb-4 lg:hidden">
           <ChatPill />
         </div>
         {displayedDocs.length === 0 ? (
@@ -570,7 +568,7 @@ export default function Documents({ loaderData }: Route.ComponentProps) {
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-3 px-6 py-4">
+          <div className="flex flex-col gap-3 lg:gap-1.5 px-6 lg:px-10 lg:max-w-7xl lg:mx-auto lg:w-full py-4 lg:py-6">
             {displayedDocs.map((doc) => {
               const catStyle = getCategoryStyle(doc.category);
               const isSelected = selectedIds.has(doc.id);

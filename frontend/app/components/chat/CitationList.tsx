@@ -1,6 +1,10 @@
 import { Link } from "react-router";
 import { Icon } from "~/components/Icon";
-import type { ChatSource } from "~/types/chat";
+import type {
+  ChatBbox,
+  ChatSource,
+  CitationBboxHandler,
+} from "~/types/chat";
 
 /**
  * Builds the deep-link to a citation. When the source has a page+bbox we
@@ -49,15 +53,7 @@ function categoryStyle(category: string | undefined): {
 }
 
 /**
- * Confidence (0..1) → small colored badge so the user can see at a
- * glance how strong a match is. Three buckets keep the UI uncluttered:
- *
- * - ≥ 0.7  → "High"   (emerald)
- * - ≥ 0.5  → "Medium" (amber)
- * - <  0.5 → "Low"    (slate, muted)
- *
- * We render the bucket label rather than the raw percentage because the
- * underlying number is a heuristic blend, not a calibrated probability.
+ * Confidence (0..1) → small colored badge.
  */
 function confidenceBadge(
   confidence: number | undefined,
@@ -81,15 +77,47 @@ function confidenceBadge(
   };
 }
 
-export function CitationList({ sources }: { sources: ChatSource[] }) {
+/**
+ * A tiny page-locator thumbnail: a scaled-down page outline with the
+ * bbox region filled in accent color. Width ~20px, height ~28px (~A4 ratio).
+ * Shows WHERE on the page the cited text is — purely visual.
+ */
+function BboxMiniature({ bbox }: { bbox: ChatBbox }) {
+  return (
+    <span
+      aria-hidden
+      className="relative flex shrink-0 overflow-hidden rounded-[3px] border border-border/60 bg-surface-2"
+      style={{ width: 20, height: 27 }}
+      title={`Region: ${Math.round(bbox.x * 100)}%,${Math.round(bbox.y * 100)}% — ${Math.round(bbox.w * 100)}×${Math.round(bbox.h * 100)}%`}
+    >
+      <span
+        className="absolute rounded-[1px] bg-accent/50 ring-1 ring-accent/70"
+        style={{
+          left: `${bbox.x * 100}%`,
+          top: `${bbox.y * 100}%`,
+          width: `${bbox.w * 100}%`,
+          height: `${bbox.h * 100}%`,
+          minWidth: 2,
+          minHeight: 2,
+        }}
+      />
+    </span>
+  );
+}
+
+interface CitationListProps {
+  sources: ChatSource[];
+  /**
+   * When provided (only wired in DocumentChatFloating), clicking a citation
+   * with bbox data calls this instead of navigating away — the document
+   * detail page then highlights that region on its live PDF preview.
+   */
+  onCitationBbox?: CitationBboxHandler;
+}
+
+export function CitationList({ sources, onCitationBbox }: CitationListProps) {
   if (!sources.length) return null;
 
-  // The backend feeds *all* retrieved chunks to the model so it can
-  // answer fact questions even when the answer lives in a low-confidence
-  // chunk. Only the curated subset (`displayed === true`) is shown as a
-  // visible source card; the rest still render as zero-height anchor
-  // stubs so `[N]` citation pills in the answer always resolve to a
-  // scroll target — even when the source itself is collapsed away.
   const visible = sources.filter((s) => s.displayed !== false);
   const hidden = sources.filter((s) => s.displayed === false);
 
@@ -122,25 +150,16 @@ export function CitationList({ sources }: { sources: ChatSource[] }) {
           <div className="overflow-hidden rounded-2xl border border-border/60 bg-surface-2/40 backdrop-blur-sm">
             {visible.map((src, i) => {
               const style = categoryStyle(src.category);
-              const meta: string[] = [];
-              if (src.category) meta.push(src.category);
-              if (src.page != null) meta.push(`p.${src.page}`);
-              if (src.bbox) meta.push("region");
               const badge = confidenceBadge(src.confidence);
               const confPct =
                 typeof src.confidence === "number"
                   ? Math.round(src.confidence * 100)
                   : null;
+              const hasBbox = src.bbox != null && src.page != null;
+              const canHighlight = hasBbox && onCitationBbox != null;
 
-              return (
-                <Link
-                  key={`${src.n}-${src.document_id}-${src.page ?? "na"}`}
-                  id={`cite-${src.n}`}
-                  to={citationHref(src)}
-                  className={`group relative flex scroll-mt-20 items-center gap-3 px-3 py-2.5 transition-colors target:bg-accent/10 hover:bg-surface-2/80 ${
-                    i > 0 ? "border-t border-border/40" : ""
-                  }`}
-                >
+              const inner = (
+                <>
                   <span
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ring-white/5 ${style.bg}`}
                   >
@@ -156,37 +175,87 @@ export function CitationList({ sources }: { sources: ChatSource[] }) {
                         {src.title}
                       </p>
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1.5">
-                      {meta.length > 0 && (
-                        <p className="truncate text-[11px] leading-snug text-text-secondary">
-                          {meta.join(" · ")}
-                        </p>
+                    <div className="mt-0.5 flex items-center gap-1.5 flex-wrap">
+                      {src.category && (
+                        <span className="text-[11px] leading-snug text-text-secondary">
+                          {src.category}
+                        </span>
+                      )}
+                      {src.page != null && (
+                        <span className="text-[11px] text-text-muted">
+                          · p.{src.page}
+                        </span>
                       )}
                       {badge && (
                         <span
-                          title={
-                            confPct != null
-                              ? `Relevance ${confPct}%`
-                              : badge.label
-                          }
+                          title={confPct != null ? `Relevance ${confPct}%` : badge.label}
                           className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${badge.cls}`}
                         >
-                          <span
-                            aria-hidden
-                            className="h-1.5 w-1.5 rounded-full bg-current"
-                          />
+                          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
                           {confPct != null ? `${confPct}%` : badge.label}
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <Icon
-                    name="external-link"
-                    size={14}
-                    color="#475569"
-                    className="shrink-0 opacity-60 transition-all group-hover:translate-x-0.5 group-hover:opacity-100"
-                  />
+                  {/* Bbox miniature — shows the spatial location of the cited region */}
+                  {hasBbox && src.bbox && (
+                    <BboxMiniature bbox={src.bbox} />
+                  )}
+
+                  {/* Right action icon */}
+                  {canHighlight ? (
+                    <span className="flex items-center gap-1 rounded-lg border border-accent/30 bg-accent/10 px-2 py-1 text-[10px] font-semibold text-accent transition-colors group-hover:bg-accent/20 shrink-0">
+                      <Icon name="crosshair" size={11} color="#6366F1" />
+                      Show
+                    </span>
+                  ) : (
+                    <Icon
+                      name="external-link"
+                      size={14}
+                      color="#475569"
+                      className="shrink-0 opacity-60 transition-all group-hover:translate-x-0.5 group-hover:opacity-100"
+                    />
+                  )}
+                </>
+              );
+
+              // When the floating panel is open and the source has bbox,
+              // the click highlights the region on the PDF instead of navigating.
+              if (canHighlight && src.bbox && src.page != null) {
+                return (
+                  <button
+                    type="button"
+                    key={`${src.n}-${src.document_id}-${src.page ?? "na"}`}
+                    id={`cite-${src.n}`}
+                    onClick={() =>
+                      onCitationBbox!({
+                        page: src.page!,
+                        bbox: src.bbox!,
+                        page_w: src.page_w,
+                        page_h: src.page_h,
+                        source_bboxes: src.source_bboxes,
+                      })
+                    }
+                    className={`group relative flex w-full scroll-mt-20 items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-accent/5 ${
+                      i > 0 ? "border-t border-border/40" : ""
+                    }`}
+                  >
+                    {inner}
+                  </button>
+                );
+              }
+
+              return (
+                <Link
+                  key={`${src.n}-${src.document_id}-${src.page ?? "na"}`}
+                  id={`cite-${src.n}`}
+                  to={citationHref(src)}
+                  className={`group relative flex scroll-mt-20 items-center gap-3 px-3 py-2.5 transition-colors target:bg-accent/10 hover:bg-surface-2/80 ${
+                    i > 0 ? "border-t border-border/40" : ""
+                  }`}
+                >
+                  {inner}
                 </Link>
               );
             })}

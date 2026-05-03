@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useOutletContext } from "react-router";
+import type { User } from "@supabase/supabase-js";
 import { Icon } from "~/components/Icon";
+import type { ChatBbox, CitationBboxHandler } from "~/types/chat";
 import { prisma } from "~/services/db.server";
-import { createSupabaseClient } from "~/services/supabase.server";
 import {
   deleteDocument,
   updateDocument,
@@ -14,9 +15,11 @@ import { getConfidenceMeta } from "~/utils/confidence";
 import { formatDateTime } from "~/utils/date";
 import type { Route } from "./+types/document-detail";
 import { BackButton } from "~/components/backButton";
+import { DocumentChatFloating } from "~/components/DocumentChatFloating";
+import { authService } from "~/services/auth";
 
 export function meta() {
-  return [{ title: "Document Detail - DocOrganizer" }];
+  return [{ title: "Document Detail - DocSavvy" }];
 }
 
 /* ── Helpers ─────────────────────────────────────────── */
@@ -83,14 +86,7 @@ function StatusBadge({ status }: { status: string }) {
 /* ── Loader ──────────────────────────────────────────── */
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const headers = new Headers();
-  const supabase = createSupabaseClient(request, headers);
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { document: null };
-
+  const user = await authService.requireAuth(request);
   const uuidRegex =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if (!params.id || !uuidRegex.test(params.id)) return { document: null };
@@ -136,7 +132,10 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
   const { document: doc } = loaderData;
   const navigate = useNavigate();
-  const { accessToken } = useOutletContext<{ accessToken: string }>();
+  const { user, accessToken } = useOutletContext<{
+    user: User;
+    accessToken: string | null;
+  }>();
 
   const [jobLabel, setJobLabel] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -150,6 +149,87 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
   const [docxReady, setDocxReady] = useState(false);
   const [reprocessing, setReprocessing] = useState(false);
   const docxContainerRef = useRef<HTMLDivElement>(null);
+
+  // ── Bbox highlight state ───────────────────────────────────────────────
+  // Separation of concerns:
+  //   `iframeSrcPage` — which page the iframe is currently loaded to.
+  //                     Changing this value causes the iframe to remount
+  //                     (via the `key` prop) and reload to that page.
+  //   `activeBbox`    — the currently displayed highlight.  Only set AFTER
+  //                     the iframe has finished loading, preventing the
+  //                     "highlight on a blank frame" race condition.
+  //   `pendingBbox`   — stored while the iframe is loading a new page;
+  //                     promoted to `activeBbox` in the iframe's onLoad.
+  //   `bboxSeq`       — increments on every citation click so the CSS
+  //                     animation re-fires even when the same region is
+  //                     clicked twice.
+
+  interface ActiveBbox {
+    page: number;
+    /**
+     * Per-doc-item boxes to render. When the chunk has multiple sub-bboxes
+     * (e.g. one per paragraph or table cell), we render each separately so
+     * the highlight pinpoints the actual text regions instead of one huge
+     * union covering most of the page.
+     */
+    boxes: ChatBbox[];
+    pageW: number | null;
+    pageH: number | null;
+    seq: number;
+  }
+
+  const [iframeSrcPage, setIframeSrcPage] = useState<number | null>(null);
+  const [activeBbox, setActiveBbox] = useState<ActiveBbox | null>(null);
+  const pendingBboxRef = useRef<ActiveBbox | null>(null);
+  const bboxSeqRef = useRef(0);
+
+  const handleCitationBbox = useCallback<CitationBboxHandler>(
+    (loc) => {
+      bboxSeqRef.current += 1;
+
+      // Prefer per-doc-item bboxes when they pinpoint multiple regions.
+      // The chunk's top-level `bbox` is the *union* of all source_bboxes,
+      // so it almost always covers more than the actual answer location.
+      // Only fall back to the union when source_bboxes is empty or trivial.
+      const onPage = (loc.source_bboxes ?? [])
+        .filter((sb) => sb.page === loc.page)
+        .map((sb) => sb.bbox);
+      const boxes = onPage.length > 0 ? onPage : [loc.bbox];
+
+      const next: ActiveBbox = {
+        page: loc.page,
+        boxes,
+        pageW: loc.page_w ?? null,
+        pageH: loc.page_h ?? null,
+        seq: bboxSeqRef.current,
+      };
+
+      if (loc.page !== iframeSrcPage) {
+        // Different page — reload iframe, queue the highlight for after load
+        pendingBboxRef.current = next;
+        setActiveBbox(null);
+        setIframeSrcPage(loc.page);
+      } else {
+        // Same page already loaded — activate the highlight immediately
+        setActiveBbox(next);
+      }
+    },
+    [iframeSrcPage],
+  );
+
+  const handleIframeLoad = useCallback(() => {
+    if (pendingBboxRef.current) {
+      setActiveBbox(pendingBboxRef.current);
+      pendingBboxRef.current = null;
+    }
+  }, []);
+
+  // Auto-dismiss highlight after 8 s
+  useEffect(() => {
+    if (!activeBbox) return;
+    const t = window.setTimeout(() => setActiveBbox(null), 8000);
+    return () => window.clearTimeout(t);
+  }, [activeBbox?.seq]); // depend on seq so timer resets on every new click
 
   const isProcessing =
     doc?.status === "PROCESSING" || doc?.status === "PENDING_UPLOAD";
@@ -348,19 +428,26 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-bg">
-      <div className="flex items-center gap-3 h-14 shrink-0 px-4 bg-bg/95 backdrop-blur-sm border-b border-border/50">
+      <div className="flex items-center gap-3 h-14 lg:h-20 shrink-0 px-4 lg:px-10 lg:max-w-7xl lg:mx-auto lg:w-full bg-bg/95 backdrop-blur-sm border-b border-border/50">
         <BackButton />
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-text-primary truncate">
+          <p className="text-sm lg:text-[22px] lg:font-bold font-semibold text-text-primary truncate">
             {doc.title}
           </p>
-          <p className="text-[11px] text-text-muted truncate">{doc.filename}</p>
+          <p className="text-[11px] lg:text-[13px] text-text-muted truncate">
+            {doc.filename}
+          </p>
         </div>
         {(doc.status === "READY" || doc.status === "FAILED") && (
           <button
             onClick={async () => {
               if (reprocessing) return;
-              if (!confirm("Reprocess this document? AI will re-analyze it from scratch.")) return;
+              if (
+                !confirm(
+                  "Reprocess this document? AI will re-analyze it from scratch.",
+                )
+              )
+                return;
               setReprocessing(true);
               if (!accessToken) {
                 setReprocessing(false);
@@ -388,10 +475,11 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
           </button>
         )}
         {doc.status === "READY" && (
+          // Mobile only — desktop uses the floating panel
           <button
             type="button"
             onClick={() => navigate(`/documents/${doc.id}/chat`)}
-            className="w-9 h-9 rounded-xl bg-accent/15 flex items-center justify-center active:scale-95 transition-transform"
+            className="lg:hidden w-9 h-9 rounded-xl bg-accent/15 flex items-center justify-center active:scale-95 transition-transform"
             aria-label="Ask about this document"
           >
             <Icon name="sparkles" size={16} color="#A78BFA" />
@@ -401,10 +489,10 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        <div className="flex flex-col gap-5 px-4 pt-4 pb-6">
-          <div className="relative bg-surface rounded-2xl overflow-hidden">
+        <div className="lg:max-w-7xl lg:mx-auto lg:w-full lg:px-10 lg:grid lg:grid-cols-[1.6fr_1fr] lg:gap-6 flex flex-col gap-5 px-4 pt-4 pb-6 lg:pt-6 lg:pb-10">
+          <div className="lg:col-start-1 lg:flex lg:flex-col relative bg-surface rounded-2xl overflow-hidden lg:min-h-120">
             {isProcessing ? (
-              <div className="h-65 flex flex-col items-center justify-center gap-3">
+              <div className="h-65 lg:flex-1 flex flex-col items-center justify-center gap-3">
                 <div className="w-12 h-12 border-2 border-accent border-t-transparent rounded-full animate-spin" />
                 <p className="text-sm font-medium text-accent">
                   {jobLabel ?? "Processing..."}
@@ -414,31 +502,110 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
                 </p>
               </div>
             ) : loadingUrl ? (
-              <div className="h-65 flex items-center justify-center">
+              <div className="h-65 lg:flex-1 flex items-center justify-center">
                 <div className="w-8 h-8 border-2 border-accent/40 border-t-accent rounded-full animate-spin" />
               </div>
             ) : fileUrl && isPdf ? (
-              <div className="relative h-75">
+              <div className="relative h-75 lg:flex-1">
+                {/*
+                  key changes only when the TARGET PAGE changes, not on
+                  every bbox update — avoids needless full reloads when
+                  the user clicks multiple citations on the same page.
+                */}
                 <iframe
-                  src={`${fileUrl}#toolbar=0&navpanes=0&zoom=page-width`}
+                  key={iframeSrcPage ?? "default"}
+                  src={`${fileUrl}#toolbar=0&navpanes=0&zoom=page-width${iframeSrcPage ? `&page=${iframeSrcPage}` : ""}`}
                   className="w-full h-full border-0"
                   title="Document preview"
+                  onLoad={handleIframeLoad}
                 />
+
+                {/* ── Bbox highlight overlay ─────────────────────── */}
+                {activeBbox && (
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 top-0 overflow-hidden"
+                  >
+                    {/*
+                      Aspect-ratio container that exactly matches the PDF
+                      page dimensions (width × (page_h/page_w)).  Because
+                      the PDF viewer uses zoom=page-width, the page fills
+                      the full iframe width, so this div is the same size
+                      as one rendered page — making bbox percentages accurate.
+
+                      Fallback aspect ratio: A4 (1.414) for documents
+                      processed before page_w/page_h were stored.
+                    */}
+                    <div
+                      style={{
+                        paddingTop:
+                          activeBbox.pageW && activeBbox.pageH
+                            ? `${(activeBbox.pageH / activeBbox.pageW) * 100}%`
+                            : "141.4%",
+                      }}
+                    >
+                      {/* This inner div fills the padded area */}
+                      <div className="absolute inset-0">
+                        {/* Subtle dim outside the highlighted region(s) */}
+                        <div className="absolute inset-0 bg-bg/20" />
+
+                        {/*
+                          Render every per-doc-item bbox as its own
+                          highlight rectangle.  Multiple smaller boxes
+                          are dramatically more accurate than one giant
+                          union covering the whole chunk's extent.
+                        */}
+                        {activeBbox.boxes.map((b, i) => (
+                          <div
+                            key={`${activeBbox.seq}-${i}`}
+                            className="absolute rounded-xs border-2 border-accent animate-[bbox-pulse_0.9s_ease-out]"
+                            style={{
+                              left: `${b.x * 100}%`,
+                              top: `${b.y * 100}%`,
+                              width: `${b.w * 100}%`,
+                              height: `${b.h * 100}%`,
+                              background: "rgba(99,102,241,0.22)",
+                              boxShadow: "0 0 0 3px rgba(99,102,241,0.18)",
+                              animationDelay: `${i * 40}ms`,
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Page label + dismiss — always at the bottom of the CONTAINER (not the page) */}
+                    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 rounded-full border border-border/60 bg-bg/90 px-3 py-1.5 shadow-lg backdrop-blur-sm pointer-events-auto">
+                      <Icon name="scan-line" size={13} color="#A78BFA" />
+                      <span className="whitespace-nowrap text-[11px] font-medium text-text-primary">
+                        Page {activeBbox.page}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveBbox(null)}
+                        aria-label="Clear highlight"
+                        className="ml-1 flex h-4 w-4 items-center justify-center rounded-full text-text-muted transition-colors hover:text-text-primary"
+                      >
+                        <Icon name="x" size={10} color="currentColor" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 <a
                   href={fileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-bg/80 backdrop-blur-sm flex items-center justify-center"
+                  className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-xl bg-bg/80 backdrop-blur-sm"
                 >
                   <Icon name="external-link" size={16} color="#F1F5F9" />
                 </a>
               </div>
             ) : fileUrl && isImage ? (
-              <div className="relative">
+              <div className="relative lg:flex-1 lg:flex lg:items-center lg:justify-center lg:p-4">
                 <img
                   src={fileUrl}
                   alt={doc.title}
-                  className="w-full max-h-75 object-contain"
+                  className="w-full max-h-75 lg:max-h-full lg:max-w-full object-contain"
                 />
                 <a
                   href={fileUrl}
@@ -450,7 +617,7 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
                 </a>
               </div>
             ) : fileUrl && isDocx ? (
-              <div className="relative">
+              <div className="relative lg:flex-1">
                 {!docxReady && (
                   <div className="h-65 flex flex-col items-center justify-center gap-2">
                     <div className="w-8 h-8 border-2 border-accent/40 border-t-accent rounded-full animate-spin" />
@@ -461,7 +628,7 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
                 )}
                 <div
                   ref={docxContainerRef}
-                  className={`max-h-87.5 overflow-auto bg-white rounded-2xl [&_.docx-wrapper]:bg-white! [&_.docx-wrapper]:p-4! [&_.docx-wrapper]:shadow-none! [&_.docx-wrapper]:w-full! [&_.docx-wrapper>section]:w-full! [&_.docx-wrapper>section]:max-w-full! [&_.docx-wrapper>section]:box-border! [&_.docx-wrapper>section]:overflow-hidden${docxReady ? "" : " hidden"}`}
+                  className={`max-h-87.5 lg:max-h-full lg:h-full overflow-auto bg-white rounded-2xl [&_.docx-wrapper]:bg-white! [&_.docx-wrapper]:p-4! [&_.docx-wrapper]:shadow-none! [&_.docx-wrapper]:w-full! [&_.docx-wrapper>section]:w-full! [&_.docx-wrapper>section]:max-w-full! [&_.docx-wrapper>section]:box-border! [&_.docx-wrapper>section]:overflow-hidden${docxReady ? "" : " hidden"}`}
                 />
                 <a
                   href={fileUrl}
@@ -473,8 +640,8 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
                 </a>
               </div>
             ) : fileUrl && isText && textContent !== null ? (
-              <div className="relative">
-                <pre className="max-h-87.5 overflow-auto p-4 text-xs text-text-primary font-mono whitespace-pre-wrap break-words leading-relaxed">
+              <div className="relative lg:flex-1">
+                <pre className="max-h-87.5 lg:max-h-full lg:h-full overflow-auto p-4 text-xs text-text-primary font-mono whitespace-pre-wrap wrap-break-word leading-relaxed">
                   {textContent}
                 </pre>
                 <a
@@ -487,7 +654,7 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
                 </a>
               </div>
             ) : (
-              <div className="h-50 flex flex-col items-center justify-center gap-3">
+              <div className="h-50 lg:flex-1 flex flex-col items-center justify-center gap-3">
                 <div
                   className="w-14 h-14 rounded-2xl flex items-center justify-center"
                   style={{ backgroundColor: cat.bg }}
@@ -506,6 +673,7 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
             )}
           </div>
 
+          <div className="lg:col-start-2 lg:row-start-1 flex flex-col gap-5">
           <div className="flex gap-3">
             <div
               className="flex-1 flex items-center gap-3 rounded-2xl p-3.5"
@@ -687,10 +855,38 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
               </span>
             </button>
           </div>
+
+          <div className="hidden lg:flex gap-2.5">
+            <button
+              onClick={handleShare}
+              disabled={!fileUrl || sharing}
+              className="flex-1 flex items-center justify-center gap-2 h-12 rounded-2xl border-[1.5px] border-border hover:bg-surface transition-colors disabled:opacity-40"
+            >
+              <Icon name="share" size={18} color="#94A3B8" />
+              <span className="text-[15px] font-semibold text-text-secondary">
+                {sharing
+                  ? "Sharing..."
+                  : shareCopied
+                    ? "Link Copied"
+                    : "Share"}
+              </span>
+            </button>
+            <button
+              onClick={handleDelete}
+              disabled={deleting}
+              className="flex-1 flex items-center justify-center gap-2 h-12 rounded-2xl border-[1.5px] border-red-500/30 hover:bg-red-500/10 transition-colors disabled:opacity-50"
+            >
+              <Icon name="trash-2" size={18} color="#F87171" />
+              <span className="text-[15px] font-semibold text-red-400">
+                {deleting ? "Deleting..." : "Delete"}
+              </span>
+            </button>
+          </div>
+          </div>
         </div>
       </div>
 
-      <div className="shrink-0 border-t border-border/50 bg-bg/95 px-4 pt-3 pb-28 backdrop-blur-sm">
+      <div className="shrink-0 border-t border-border/50 bg-bg/95 px-4 pt-3 pb-28 backdrop-blur-sm lg:hidden">
         <div className="flex gap-2.5">
           <button
             onClick={handleShare}
@@ -718,6 +914,17 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
           </button>
         </div>
       </div>
+
+      {/* ── Desktop floating chat panel (desktop-only) ─── */}
+      {doc.status === "READY" && (
+        <DocumentChatFloating
+          userId={user.id}
+          accessToken={accessToken}
+          documentId={doc.id}
+          documentTitle={doc.title}
+          onCitationBbox={handleCitationBbox}
+        />
+      )}
 
       {/* ── Recategorization Bottom Sheet ─── */}
       {showRecatSheet && (

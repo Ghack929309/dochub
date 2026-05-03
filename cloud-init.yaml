@@ -1,4 +1,4 @@
-# use this to login ssh -i .ssh/Coolify-Contabo jonathan@66.94.117.47
+# use this to login ssh -i .ssh/Coolify-Contabo jonathan@<SERVER_IP>
 users:
   - name: jonathan
     ssh_authorized_keys:
@@ -6,18 +6,75 @@ users:
     sudo: ALL=(ALL:ALL) ALL
     groups: sudo
     shell: /bin/bash
+
 chpasswd:
   expire: true
   users:
     - name: jonathan
       password: changeme
       type: text
+
+# Files written before runcmd executes — Docker picks these up on first start.
+write_files:
+  # Cap container log files so dockerd never burns a core streaming unbounded logs.
+  - path: /etc/docker/daemon.json
+    content: |
+      {
+        "log-driver": "json-file",
+        "log-opts": {
+          "max-size": "20m",
+          "max-file": "3"
+        },
+        "default-address-pools": [
+          {
+            "base":"10.0.0.0/8","size":24
+          }
+        ]
+      }
+
+  # Kernel tuning — persisted across reboots via sysctl.d.
+  # swappiness=10 : prefer RAM, only use swap under real pressure.
+  # vfs_cache_pressure=50 : retain dentry/inode caches longer (helps Postgres + Docker).
+  - path: /etc/sysctl.d/99-server-tuning.conf
+    content: |
+      vm.swappiness=10
+      vm.vfs_cache_pressure=50
+
 runcmd:
+  # ── SSH hardening ──────────────────────────────────────────────────────────
   - sed -i -e '/^\(#\|\)PermitRootLogin/s/^.*$/PermitRootLogin without-password/' /etc/ssh/sshd_config
   - sed -i -e '/^\(#\|\)PubkeyAuthentication/s/^.*$/PubkeyAuthentication yes/' /etc/ssh/sshd_config
   - sed -i -e '/^\(#\|\)PasswordAuthentication/s/^.*$/PasswordAuthentication no/' /etc/ssh/sshd_config
   - systemctl restart ssh
+
+  # ── Suppress interactive restart prompts during unattended upgrades ────────
   - echo "\$nrconf{kernelhints} = -1;" > /etc/needrestart/conf.d/99disable-prompt.conf
-  - apt update
-  - apt upgrade -y --allow-downgrades --allow-remove-essential --allow-change-held-packages
+
+  # ── System update ──────────────────────────────────────────────────────────
+  - apt-get update -y
+  - DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --allow-downgrades --allow-remove-essential --allow-change-held-packages
+  - DEBIAN_FRONTEND=noninteractive apt-get install -y curl ca-certificates fail2ban
+
+  # ── Swap: 4 GiB ───────────────────────────────────────────────────────────
+  # Prevents OOM-killer roulette when ML models (Docling, sentence-transformers,
+  # torch) spike memory during document ingestion. Without swap, one spike can
+  # kill Postgres or Coolify containers at random.
+  - fallocate -l 4G /swapfile
+  - chmod 600 /swapfile
+  - mkswap /swapfile
+  - swapon /swapfile
+  - echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+  # Apply sysctl tuning written in write_files above.
+  - sysctl -p /etc/sysctl.d/99-server-tuning.conf
+
+  # ── Coolify ───────────────────────────────────────────────────────────────
+  # Installs Docker CE, Docker Compose plugin, and Coolify containers.
+  # /etc/docker/daemon.json is already in place (written above), so Docker
+  # starts with log caps active on first run — no restart needed.
+  - curl -fsSL https://cdn.coollabs.io/coolify/install.sh | bash
+
+  # ── Final reboot ──────────────────────────────────────────────────────────
+  # Applies any kernel upgrades and ensures all services start cleanly
+  # with the new Docker daemon config and sysctl settings.
   - reboot

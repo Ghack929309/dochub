@@ -9,7 +9,7 @@ import type { Route } from "./+types/document-chat";
 
 export function meta({ data }: Route.MetaArgs) {
   return [
-    { title: `Ask: ${data?.document?.title ?? "Document"} - DocOrganizer` },
+    { title: `Ask: ${data?.document?.title ?? "Document"} - DocSavvy` },
   ];
 }
 

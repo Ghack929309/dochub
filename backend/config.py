@@ -62,9 +62,9 @@ class Settings(BaseSettings):
     openai_embedding_dimensions: int = 1536
 
     # Chat / RAG tuning
-    chat_max_context_chunks: int = 8
+    chat_max_context_chunks: int = 16
     chat_history_max_turns: int = 8
-    chat_hnsw_ef_search: int = 32
+    chat_hnsw_ef_search: int = 48
     # Relevance filtering for chat citations. Sources whose blended
     # confidence falls below this threshold are dropped from the surfaced
     # citation list (the top match is always kept so the UI never shows a
@@ -74,6 +74,13 @@ class Settings(BaseSettings):
     # still sees every retrieved chunk above the threshold, but the UI
     # only renders this many to keep the answer scannable.
     chat_max_sources: int = 5
+    # Cross-encoder reranking inside chat. When enabled, _retrieve returns
+    # up to chat_rerank_candidates (wider net), then the reranker cuts
+    # them to chat_max_context_chunks (better precision). Net latency is
+    # often negative because the concurrent understand+embed restructuring
+    # saves more time than the ~55ms CPU rerank costs.
+    chat_reranker_in_chat: bool = True
+    chat_rerank_candidates: int = 20
 
     # Direct Postgres connection (for vector search)
     database_url: str = ""

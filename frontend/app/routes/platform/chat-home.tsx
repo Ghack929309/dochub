@@ -32,7 +32,7 @@ const SUGGESTIONS: Array<{
 ];
 
 export function meta() {
-  return [{ title: "Chat - DocOrganizer" }];
+  return [{ title: "Chat - DocSavvy" }];
 }
 
 export default function ChatHome() {

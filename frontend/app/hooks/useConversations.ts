@@ -91,6 +91,11 @@ export interface UseConversations {
     messageId: string,
     sources: ChatSource[],
   ) => void;
+  updateMessageStage: (
+    conversationId: string,
+    messageId: string,
+    stage: ChatMessage["pendingStage"],
+  ) => void;
   finalizeMessage: (
     conversationId: string,
     messageId: string,
@@ -255,6 +260,15 @@ export function useConversations(
     [updateMessage],
   );
 
+  const updateMessageStage = useCallback<
+    UseConversations["updateMessageStage"]
+  >(
+    (conversationId, messageId, stage) => {
+      updateMessage(conversationId, messageId, { pendingStage: stage });
+    },
+    [updateMessage],
+  );
+
   const finalizeMessage = useCallback<UseConversations["finalizeMessage"]>(
     (conversationId, messageId, patch) => {
       if (pendingPersist.current) {
@@ -300,6 +314,7 @@ export function useConversations(
     updateMessage,
     appendAssistantDelta,
     setMessageSources,
+    updateMessageStage,
     finalizeMessage,
     setConversationTitle,
     deleteConversation,

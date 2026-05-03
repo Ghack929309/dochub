@@ -43,6 +43,13 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 
+/* Bbox highlight pulse — draws attention to the cited region on first appear */
+@keyframes bbox-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(99,102,241,0.55); opacity: 0.5; }
+  40%  { box-shadow: 0 0 0 8px rgba(99,102,241,0); opacity: 1; }
+  100% { box-shadow: 0 0 0 8px rgba(99,102,241,0); opacity: 1; }
+}
+
 /**
  * Custom prose color theme — maps @tailwindcss/typography's CSS variables
  * to the app's dark design tokens so `prose prose-chat` renders correctly

@@ -33,6 +33,7 @@ import psycopg
 from backend.config import get_settings
 from backend.services.embedding_service import EmbeddingService
 from backend.services.query_expansion_service import QueryUnderstandingService
+from backend.services.reranking_service import RerankerService
 from backend.services.search_service import (
     _embedding_cache,  # type: ignore[attr-defined]
     _get_pool,
@@ -444,9 +445,11 @@ class ChatService:
         self,
         embedding_svc: EmbeddingService,
         query_understanding: QueryUnderstandingService | None = None,
+        reranker_svc: RerankerService | None = None,
     ):
         self._embed = embedding_svc
         self._query_understand = query_understanding
+        self._reranker = reranker_svc
         settings = get_settings()
         # Hard timeouts so a stalled OpenAI connection cannot freeze the
         # streaming response (default AsyncOpenAI timeout is 600 s).
@@ -462,6 +465,8 @@ class ChatService:
         self._ef_search = settings.chat_hnsw_ef_search
         self._min_source_confidence = settings.chat_min_source_confidence
         self._max_sources = settings.chat_max_sources
+        self._reranker_in_chat = settings.chat_reranker_in_chat
+        self._rerank_candidates = settings.chat_rerank_candidates
 
     async def _vector_search(
         self,
@@ -579,12 +584,31 @@ class ChatService:
         # chunk text. The HNSW index makes scan_limit cheap.
         scan_limit = max(self._max_chunks * 8, 64)
         kw_limit = max(self._max_chunks * 4, 32)
+        # When the reranker is on we pull a wider candidate window so the
+        # cross-encoder has more to work with. It then cuts the list back
+        # to max_chunks. Net latency is favourable because the concurrent
+        # understand+embed restructuring below saves ~150ms, more than
+        # offsetting the ~55ms average cross-encoder prediction.
+        retrieve_limit = (
+            self._rerank_candidates
+            if (self._reranker_in_chat and self._reranker)
+            else self._max_chunks
+        )
+
+        # ── CONCURRENT: understand + embed ────────────────────────────
+        # Previously embedding was serial before all parallel work, adding
+        # ~150ms on every non-cached turn. Now understanding (GPT-4o-mini,
+        # ~400ms) and embedding (~150ms) start simultaneously. Total wait:
+        # max(400, 150) = 400ms vs the old 150 + max(80, 480) = 630ms.
+        understand_task: asyncio.Task | None = None
+        if self._query_understand:
+            understand_task = asyncio.create_task(
+                self._query_understand.understand(query)
+            )
 
         normalized = _EmbeddingCache._normalize(query)  # type: ignore[attr-defined]
         cached_vector = _embedding_cache.get(normalized)
 
-        # Resolve embedding (cached path is instant). Bounded so a misconfigured
-        # OpenAI key cannot freeze retrieval.
         t0 = time.perf_counter()
         if cached_vector is not None:
             query_vector = cached_vector
@@ -595,43 +619,56 @@ class ChatService:
                 )
                 _embedding_cache.put(normalized, query_vector)
             except asyncio.TimeoutError:
+                if understand_task and not understand_task.done():
+                    understand_task.cancel()
+                    await asyncio.gather(understand_task, return_exceptions=True)
                 logger.warning("chat embed timed out; retrieval aborted")
                 return []
         logger.info("chat embed phase: %.0fms", (time.perf_counter() - t0) * 1000)
 
-        # Best-effort query understanding with a tight timeout. We do NOT
-        # block keyword search on this — fall back to the raw query.
-        async def _kw_query_for_search() -> str:
-            if not self._query_understand:
-                return query
+        # Collect understanding result. In most cases it completes while
+        # embedding was in flight, so this await returns almost instantly.
+        kw_query = query
+        if understand_task:
             try:
-                understood = await asyncio.wait_for(
-                    self._query_understand.understand(query), timeout=3.5
-                )
-                return understood.search_query or query
+                understood = await asyncio.wait_for(understand_task, timeout=3.5)
+                # If understanding produced an English translation, re-embed
+                # using that query. Almost always a cache hit (~0ms) for
+                # English queries; one real embed call for non-English ones.
+                if understood.english_query and understood.english_query != query:
+                    eng_norm = _EmbeddingCache._normalize(understood.english_query)  # type: ignore[attr-defined]
+                    eng_cached = _embedding_cache.get(eng_norm)
+                    if eng_cached is not None:
+                        query_vector = eng_cached
+                    else:
+                        try:
+                            eng_vec = await asyncio.wait_for(
+                                self._embed.embed_single_async(eng_norm), timeout=8.0
+                            )
+                            _embedding_cache.put(eng_norm, eng_vec)
+                            query_vector = eng_vec
+                            logger.info("chat embed: upgraded to english_query vector")
+                        except asyncio.TimeoutError:
+                            logger.warning(
+                                "chat embed for english_query timed out; using original vector"
+                            )
+                kw_query = understood.search_query or query
             except asyncio.TimeoutError:
                 logger.warning("query_understanding timed out; using raw query")
-                return query
+                understand_task.cancel()
+                await asyncio.gather(understand_task, return_exceptions=True)
             except Exception as exc:  # noqa: BLE001
                 logger.warning("query_understanding failed (%s); raw query", exc)
-                return query
 
-        # Fire vector search immediately; keyword search waits only on the
-        # (bounded) understanding step. Both run in parallel.
-        async def _kw_branch() -> list[dict]:
-            kw_query = await _kw_query_for_search()
-            return await self._keyword_search(
-                kw_query, user_id, document_id, kw_limit
-            )
-
-        # Drive both branches as explicit tasks so we can cancel and await
-        # them deterministically — `asyncio.wait_for(asyncio.gather(...))`
-        # leaks an unretrieved CancelledError on the gathering future when
-        # the outer scope is cancelled (e.g. client disconnects mid-stream).
+        # ── PARALLEL: vector + keyword search ─────────────────────────
+        # Both branches now start at roughly the same time because the
+        # understanding/embedding step above has already resolved.
         vec_task = asyncio.create_task(
             self._vector_search(query_vector, user_id, document_id, scan_limit)
         )
-        kw_task = asyncio.create_task(_kw_branch())
+        kw_task = asyncio.create_task(
+            self._keyword_search(kw_query, user_id, document_id, kw_limit)
+        )
         try:
             done, pending = await asyncio.wait(
                 {vec_task, kw_task},
@@ -663,12 +700,13 @@ class ChatService:
             await asyncio.gather(vec_task, kw_task, return_exceptions=True)
             raise
 
-        merged = _rrf_merge_chunks(vec_rows, kw_rows, self._max_chunks)
+        merged = _rrf_merge_chunks(vec_rows, kw_rows, retrieve_limit)
         logger.info(
-            "chat retrieval merged: vec=%d kw=%d → top=%d",
+            "chat retrieval merged: vec=%d kw=%d → top=%d (retrieve_limit=%d)",
             len(vec_rows),
             len(kw_rows),
             len(merged),
+            retrieve_limit,
         )
         return merged
 
@@ -701,7 +739,7 @@ class ChatService:
             yield {"phase": "error", "detail": "empty user message"}
             return
 
-        yield {"phase": "retrieving"}
+        yield {"phase": "retrieving", "stage": "searching"}
 
         try:
             chunks = await self._retrieve(
@@ -803,6 +841,32 @@ class ChatService:
                         top_doc_id,
                     )
 
+        # ── RERANKING ─────────────────────────────────────────────────────
+        # Cross-encoder reranks the merged candidates (up to rerank_candidates)
+        # down to max_chunks for the LLM context. Runs in asyncio.to_thread so
+        # CPU inference doesn’t block the event loop. Timeout-guarded so a slow
+        # first load (model not yet warm) doesn’t stall the response.
+        if chunks and self._reranker_in_chat and self._reranker:
+            yield {"phase": "retrieving", "stage": "reranking"}
+            try:
+                chunks = await asyncio.wait_for(
+                    self._reranker.rerank_async(
+                        latest_query,
+                        list(chunks),
+                        content_key="chunk_content",
+                        top_k=self._max_chunks,
+                    ),
+                    timeout=4.0,
+                )
+            except asyncio.TimeoutError:
+                logger.warning("chat reranker timed out; using RRF order")
+                chunks = chunks[: self._max_chunks]
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("chat reranker failed (%s); using RRF order", exc)
+                chunks = chunks[: self._max_chunks]
+        else:
+            chunks = chunks[: self._max_chunks]
+
         # Number EVERY retrieved chunk and feed the full set to the model
         # — filtering happens only at the UI layer. Previously we passed
         # the deduped/confidence-filtered subset to the prompt as well,
@@ -824,6 +888,12 @@ class ChatService:
                     "category": row.get("category") or "Other",
                     "page": meta.get("page"),
                     "bbox": meta.get("bbox"),
+                    "page_w": meta.get("page_w"),
+                    "page_h": meta.get("page_h"),
+                    # Finer-grained per-doc-item bboxes (one per paragraph,
+                    # cell, etc.). Frontend renders these as multiple smaller
+                    # highlights when the union bbox is too coarse.
+                    "source_bboxes": meta.get("source_bboxes") or [],
                     "bbox_source": meta.get("bbox_source"),
                     "snippet": snippet,
                     "confidence": float(row.get("confidence") or 0.0),

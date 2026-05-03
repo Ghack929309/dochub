@@ -1,4 +1,5 @@
 import base64
+import io
 import json
 import logging
 import os
@@ -51,6 +52,15 @@ logger = logging.getLogger(__name__)
 
 # ── GPT Vision fallback constants ────────────────────────────────────────
 _VISION_MIN_CHARS = 500  # trigger vision fallback if OCR produces ≤ this many chars
+_PDF_TEXT_LAYER_MIN_CHARS = 500  # below this, retry PDF with OCR (likely scanned)
+# White padding (in PDF points; 72pt = 1in) added around each PDF page before
+# sending to Docling. Workaround for docling-project/docling#2965 — the layout
+# model (Heron/Egret) fails to detect tables that extend to or near the page
+# edges. Without padding, edge-to-edge invoice/receipt line-item tables are
+# completely dropped: TableFormer never receives the region and the rows are
+# lost. Adding ~40pt of margin on all sides recovers them. The native fix is
+# tracked upstream but not yet merged.
+_PDF_PAGE_PADDING_PT = 40.0
 _IMAGE_EXTS: dict[str, str] = {
     ".png": "image/png",
     ".jpg": "image/jpeg",
@@ -261,6 +271,8 @@ def _chunk_provenance(doc, chunk) -> dict:
     payload: dict = {
         "page": None,
         "bbox": None,
+        "page_w": None,   # raw page width (pts) — for frontend overlay calibration
+        "page_h": None,   # raw page height (pts)
         "source_bboxes": [],
         "bbox_source": "none",
     }
@@ -270,6 +282,7 @@ def _chunk_provenance(doc, chunk) -> dict:
         return payload
 
     by_page: dict[int, list[dict]] = {}
+    page_sizes: dict[int, tuple[float, float]] = {}
     primary_page: int | None = None
     for item in doc_items:
         provs = getattr(item, "prov", None) or []
@@ -286,13 +299,22 @@ def _chunk_provenance(doc, chunk) -> dict:
                 continue
             if primary_page is None:
                 primary_page = page_no
+            page_sizes[page_no] = size
             by_page.setdefault(page_no, []).append(norm)
-            payload["source_bboxes"].append({"page": page_no, "bbox": norm})
+            payload["source_bboxes"].append({
+                "page": page_no,
+                "bbox": norm,
+                "page_w": round(size[0], 2),
+                "page_h": round(size[1], 2),
+            })
 
     if primary_page is not None:
         payload["page"] = primary_page
         payload["bbox"] = _union_bboxes(by_page.get(primary_page, []))
         payload["bbox_source"] = "docling"
+        if primary_page in page_sizes:
+            payload["page_w"] = round(page_sizes[primary_page][0], 2)
+            payload["page_h"] = round(page_sizes[primary_page][1], 2)
     return payload
 
 
@@ -363,17 +385,36 @@ _converter_instance: DocumentConverter | None = None
 
 
 def _get_converter() -> DocumentConverter:
-    """Lazy-init a singleton DocumentConverter with optimized pipeline options."""
+    """Lazy-init a singleton DocumentConverter with optimized pipeline options.
+
+    Two converters are configured:
+      - PDF pipeline: OCR DISABLED. Most PDFs (invoices, receipts, exports)
+        have an embedded text layer; running OCR on top of it corrupts
+        characters (e.g. "37.50" becomes "741415236"). When the embedded
+        text layer is empty, ``extract()`` retries with the OCR pipeline.
+      - PDF-OCR pipeline: OCR ENABLED, used as fallback for scanned PDFs.
+      - IMAGE pipeline: OCR forced (images have no text layer).
+    """
     global _converter_instance
     if _converter_instance is None:
         with _converter_lock:
             if _converter_instance is None:
                 _shared_accel = AcceleratorOptions(num_threads=1)
-                _shared_table = TableStructureOptions(mode=TableFormerMode.FAST)
+                # do_cell_matching=False instructs TableFormer to use its own
+                # predicted text cells instead of mapping back to PDF cells.
+                # Per Docling docs this resolves the common failure mode where
+                # "multiple columns in extracted tables are erroneously merged
+                # into one".
+                _shared_table = TableStructureOptions(
+                    mode=TableFormerMode.ACCURATE,
+                    do_cell_matching=False,
+                )
 
-                # PDF pipeline: OCR enabled but not forced full-page (PDFs have embedded text)
+                # PDF pipeline: rely on embedded text layer only — no OCR.
+                # This preserves exact characters for digits, decimals, and
+                # tabular data which OCR engines routinely garble.
                 pdf_pipeline_opts = PdfPipelineOptions(
-                    do_ocr=True,
+                    do_ocr=False,
                     do_table_structure=True,
                     table_structure_options=_shared_table,
                     accelerator_options=_shared_accel,
@@ -398,8 +439,41 @@ def _get_converter() -> DocumentConverter:
                         ),
                     }
                 )
-                logger.info("DocumentConverter singleton initialized")
+                logger.info(
+                    "DocumentConverter singleton initialized (PDF: text-layer only, no OCR)"
+                )
     return _converter_instance
+
+
+_pdf_ocr_converter_lock = threading.Lock()
+_pdf_ocr_converter_instance: DocumentConverter | None = None
+
+
+def _get_pdf_ocr_converter() -> DocumentConverter:
+    """Lazy-init the OCR-enabled PDF converter used as fallback for scanned PDFs."""
+    global _pdf_ocr_converter_instance
+    if _pdf_ocr_converter_instance is None:
+        with _pdf_ocr_converter_lock:
+            if _pdf_ocr_converter_instance is None:
+                _shared_accel = AcceleratorOptions(num_threads=1)
+                _shared_table = TableStructureOptions(
+                    mode=TableFormerMode.ACCURATE,
+                    do_cell_matching=False,
+                )
+                pdf_ocr_opts = PdfPipelineOptions(
+                    do_ocr=True,
+                    ocr_options=_ocr_options,
+                    do_table_structure=True,
+                    table_structure_options=_shared_table,
+                    accelerator_options=_shared_accel,
+                )
+                _pdf_ocr_converter_instance = DocumentConverter(
+                    format_options={
+                        InputFormat.PDF: PdfFormatOption(pipeline_options=pdf_ocr_opts),
+                    }
+                )
+                logger.info("PDF-OCR fallback converter initialized")
+    return _pdf_ocr_converter_instance
 
 
 _chunker_lock = threading.Lock()
@@ -422,6 +496,40 @@ def _get_chunker() -> HybridChunker:
                 )
                 logger.info("HybridChunker singleton initialized")
     return _chunker_instance
+
+
+def _pad_pdf_for_layout(src_path: Path, padding_pt: float = _PDF_PAGE_PADDING_PT) -> Path | None:
+    """Add white padding around each PDF page to help Docling detect edge tables.
+
+    Workaround for docling-project/docling#2965: the layout model misses tables
+    that touch or nearly touch the page edges, dropping line-item rows from
+    invoices/receipts entirely. Adding ~40pt of margin recovers them.
+
+    Returns the path to a new padded PDF (in the same temp dir as ``src_path``),
+    or ``None`` if padding fails — caller should fall back to the original.
+    """
+    try:
+        from pypdf import PdfReader, PdfWriter
+
+        with open(src_path, "rb") as fp:
+            reader = PdfReader(fp)
+            writer = PdfWriter()
+            for page in reader.pages:
+                w = float(page.mediabox.width)
+                h = float(page.mediabox.height)
+                blank = writer.add_blank_page(
+                    width=w + 2 * padding_pt,
+                    height=h + 2 * padding_pt,
+                )
+                blank.merge_translated_page(page, tx=padding_pt, ty=padding_pt)
+            buf = io.BytesIO()
+            writer.write(buf)
+        out_path = src_path.with_name(src_path.stem + ".padded.pdf")
+        out_path.write_bytes(buf.getvalue())
+        return out_path
+    except Exception as exc:
+        logger.warning("[extract] PDF padding failed (%s) — using original", exc)
+        return None
 
 
 class ExtractionService:
@@ -603,6 +711,7 @@ class ExtractionService:
         download_ms = (time.perf_counter() - t0) * 1000
         logger.info("[extract] Downloaded %s (%.0f ms)", object_key, download_ms)
 
+        padded_path: Path | None = None
         try:
             # Use plain-text fallback for unsupported formats
             if suffix.lower() in self._PLAIN_TEXT_EXTS:
@@ -610,19 +719,81 @@ class ExtractionService:
 
             converter = _get_converter()
             t1 = time.perf_counter()
+
+            # ── PDF page padding (workaround for docling#2965) ───────────
+            # The layout model misses tables touching page edges. Padding
+            # the page with white margins recovers them. We only do this
+            # for PDFs (other formats don't go through layout detection).
+            convert_path = tmp_path
+            if suffix.lower() == ".pdf":
+                padded_path = _pad_pdf_for_layout(tmp_path)
+                if padded_path is not None:
+                    convert_path = padded_path
+
             # Suppress libjpeg/Pillow corrupt-data noise during conversion
             with _quiet_stderr():
-                result = converter.convert(str(tmp_path))
+                result = converter.convert(str(convert_path))
             convert_ms = (time.perf_counter() - t1) * 1000
             doc = result.document
 
-            markdown = doc.export_to_markdown()
+            # Include FURNITURE (page headers/footers) per docling#1916 —
+            # invoices put supplier name / invoice # in headers and the
+            # default BODY-only export drops them.
+            try:
+                from docling_core.types.doc.document import ContentLayer  # type: ignore
+
+                markdown = doc.export_to_markdown(
+                    included_content_layers={ContentLayer.BODY, ContentLayer.FURNITURE}
+                )
+            except Exception:
+                markdown = doc.export_to_markdown()
             logger.info(
                 "[extract] Converted %s (%.0f ms, %d chars markdown)",
                 object_key,
                 convert_ms,
                 len(markdown),
             )
+
+            # ── PDF OCR-fallback for scanned PDFs (no text layer) ────────
+            # Default PDF pipeline runs WITHOUT OCR to preserve exact chars
+            # from the embedded text layer. When that layer is empty/sparse
+            # (scanned PDF), re-run with OCR enabled.
+            is_pdf = suffix.lower() == ".pdf"
+            if is_pdf and len(markdown.strip()) < _PDF_TEXT_LAYER_MIN_CHARS:
+                logger.warning(
+                    "[extract] PDF text layer produced only %d chars for %s — "
+                    "retrying with OCR pipeline",
+                    len(markdown.strip()),
+                    object_key,
+                )
+                try:
+                    ocr_converter = _get_pdf_ocr_converter()
+                    t2 = time.perf_counter()
+                    with _quiet_stderr():
+                        result = ocr_converter.convert(str(convert_path))
+                    ocr_ms = (time.perf_counter() - t2) * 1000
+                    doc = result.document
+                    try:
+                        from docling_core.types.doc.document import ContentLayer  # type: ignore
+
+                        markdown = doc.export_to_markdown(
+                            included_content_layers={ContentLayer.BODY, ContentLayer.FURNITURE}
+                        )
+                    except Exception:
+                        markdown = doc.export_to_markdown()
+                    logger.info(
+                        "[extract] OCR-fallback produced %d chars markdown "
+                        "for %s (%.0f ms)",
+                        len(markdown),
+                        object_key,
+                        ocr_ms,
+                    )
+                except Exception as exc:
+                    logger.warning(
+                        "[extract] PDF OCR fallback failed for %s: %s",
+                        object_key,
+                        exc,
+                    )
 
             # ── GPT Vision fallback for images with poor OCR ─────────────
             vision_classification = None
@@ -696,6 +867,8 @@ class ExtractionService:
                     prov = {
                         "page": prov.get("page"),
                         "bbox": None,
+                        "page_w": None,
+                        "page_h": None,
                         "source_bboxes": [],
                         "bbox_source": bbox_source_override,
                     }
@@ -721,12 +894,84 @@ class ExtractionService:
                                 "headings": headings,
                                 "page": prov["page"],
                                 "bbox": prov["bbox"],
+                                "page_w": prov.get("page_w"),
+                                "page_h": prov.get("page_h"),
                                 "source_bboxes": prov["source_bboxes"],
                                 "bbox_source": prov["bbox_source"],
                             },
                         }
                     )
                     next_chunk_index += 1
+
+            # ── Explicit table chunks (insurance against HybridChunker fragmentation) ──
+            # HybridChunker can fragment or drop table rows when merging small cells.
+            # We always add one chunk per detected table using export_to_markdown(),
+            # which serializes the full table (header + all rows) as a proper markdown
+            # table.  Duplicate content is acceptable — it improves recall in RAG.
+            if not bbox_source_override:  # skip when GPT Vision rewrote the markdown
+                for table_idx, table_item in enumerate(getattr(doc, "tables", [])):
+                    try:
+                        table_md = table_item.export_to_markdown()
+                        if not table_md or not table_md.strip():
+                            continue
+
+                        # Provenance from the table item's own prov list
+                        t_prov: dict = {
+                            "page": None,
+                            "bbox": None,
+                            "source_bboxes": [],
+                            "bbox_source": "none",
+                        }
+                        item_provs = getattr(table_item, "prov", None) or []
+                        if item_provs:
+                            first = item_provs[0]
+                            pg = getattr(first, "page_no", None)
+                            bb = getattr(first, "bbox", None)
+                            if pg is not None and bb is not None:
+                                sz = _page_size(doc, pg)
+                                if sz:
+                                    norm = _bbox_to_normalized(bb, sz[0], sz[1])
+                                    if norm:
+                                        t_prov = {
+                                            "page": pg,
+                                            "bbox": norm,
+                                            "source_bboxes": [{"page": pg, "bbox": norm}],
+                                            "bbox_source": "docling",
+                                        }
+
+                        for seg in _split_text_by_tokens(
+                            text=table_md.strip(),
+                            tokenizer=tokenizer,
+                            max_tokens=chunker.max_tokens,
+                        ):
+                            chunks.append(
+                                {
+                                    "chunk_index": next_chunk_index,
+                                    "text": seg,
+                                    "meta": {
+                                        "headings": [],
+                                        "page": t_prov["page"],
+                                        "bbox": t_prov["bbox"],
+                                        "source_bboxes": t_prov["source_bboxes"],
+                                        "bbox_source": t_prov["bbox_source"],
+                                    },
+                                }
+                            )
+                            next_chunk_index += 1
+
+                        logger.info(
+                            "[extract] Added explicit table chunk %d (%d chars) for %s",
+                            table_idx,
+                            len(table_md),
+                            object_key,
+                        )
+                    except Exception as _table_exc:
+                        logger.warning(
+                            "[extract] Failed to export table %d for %s: %s",
+                            table_idx,
+                            object_key,
+                            _table_exc,
+                        )
 
             # Fallback: if chunker returned nothing but markdown has content,
             # split markdown into token-safe chunks so the document is still searchable.
@@ -778,3 +1023,8 @@ class ExtractionService:
                 os.unlink(tmp_path)
             except OSError:
                 pass
+            if padded_path is not None:
+                try:
+                    os.unlink(padded_path)
+                except OSError:
+                    pass

@@ -15,7 +15,7 @@ import { env } from "~/utils/env.server";
 import type { Route } from "./+types/login";
 
 export function meta() {
-  return [{ title: "Sign In - DocOrganizer" }];
+  return [{ title: "Sign In - DocSavvy" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -26,7 +26,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   } = await supabase.auth.getUser();
 
   if (user) {
-    throw redirect("/documents", { headers });
+    throw redirect("/dashboard", { headers });
   }
 
   return data(null, { headers });
@@ -100,7 +100,7 @@ export async function action({ request }: Route.ActionArgs) {
         message: "Check your email to verify your account",
       };
     }
-    throw redirect("/documents", { headers });
+    throw redirect("/dashboard", { headers });
   }
 
   // Default: login
@@ -120,7 +120,7 @@ export async function action({ request }: Route.ActionArgs) {
     return { error: error.message };
   }
 
-  throw redirect("/documents", { headers });
+  throw redirect("/dashboard", { headers });
 }
 
 export default function Auth() {
@@ -133,27 +133,42 @@ export default function Auth() {
   const loading =
     navigation.state === "submitting" || fetcher.state === "submitting";
   const [searchParams] = useSearchParams();
-  const initialTab =
-    searchParams.get("tab") === "login" ? "login" : "signup";
+  const initialTab = searchParams.get("tab") === "login" ? "login" : "signup";
   const [tab, setTab] = useState<"login" | "signup">(initialTab);
 
   const error = data?.error ?? null;
   const message = data?.message ?? null;
 
   return (
-    <div className="min-h-screen bg-bg flex flex-col">
-      {/* Logo Section */}
-      <div className="flex flex-col items-center gap-2 px-6 pt-6 pb-8">
-        <div className="w-10 h-10 relative">
-          <div className="absolute inset-0  from-accent to-accent-light rounded-lg" />
+    <div className="min-h-screen bg-bg flex flex-col lg:flex-row lg:h-dvh lg:overflow-hidden">
+      {/* Desktop hero panel */}
+      <div className="hidden lg:flex lg:w-1/2 lg:flex-col lg:items-center lg:justify-center lg:gap-4 lg:bg-surface/40 lg:border-r lg:border-border lg:relative lg:overflow-hidden">
+        <div className="absolute inset-0 bg-linear-to-br from-accent/15 via-transparent to-accent-light/10 pointer-events-none" />
+        <div className="relative flex flex-col items-center gap-3">
+          <div className="w-16 h-16 rounded-2xl bg-linear-to-br from-accent to-accent-light shadow-lg shadow-accent/30 flex items-center justify-center">
+            <Icon name="file-text" size={32} color="#FFFFFF" />
+          </div>
+          <span className="text-3xl font-bold text-text-primary tracking-tight">
+            DocSavvy
+          </span>
+          <span className="text-[15px] text-text-secondary">
+            Organize your documents with AI
+          </span>
+        </div>
+      </div>
+
+      {/* Mobile-only Logo Section */}
+      <div className="flex flex-col items-center gap-2 px-6 pt-6 pb-8 lg:hidden">
+        <div className="w-10 h-10 rounded-lg bg-linear-to-br from-accent to-accent-light flex items-center justify-center">
+          <Icon name="file-text" size={20} color="#FFFFFF" />
         </div>
         <span className="text-lg font-semibold text-text-primary">
-          DocOrganizer
+          DocSavvy
         </span>
       </div>
 
       {/* Content */}
-      <div className="flex-1 flex flex-col gap-6 px-6 pb-6">
+      <div className="flex-1 flex flex-col gap-6 px-6 pb-6 lg:max-w-md lg:w-full lg:mx-auto lg:justify-center lg:py-10">
         {/* Tab Toggle */}
         <div className="flex w-full">
           <button

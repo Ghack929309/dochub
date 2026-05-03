@@ -5,7 +5,7 @@ import { resetPasswordSchema } from "~/schemas/auth";
 import type { Route } from "./+types/reset-password";
 
 export function meta() {
-  return [{ title: "Reset Password - DocOrganizer" }];
+  return [{ title: "Reset Password - DocSavvy" }];
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -52,7 +52,7 @@ export default function ResetPassword() {
           <div className="absolute inset-0 bg-gradient-to-br from-accent to-accent-light rounded-lg" />
         </div>
         <span className="text-lg font-semibold text-text-primary">
-          DocOrganizer
+          DocSavvy
         </span>
       </div>
 
