@@ -23,9 +23,15 @@ ARG VITE_SCANBOT_LICENSE_KEY
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_SCANBOT_LICENSE_KEY=$VITE_SCANBOT_LICENSE_KEY
 
-COPY . /app/
-COPY --from=development-dependencies-env /app/node_modules /app/node_modules
+# Install all deps directly in this stage — do NOT copy node_modules from
+# development-dependencies-env. Docker caches that stage independently and
+# a stale cache will be missing newly-added devDependency binaries (e.g.
+# react-router CLI), causing "react-router: not found" at build time.
+COPY ./package.json ./package-lock.json /app/
 WORKDIR /app
+RUN npm ci
+
+COPY . /app/
 
 # Generate Prisma client before building (schema output is prisma/generated/prisma)
 RUN npx prisma generate
