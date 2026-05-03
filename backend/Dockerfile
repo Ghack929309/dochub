@@ -44,7 +44,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
       echo "uv sync failed after 5 attempts — aborting build"; \
       exit 1; \
     fi && \
-    /app/backend/.venv/bin/python -c \
+    /app/backend/.venv/bin/python -B -c \
       "import sentence_transformers, transformers, torch; \
        print('deps verify ok:', sentence_transformers.__version__, transformers.__version__, torch.__version__)"
 
