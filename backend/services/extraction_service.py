@@ -2,6 +2,7 @@ import base64
 import json
 import logging
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -51,7 +52,17 @@ logger = logging.getLogger(__name__)
 
 # ── GPT Vision fallback constants ────────────────────────────────────────
 _VISION_MIN_CHARS = 500  # trigger vision fallback if OCR produces ≤ this many chars
-_PDF_TEXT_LAYER_MIN_CHARS = 100  # below this, retry PDF with OCR (likely scanned)
+_PDF_TEXT_LAYER_MIN_CHARS = 500  # below this, retry PDF with OCR (likely scanned)
+# Tabular content cues used to trigger OCR fallback when Docling's layout
+# model drops the table region entirely (doc.tables is empty). Catches
+# invoices, receipts, statements, payslips in EN/FR.
+_TABULAR_CUE_RE = re.compile(
+    r"(?ix)"
+    r"(?:\$\s?\d|\b\d+[.,]\d{2}\b)"  # currency or decimal amount
+    r"|\b(?:total|sous[-\s]?total|subtotal|amount|montant|"
+    r"tps|tvq|tva|vat|gst|hst|tax|taxe|invoice|facture|"
+    r"receipt|re[cç]u|statement|relev[eé])\b"
+)
 _IMAGE_EXTS: dict[str, str] = {
     ".png": "image/png",
     ".jpg": "image/jpeg",
@@ -379,7 +390,15 @@ def _get_converter() -> DocumentConverter:
         with _converter_lock:
             if _converter_instance is None:
                 _shared_accel = AcceleratorOptions(num_threads=1)
-                _shared_table = TableStructureOptions(mode=TableFormerMode.ACCURATE)
+                # do_cell_matching=False instructs TableFormer to use its own
+                # predicted text cells instead of mapping back to PDF cells.
+                # Per Docling docs this resolves the common failure mode where
+                # "multiple columns in extracted tables are erroneously merged
+                # into one".
+                _shared_table = TableStructureOptions(
+                    mode=TableFormerMode.ACCURATE,
+                    do_cell_matching=False,
+                )
 
                 # PDF pipeline: rely on embedded text layer only — no OCR.
                 # This preserves exact characters for digits, decimals, and
@@ -427,7 +446,10 @@ def _get_pdf_ocr_converter() -> DocumentConverter:
         with _pdf_ocr_converter_lock:
             if _pdf_ocr_converter_instance is None:
                 _shared_accel = AcceleratorOptions(num_threads=1)
-                _shared_table = TableStructureOptions(mode=TableFormerMode.ACCURATE)
+                _shared_table = TableStructureOptions(
+                    mode=TableFormerMode.ACCURATE,
+                    do_cell_matching=False,
+                )
                 pdf_ocr_opts = PdfPipelineOptions(
                     do_ocr=True,
                     ocr_options=_ocr_options,
@@ -666,16 +688,30 @@ class ExtractionService:
                 len(markdown),
             )
 
-            # ── PDF OCR-fallback for scanned PDFs (no text layer) ────────
+            # ── PDF OCR-fallback ─────────────────────────────────────────
             # The default PDF pipeline runs WITHOUT OCR to preserve exact
-            # characters from the embedded text layer. When that layer is
-            # empty (scanned PDF), we re-run with OCR enabled.
+            # characters from the embedded text layer. We retry with OCR when:
+            #   1. The text layer is empty/sparse (scanned PDF), OR
+            #   2. The document looks like an invoice/receipt/statement
+            #      (currency/totals/tax cues) but Docling's layout model
+            #      detected zero tables — a strong sign that the line-item
+            #      region was dropped by layout analysis. Full-page OCR
+            #      bypasses the layout model and recovers those rows.
             is_pdf = suffix.lower() == ".pdf"
-            if is_pdf and len(markdown.strip()) < _PDF_TEXT_LAYER_MIN_CHARS:
+            stripped_md = markdown.strip()
+            text_layer_sparse = len(stripped_md) < _PDF_TEXT_LAYER_MIN_CHARS
+            tables_missing = is_pdf and len(getattr(doc, "tables", []) or []) == 0
+            tabular_cues = bool(_TABULAR_CUE_RE.search(stripped_md)) if tables_missing else False
+            should_retry_ocr = is_pdf and (text_layer_sparse or (tables_missing and tabular_cues))
+            if should_retry_ocr:
+                reason = (
+                    "text layer too sparse (%d chars)" % len(stripped_md)
+                    if text_layer_sparse
+                    else "layout detected 0 tables but tabular cues present"
+                )
                 logger.warning(
-                    "[extract] PDF text layer produced only %d chars for %s — "
-                    "retrying with OCR pipeline",
-                    len(markdown.strip()),
+                    "[extract] PDF %s for %s — retrying with full-page OCR pipeline",
+                    reason,
                     object_key,
                 )
                 try:
