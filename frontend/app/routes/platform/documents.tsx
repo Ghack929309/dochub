@@ -25,6 +25,7 @@ import {
   formatDate,
 } from "~/utils/document-filters";
 import type { Route } from "./+types/documents";
+import { authService } from "~/services/auth";
 
 const PAGE_SIZE = 20;
 
@@ -79,25 +80,17 @@ function getCreatedAtFilter(dateFrom: string, dateTo: string) {
 }
 
 export function meta() {
-  return [{ title: "Documents - DocOrganizer" }];
+  return [{ title: "Documents - DocSavvy" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
+  const user = await authService.requireAuth(request);
   const url = new URL(request.url);
   const filters = parsePreservedDocumentFilters(
     url.searchParams,
     DOCUMENT_FILTER_OPTIONS,
   );
-  const headers = new Headers();
-  const supabase = createSupabaseClient(request, headers);
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { documents: [], hasMore: false };
-
   const createdAtFilter = getCreatedAtFilter(filters.dateFrom, filters.dateTo);
-
   const docs = await prisma.document.findMany({
     where: {
       userId: user.id,

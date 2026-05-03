@@ -4,24 +4,15 @@ import { DocumentCard } from "~/components/DocumentCard";
 import { CategoryCard } from "~/components/CategoryCard";
 import { ChatPill } from "~/components/chat/ChatPill";
 import { prisma } from "~/services/db.server";
-import { createSupabaseClient } from "~/services/supabase.server";
 import type { Route } from "./+types/dashboard";
+import { authService } from "~/services/auth";
 
 export function meta() {
   return [{ title: "Dashboard - DocOrganizer" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const headers = new Headers();
-  const supabase = createSupabaseClient(request, headers);
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    throw redirect("/auth/login", { headers });
-  }
-
+  const user = await authService.requireAuth(request);
   const [docs, allDocs] = await Promise.all([
     prisma.document.findMany({
       where: { userId: user.id },

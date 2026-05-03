@@ -26,7 +26,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   } = await supabase.auth.getUser();
 
   if (user) {
-    throw redirect("/documents", { headers });
+    throw redirect("/dashboard", { headers });
   }
 
   return data(null, { headers });
@@ -100,7 +100,7 @@ export async function action({ request }: Route.ActionArgs) {
         message: "Check your email to verify your account",
       };
     }
-    throw redirect("/documents", { headers });
+    throw redirect("/dashboard", { headers });
   }
 
   // Default: login
@@ -120,7 +120,7 @@ export async function action({ request }: Route.ActionArgs) {
     return { error: error.message };
   }
 
-  throw redirect("/documents", { headers });
+  throw redirect("/dashboard", { headers });
 }
 
 export default function Auth() {
@@ -133,8 +133,7 @@ export default function Auth() {
   const loading =
     navigation.state === "submitting" || fetcher.state === "submitting";
   const [searchParams] = useSearchParams();
-  const initialTab =
-    searchParams.get("tab") === "login" ? "login" : "signup";
+  const initialTab = searchParams.get("tab") === "login" ? "login" : "signup";
   const [tab, setTab] = useState<"login" | "signup">(initialTab);
 
   const error = data?.error ?? null;

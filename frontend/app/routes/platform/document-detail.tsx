@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useOutletContext } from "react-router";
 import { Icon } from "~/components/Icon";
 import { prisma } from "~/services/db.server";
-import { createSupabaseClient } from "~/services/supabase.server";
 import {
   deleteDocument,
   updateDocument,
@@ -14,6 +13,7 @@ import { getConfidenceMeta } from "~/utils/confidence";
 import { formatDateTime } from "~/utils/date";
 import type { Route } from "./+types/document-detail";
 import { BackButton } from "~/components/backButton";
+import { authService } from "~/services/auth";
 
 export function meta() {
   return [{ title: "Document Detail - DocOrganizer" }];
@@ -83,14 +83,7 @@ function StatusBadge({ status }: { status: string }) {
 /* ── Loader ──────────────────────────────────────────── */
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const headers = new Headers();
-  const supabase = createSupabaseClient(request, headers);
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { document: null };
-
+  const user = await authService.requireAuth(request);
   const uuidRegex =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if (!params.id || !uuidRegex.test(params.id)) return { document: null };
@@ -360,7 +353,12 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
           <button
             onClick={async () => {
               if (reprocessing) return;
-              if (!confirm("Reprocess this document? AI will re-analyze it from scratch.")) return;
+              if (
+                !confirm(
+                  "Reprocess this document? AI will re-analyze it from scratch.",
+                )
+              )
+                return;
               setReprocessing(true);
               if (!accessToken) {
                 setReprocessing(false);

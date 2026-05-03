@@ -4,6 +4,7 @@ import { Icon } from "~/components/Icon";
 import { prisma } from "~/services/db.server";
 import { createSupabaseClient } from "~/services/supabase.server";
 import type { Route } from "./+types/notifications";
+import { authService } from "~/services/auth";
 
 const filters = ["All", "Processing", "Completed", "Failed"];
 
@@ -23,14 +24,7 @@ function timeAgo(date: Date): string {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const headers = new Headers();
-  const supabase = createSupabaseClient(request, headers);
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { jobs: [] };
-
+  const user = await authService.requireAuth(request);
   const jobs = await prisma.ingestionJob.findMany({
     where: {
       document: { userId: user.id },

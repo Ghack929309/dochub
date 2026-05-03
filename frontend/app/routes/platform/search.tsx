@@ -7,8 +7,15 @@ import {
   searchDocumentsStream,
   type SearchResultItem,
 } from "~/services/api";
+import { authService } from "~/services/auth";
 import { getConfidenceMeta } from "~/utils/confidence";
 import { formatDateTime } from "~/utils/date";
+import type { Route } from "./+types/search";
+
+export async function loader({ request }: Route.LoaderArgs) {
+  await authService.requireAuth(request);
+  return null;
+}
 
 const SUGGESTIONS = [
   "Show my tax documents from 2024",
@@ -222,9 +229,9 @@ export default function Search() {
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [streamPhase, setStreamPhase] = useState<
-    "idle" | "content" | "done"
-  >("idle");
+  const [streamPhase, setStreamPhase] = useState<"idle" | "content" | "done">(
+    "idle",
+  );
   const [error, setError] = useState<string | null>(null);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);

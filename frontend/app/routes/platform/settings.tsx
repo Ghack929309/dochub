@@ -4,9 +4,16 @@ import { Icon } from "~/components/Icon";
 import { triggerReindex, fetchUsage, type UsageStats } from "~/services/api";
 import { formatDateTime } from "~/utils/date";
 import type { User } from "@supabase/supabase-js";
+import type { Route } from "./+types/settings";
+import { authService } from "~/services/auth";
 
 export function meta() {
   return [{ title: "Settings - DocOrganizer" }];
+}
+
+export async function loader({ request }: Route.LoaderArgs) {
+  await authService.requireAuth(request);
+  return null;
 }
 
 const STORAGE_LIMIT_BYTES = 5 * 1024 * 1024 * 1024; // 5 GB
