@@ -4294,72 +4294,72 @@
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L359",
-      "id": "extraction_service_rationale_359",
       "community": 0,
-      "norm_label": "container for extraction output.      when the gpt vision fallback path runs, it"
+      "norm_label": "container for extraction output.      when the gpt vision fallback path runs, it",
+      "id": "extraction_service_rationale_359"
     },
     {
       "label": "Lazy-init a singleton DocumentConverter with optimized pipeline options.      Tw",
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L388",
-      "id": "extraction_service_rationale_388",
       "community": 0,
-      "norm_label": "lazy-init a singleton documentconverter with optimized pipeline options.      tw"
+      "norm_label": "lazy-init a singleton documentconverter with optimized pipeline options.      tw",
+      "id": "extraction_service_rationale_388"
     },
     {
       "label": "Lazy-init the OCR-enabled PDF converter used as fallback for scanned PDFs.",
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L453",
-      "id": "extraction_service_rationale_453",
       "community": 0,
-      "norm_label": "lazy-init the ocr-enabled pdf converter used as fallback for scanned pdfs."
+      "norm_label": "lazy-init the ocr-enabled pdf converter used as fallback for scanned pdfs.",
+      "id": "extraction_service_rationale_453"
     },
     {
       "label": "Lazy-init a singleton HybridChunker (tokenizer loaded once).",
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L484",
-      "id": "extraction_service_rationale_484",
       "community": 0,
-      "norm_label": "lazy-init a singleton hybridchunker (tokenizer loaded once)."
+      "norm_label": "lazy-init a singleton hybridchunker (tokenizer loaded once).",
+      "id": "extraction_service_rationale_484"
     },
     {
       "label": "Add white padding around each PDF page to help Docling detect edge tables.",
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L502",
-      "id": "extraction_service_rationale_502",
       "community": 0,
-      "norm_label": "add white padding around each pdf page to help docling detect edge tables."
+      "norm_label": "add white padding around each pdf page to help docling detect edge tables.",
+      "id": "extraction_service_rationale_502"
     },
     {
       "label": "Download a document from S3, convert with Docling, and return text + chunks.",
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L536",
-      "id": "extraction_service_rationale_536",
       "community": 5,
-      "norm_label": "download a document from s3, convert with docling, and return text + chunks."
+      "norm_label": "download a document from s3, convert with docling, and return text + chunks.",
+      "id": "extraction_service_rationale_536"
     },
     {
       "label": "Send the image to GPT-4o-mini Vision for extraction + classification.          R",
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L632",
-      "id": "extraction_service_rationale_632",
       "community": 0,
-      "norm_label": "send the image to gpt-4o-mini vision for extraction + classification.          r"
+      "norm_label": "send the image to gpt-4o-mini vision for extraction + classification.          r",
+      "id": "extraction_service_rationale_632"
     },
     {
       "label": "1. Download the file from Tigris to a local temp file.         2. Run Docling Do",
       "file_type": "rationale",
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L702",
-      "id": "extraction_service_rationale_702",
       "community": 0,
-      "norm_label": "1. download the file from tigris to a local temp file.         2. run docling do"
+      "norm_label": "1. download the file from tigris to a local temp file.         2. run docling do",
+      "id": "extraction_service_rationale_702"
     },
     {
       "label": "chat_service.py",
@@ -17408,9 +17408,9 @@
       "weight": 0.8,
       "_src": "extraction_service_rationale_359",
       "_tgt": "storage_service_storageservice",
+      "confidence_score": 0.5,
       "source": "extraction_service_rationale_359",
-      "target": "storage_service_storageservice",
-      "confidence_score": 0.5
+      "target": "storage_service_storageservice"
     },
     {
       "relation": "uses",
@@ -17420,9 +17420,9 @@
       "weight": 0.8,
       "_src": "extraction_service_rationale_388",
       "_tgt": "storage_service_storageservice",
+      "confidence_score": 0.5,
       "source": "extraction_service_rationale_388",
-      "target": "storage_service_storageservice",
-      "confidence_score": 0.5
+      "target": "storage_service_storageservice"
     },
     {
       "relation": "uses",
@@ -17432,9 +17432,9 @@
       "weight": 0.8,
       "_src": "extraction_service_rationale_453",
       "_tgt": "storage_service_storageservice",
+      "confidence_score": 0.5,
       "source": "extraction_service_rationale_453",
-      "target": "storage_service_storageservice",
-      "confidence_score": 0.5
+      "target": "storage_service_storageservice"
     },
     {
       "relation": "uses",
@@ -17444,9 +17444,9 @@
       "weight": 0.8,
       "_src": "extraction_service_rationale_484",
       "_tgt": "storage_service_storageservice",
+      "confidence_score": 0.5,
       "source": "extraction_service_rationale_484",
-      "target": "storage_service_storageservice",
-      "confidence_score": 0.5
+      "target": "storage_service_storageservice"
     },
     {
       "relation": "uses",
@@ -17456,9 +17456,9 @@
       "weight": 0.8,
       "_src": "extraction_service_rationale_502",
       "_tgt": "storage_service_storageservice",
+      "confidence_score": 0.5,
       "source": "extraction_service_rationale_502",
-      "target": "storage_service_storageservice",
-      "confidence_score": 0.5
+      "target": "storage_service_storageservice"
     },
     {
       "relation": "uses",
@@ -17468,9 +17468,9 @@
       "weight": 0.8,
       "_src": "extraction_service_rationale_536",
       "_tgt": "storage_service_storageservice",
+      "confidence_score": 0.5,
       "source": "extraction_service_rationale_536",
-      "target": "storage_service_storageservice",
-      "confidence_score": 0.5
+      "target": "storage_service_storageservice"
     },
     {
       "relation": "uses",
@@ -17480,9 +17480,9 @@
       "weight": 0.8,
       "_src": "extraction_service_rationale_632",
       "_tgt": "storage_service_storageservice",
+      "confidence_score": 0.5,
       "source": "extraction_service_rationale_632",
-      "target": "storage_service_storageservice",
-      "confidence_score": 0.5
+      "target": "storage_service_storageservice"
     },
     {
       "relation": "uses",
@@ -17492,9 +17492,9 @@
       "weight": 0.8,
       "_src": "extraction_service_rationale_702",
       "_tgt": "storage_service_storageservice",
+      "confidence_score": 0.5,
       "source": "extraction_service_rationale_702",
-      "target": "storage_service_storageservice",
-      "confidence_score": 0.5
+      "target": "storage_service_storageservice"
     },
     {
       "relation": "contains",
@@ -22242,8 +22242,8 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L49",
       "weight": 0.8,
-      "_src": "extraction_service_rationale_347",
-      "_tgt": "storage_service_storageservice",
+      "_src": "storage_service_storageservice",
+      "_tgt": "extraction_service_rationale_347",
       "confidence_score": 0.5,
       "source": "storage_service_storageservice",
       "target": "extraction_service_rationale_347"
@@ -22254,8 +22254,8 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L49",
       "weight": 0.8,
-      "_src": "extraction_service_rationale_376",
-      "_tgt": "storage_service_storageservice",
+      "_src": "storage_service_storageservice",
+      "_tgt": "extraction_service_rationale_376",
       "confidence_score": 0.5,
       "source": "storage_service_storageservice",
       "target": "extraction_service_rationale_376"
@@ -22266,8 +22266,8 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L49",
       "weight": 0.8,
-      "_src": "extraction_service_rationale_441",
-      "_tgt": "storage_service_storageservice",
+      "_src": "storage_service_storageservice",
+      "_tgt": "extraction_service_rationale_441",
       "confidence_score": 0.5,
       "source": "storage_service_storageservice",
       "target": "extraction_service_rationale_441"
@@ -22278,8 +22278,8 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L49",
       "weight": 0.8,
-      "_src": "extraction_service_rationale_472",
-      "_tgt": "storage_service_storageservice",
+      "_src": "storage_service_storageservice",
+      "_tgt": "extraction_service_rationale_472",
       "confidence_score": 0.5,
       "source": "storage_service_storageservice",
       "target": "extraction_service_rationale_472"
@@ -22290,8 +22290,8 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L49",
       "weight": 0.8,
-      "_src": "extraction_service_rationale_490",
-      "_tgt": "storage_service_storageservice",
+      "_src": "storage_service_storageservice",
+      "_tgt": "extraction_service_rationale_490",
       "confidence_score": 0.5,
       "source": "storage_service_storageservice",
       "target": "extraction_service_rationale_490"
@@ -22302,8 +22302,8 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L48",
       "weight": 0.8,
-      "_src": "extraction_service_rationale_524",
-      "_tgt": "storage_service_storageservice",
+      "_src": "storage_service_storageservice",
+      "_tgt": "extraction_service_rationale_524",
       "confidence_score": 0.5,
       "source": "storage_service_storageservice",
       "target": "extraction_service_rationale_524"
@@ -22314,8 +22314,8 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L49",
       "weight": 0.8,
-      "_src": "extraction_service_rationale_620",
-      "_tgt": "storage_service_storageservice",
+      "_src": "storage_service_storageservice",
+      "_tgt": "extraction_service_rationale_620",
       "confidence_score": 0.5,
       "source": "storage_service_storageservice",
       "target": "extraction_service_rationale_620"
@@ -22326,8 +22326,8 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py",
       "source_location": "L49",
       "weight": 0.8,
-      "_src": "extraction_service_rationale_690",
-      "_tgt": "storage_service_storageservice",
+      "_src": "storage_service_storageservice",
+      "_tgt": "extraction_service_rationale_690",
       "confidence_score": 0.5,
       "source": "storage_service_storageservice",
       "target": "extraction_service_rationale_690"
@@ -23203,8 +23203,8 @@
       "source_file": "/Users/jonathancalixte/Desktop/collab/document-organizer/mobile/hooks/use-theme-color.ts",
       "source_location": "L13",
       "weight": 1.0,
-      "_src": "use_theme_color_usethemecolor",
-      "_tgt": "use_color_scheme_web_usecolorscheme",
+      "_src": "use_color_scheme_web_usecolorscheme",
+      "_tgt": "use_theme_color_usethemecolor",
       "source": "use_color_scheme_web_usecolorscheme",
       "target": "use_theme_color_usethemecolor"
     },

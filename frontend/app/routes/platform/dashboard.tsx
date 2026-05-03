@@ -1,8 +1,10 @@
 import { Link, redirect, useOutletContext } from "react-router";
+import type { User } from "@supabase/supabase-js";
 import { Icon } from "~/components/Icon";
 import { DocumentCard } from "~/components/DocumentCard";
 import { CategoryCard } from "~/components/CategoryCard";
 import { ChatPill } from "~/components/chat/ChatPill";
+import { GlobalChatFloating } from "~/components/GlobalChatFloating";
 import { prisma } from "~/services/db.server";
 import type { Route } from "./+types/dashboard";
 import { authService } from "~/services/auth";
@@ -87,7 +89,11 @@ function getCatStyle(name: string) {
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
   const { recentDocs, categoryCounts, totalDocs, totalSources, userName } =
     loaderData;
-  const { openUpload } = useOutletContext<{ openUpload: () => void }>();
+  const { user, accessToken, openUpload } = useOutletContext<{
+    user: User;
+    accessToken: string | null;
+    openUpload: () => void;
+  }>();
 
   const greeting = (() => {
     const h = new Date().getHours();
@@ -271,6 +277,9 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
           </div>
         </div>
       </div>
+
+      {/* Desktop floating global chat panel */}
+      <GlobalChatFloating userId={user.id} accessToken={accessToken} />
     </div>
   );
 }
