@@ -1,7 +1,7 @@
 # Graph Report - /Users/jonathancalixte/Desktop/collab/document-organizer  (2026-05-03)
 
 ## Corpus Check
-- 149 files · ~276,599 words
+- 149 files · ~278,474 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
