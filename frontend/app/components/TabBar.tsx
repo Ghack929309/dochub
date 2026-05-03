@@ -17,7 +17,7 @@ export function TabBar() {
   if (isChatRoute(location.pathname)) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 bg-bg px-[21px] pt-3 pb-[21px] z-50">
+    <div className="fixed bottom-0 left-0 right-0 bg-bg px-[21px] pt-3 pb-[21px] z-50 lg:hidden">
       <div className="flex items-center rounded-[36px] bg-surface h-[62px] p-1 border border-border">
         {tabs.map((tab) => {
           const isActive =

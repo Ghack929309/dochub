@@ -21,7 +21,7 @@ export function FAB({ onUpload, onScan, hidden }: FABProps) {
       )}
 
       {/* Menu Items */}
-      <div className="fixed bottom-50 right-6 z-50 flex flex-col gap-3 items-end">
+      <div className="fixed bottom-50 right-6 z-50 flex flex-col gap-3 items-end lg:hidden">
         <button
           onClick={() => {
             setOpen(false);
@@ -60,7 +60,7 @@ export function FAB({ onUpload, onScan, hidden }: FABProps) {
       {/* FAB Button */}
       <button
         onClick={() => setOpen(!open)}
-        className={`fixed bottom-[120px] right-6 w-14 h-14 rounded-full bg-accent flex items-center justify-center z-50 transition-all duration-200 ${
+        className={`fixed bottom-[120px] right-6 w-14 h-14 rounded-full bg-accent flex items-center justify-center z-50 transition-all duration-200 lg:hidden ${
           hidden ? "opacity-0 pointer-events-none" : "opacity-100"
         }`}
         style={{

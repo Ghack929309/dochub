@@ -98,8 +98,8 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-bg">
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-border/50 bg-bg/95 px-6 backdrop-blur-sm">
-        <div className="flex items-center gap-3">
+      <div className="flex h-14 lg:h-20 shrink-0 items-center justify-between border-b border-border/50 bg-bg/95 px-6 lg:px-10 backdrop-blur-sm">
+        <div className="flex items-center gap-3 lg:hidden">
           <div className="flex items-center justify-center w-8 h-8 rounded-full bg-accent">
             <span className="text-sm font-bold text-white">
               {userName.charAt(0).toUpperCase()}
@@ -109,134 +109,166 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
             {greeting}, {userName}
           </span>
         </div>
-        <Link to="/notifications" className="relative w-8 h-8">
-          <Icon
-            name="bell"
-            size={24}
-            color="#94A3B8"
-            className="absolute top-1 left-1"
-          />
-        </Link>
+        <span className="hidden lg:block text-[26px] font-bold text-text-primary tracking-tight">
+          {greeting}, {userName.charAt(0).toUpperCase() + userName.slice(1)}
+        </span>
+        <div className="flex items-center gap-3">
+          <Link
+            to="/search"
+            className="hidden lg:flex items-center gap-2.5 h-10 w-72 rounded-xl bg-surface border border-border px-3.5 text-text-muted hover:text-text-secondary transition-colors"
+          >
+            <Icon name="search" size={16} color="#475569" />
+            <span className="text-[13px]">Search your documents...</span>
+            <span className="ml-auto flex items-center gap-1 text-[10px] font-medium text-accent-light bg-accent/10 rounded-full px-2 py-0.5">
+              <Icon name="sparkles" size={11} color="#A78BFA" />
+              AI
+            </span>
+          </Link>
+          <Link
+            to="/notifications"
+            className="relative w-9 h-9 flex items-center justify-center rounded-lg lg:bg-surface lg:border lg:border-border lg:hover:bg-surface-2 transition-colors"
+            aria-label="Notifications"
+          >
+            <Icon name="bell" size={18} color="#94A3B8" />
+          </Link>
+        </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto pb-28 scrollbar-hide">
-        <div className="flex flex-col gap-6">
-          <div className="px-6">
+      <div className="flex-1 overflow-y-auto pb-28 lg:pb-10 scrollbar-hide">
+        <div className="flex flex-col gap-6 lg:gap-5 lg:max-w-7xl lg:mx-auto lg:w-full lg:px-10 lg:pt-8">
+          <div className="px-6 lg:px-0 lg:hidden">
             <ChatPill />
           </div>
 
-          <div className="flex gap-3 px-6">
-            <div className="flex-1 flex flex-col gap-2 bg-surface rounded-2xl p-3.5">
-              <Icon name="file-text" size={20} color="#6366F1" />
-              <span className="text-lg font-bold text-text-primary">
+          <div className="flex gap-3 lg:gap-4 px-6 lg:px-0">
+            <div className="flex-1 flex flex-col gap-2 lg:gap-1.5 bg-surface rounded-2xl p-3.5 lg:p-5 lg:border lg:border-border/60">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] lg:text-[11px] font-semibold tracking-[1.2px] text-text-muted uppercase">
+                  Documents
+                </span>
+                <div className="hidden lg:flex w-8 h-8 rounded-lg bg-accent/15 items-center justify-center">
+                  <Icon name="file-text" size={16} color="#6366F1" />
+                </div>
+                <Icon
+                  name="file-text"
+                  size={20}
+                  color="#6366F1"
+                  className="lg:hidden"
+                />
+              </div>
+              <span className="text-lg lg:text-[28px] font-bold text-text-primary">
                 {totalDocs}
               </span>
-              <span className="text-[11px] font-medium text-text-secondary">
-                Documents
-              </span>
             </div>
-            <div className="flex-1 flex flex-col gap-2 bg-surface rounded-2xl p-3.5">
-              <Icon name="folder" size={20} color="#6366F1" />
-              <span className="text-lg font-bold text-text-primary">
+            <div className="flex-1 flex flex-col gap-2 lg:gap-1.5 bg-surface rounded-2xl p-3.5 lg:p-5 lg:border lg:border-border/60">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] lg:text-[11px] font-semibold tracking-[1.2px] text-text-muted uppercase">
+                  Categories
+                </span>
+                <div className="hidden lg:flex w-8 h-8 rounded-lg bg-warning/15 items-center justify-center">
+                  <Icon name="folder" size={16} color="#FBBF24" />
+                </div>
+                <Icon
+                  name="folder"
+                  size={20}
+                  color="#6366F1"
+                  className="lg:hidden"
+                />
+              </div>
+              <span className="text-lg lg:text-[28px] font-bold text-text-primary">
                 {categoryCounts.length}
               </span>
-              <span className="text-[11px] font-medium text-text-secondary">
-                Categories
-              </span>
             </div>
-            <div className="flex-1 flex flex-col gap-2 bg-surface rounded-2xl p-3.5">
-              <Icon name="link" size={20} color="#6366F1" />
-              <span className="text-lg font-bold text-text-primary">
+            <div className="flex-1 flex flex-col gap-2 lg:gap-1.5 bg-surface rounded-2xl p-3.5 lg:p-5 lg:border lg:border-border/60">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] lg:text-[11px] font-semibold tracking-[1.2px] text-text-muted uppercase">
+                  Sources
+                </span>
+                <div className="hidden lg:flex w-8 h-8 rounded-lg bg-success/15 items-center justify-center">
+                  <Icon name="link" size={16} color="#34D399" />
+                </div>
+                <Icon
+                  name="link"
+                  size={20}
+                  color="#6366F1"
+                  className="lg:hidden"
+                />
+              </div>
+              <span className="text-lg lg:text-[28px] font-bold text-text-primary">
                 {totalSources}
               </span>
-              <span className="text-[11px] font-medium text-text-secondary">
-                Sources
-              </span>
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 px-6">
-            <div className="flex items-center justify-between">
-              <span className="text-lg font-semibold text-text-primary">
-                Recently Added
-              </span>
-              <Link
-                to="/documents"
-                className="text-[13px] font-medium text-accent"
-              >
-                See All
-              </Link>
-            </div>
-            {recentDocs.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-8 gap-3">
-                <Icon name="file-text" size={28} color="#94A3B8" />
-                <p className="text-sm text-text-secondary">
-                  No documents yet.{" "}
-                  <button
-                    onClick={openUpload}
-                    className="text-accent font-medium underline-offset-2 hover:underline"
-                  >
-                    Upload your first
-                  </button>
-                </p>
-              </div>
-            ) : (
-              recentDocs.map((doc) => <DocumentCard key={doc.id} doc={doc} />)
-            )}
-          </div>
-
-          {categoryCounts.length > 0 && (
-            <div className="flex flex-col gap-3 px-6">
+          <div className="lg:grid lg:grid-cols-[2fr_1fr] lg:gap-5 lg:items-start flex flex-col gap-6">
+            <div className="flex flex-col gap-3 px-6 lg:px-0 lg:bg-surface lg:rounded-2xl lg:border lg:border-border/60 lg:p-5">
               <div className="flex items-center justify-between">
-                <span className="text-lg font-semibold text-text-primary">
-                  Categories
+                <span className="text-base lg:text-[15px] font-semibold text-text-primary">
+                  Recently Added
                 </span>
                 <Link
                   to="/documents"
-                  className="text-[13px] font-medium text-accent"
+                  className="text-[13px] font-medium text-accent hover:underline"
                 >
                   See All
                 </Link>
               </div>
-              <div className="flex flex-col gap-3">
-                {Array.from({
-                  length: Math.ceil(categoryCounts.length / 2),
-                }).map((_, i) => {
-                  const a = categoryCounts[i * 2];
-                  const b = categoryCounts[i * 2 + 1];
-                  const sa = getCatStyle(a.name);
-                  const sb = b ? getCatStyle(b.name) : null;
-                  return (
-                    <div key={i} className="flex gap-3">
+              {recentDocs.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-8 gap-3">
+                  <Icon name="file-text" size={28} color="#94A3B8" />
+                  <p className="text-sm text-text-secondary">
+                    No documents yet.{" "}
+                    <button
+                      onClick={openUpload}
+                      className="text-accent font-medium underline-offset-2 hover:underline"
+                    >
+                      Upload your first
+                    </button>
+                  </p>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2 lg:divide-y lg:divide-border/40 lg:gap-0">
+                  {recentDocs.map((doc) => (
+                    <DocumentCard key={doc.id} doc={doc} />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {categoryCounts.length > 0 && (
+              <div className="flex flex-col gap-3 px-6 lg:px-0 lg:bg-surface lg:rounded-2xl lg:border lg:border-border/60 lg:p-5">
+                <div className="flex items-center justify-between">
+                  <span className="text-base lg:text-[15px] font-semibold text-text-primary">
+                    Categories
+                  </span>
+                  <Link
+                    to="/documents"
+                    className="text-[13px] font-medium text-accent hover:underline"
+                  >
+                    See All
+                  </Link>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  {categoryCounts.slice(0, 6).map((cat) => {
+                    const s = getCatStyle(cat.name);
+                    return (
                       <CategoryCard
+                        key={cat.name}
                         category={{
-                          id: a.name.toLowerCase(),
-                          name: a.name,
-                          icon: sa.icon,
-                          color: sa.color,
-                          bgColor: sa.bgColor,
-                          count: a.count,
+                          id: cat.name.toLowerCase(),
+                          name: cat.name,
+                          icon: s.icon,
+                          color: s.color,
+                          bgColor: s.bgColor,
+                          count: cat.count,
                         }}
                       />
-                      {b && sb && (
-                        <CategoryCard
-                          category={{
-                            id: b.name.toLowerCase(),
-                            name: b.name,
-                            icon: sb.icon,
-                            color: sb.color,
-                            bgColor: sb.bgColor,
-                            count: b.count,
-                          }}
-                        />
-                      )}
-                      {!b && <div className="flex-1" />}
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
     </div>

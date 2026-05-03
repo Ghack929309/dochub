@@ -4,6 +4,7 @@ import { TabBar } from "~/components/TabBar";
 import { BottomSheet } from "~/components/BottomSheet";
 import { ScanFAB } from "~/components/ScanFAB";
 import { UploadSheet } from "~/components/UploadSheet";
+import { DesktopSidebar } from "~/components/DesktopSidebar";
 import type { User } from "@supabase/supabase-js";
 
 export default function PlatformLayout() {
@@ -18,10 +19,20 @@ export default function PlatformLayout() {
   const closeUpload = useCallback(() => setUploadOpen(false), []);
 
   return (
-    <>
-      <Outlet context={{ user, accessToken, openUpload, setChildSheetOpen }} />
+    <div className="lg:flex lg:h-dvh lg:overflow-hidden">
+      <DesktopSidebar user={user} onUpload={openUpload} />
 
-      <ScanFAB accessToken={accessToken} onUpload={openUpload} hidden={childSheetOpen} />
+      <div className="lg:flex-1 lg:min-w-0 lg:overflow-hidden">
+        <Outlet
+          context={{ user, accessToken, openUpload, setChildSheetOpen }}
+        />
+      </div>
+
+      <ScanFAB
+        accessToken={accessToken}
+        onUpload={openUpload}
+        hidden={childSheetOpen}
+      />
       <TabBar />
 
       <BottomSheet
@@ -31,6 +42,6 @@ export default function PlatformLayout() {
       >
         <UploadSheet accessToken={accessToken} onClose={closeUpload} />
       </BottomSheet>
-    </>
+    </div>
   );
 }

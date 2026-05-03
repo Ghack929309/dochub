@@ -86,20 +86,20 @@ export default function Notifications({ loaderData }: Route.ComponentProps) {
   })();
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="min-h-screen lg:min-h-0 lg:h-dvh lg:overflow-y-auto bg-bg">
       {/* Header */}
-      <div className="flex items-center justify-between px-5 h-12">
-        <span className="text-[22px] font-bold text-text-primary">
+      <div className="flex items-center justify-between px-5 lg:px-10 h-12 lg:h-20 lg:max-w-7xl lg:mx-auto lg:w-full lg:border-b lg:border-border/50">
+        <span className="text-[22px] lg:text-[26px] font-bold text-text-primary">
           Notifications
         </span>
-        <button className="text-sm font-medium text-accent">
+        <button className="text-sm font-medium text-accent hover:underline">
           Mark all read
         </button>
       </div>
 
       {/* Active Processing Card */}
       {activeJobs.length > 0 && (
-        <div className="px-5 pt-4">
+        <div className="px-5 lg:px-10 lg:max-w-7xl lg:mx-auto lg:w-full pt-4 lg:pt-6">
           <div className="bg-surface rounded-2xl overflow-hidden">
             <div className="flex items-center gap-3.5 p-4">
               <div className="flex items-center justify-center w-12 h-14 rounded-lg bg-surface-2">
@@ -137,7 +137,7 @@ export default function Notifications({ loaderData }: Route.ComponentProps) {
       )}
 
       {/* Filter Chips */}
-      <div className="flex gap-2 px-5 py-4 overflow-x-auto scrollbar-hide">
+      <div className="flex gap-2 px-5 lg:px-10 lg:max-w-7xl lg:mx-auto lg:w-full py-4 overflow-x-auto scrollbar-hide">
         {filters.map((filter) => (
           <button
             key={filter}
@@ -154,7 +154,7 @@ export default function Notifications({ loaderData }: Route.ComponentProps) {
       </div>
 
       {/* Job List */}
-      <div className="flex flex-col px-5 pb-28">
+      <div className="flex flex-col px-5 lg:px-10 lg:max-w-7xl lg:mx-auto lg:w-full pb-28 lg:pb-10">
         {filteredJobs.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 gap-3">
             <Icon name="activity" size={28} color="#94A3B8" />

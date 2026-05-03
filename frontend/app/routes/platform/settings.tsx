@@ -210,18 +210,18 @@ export default function Settings() {
   }
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="min-h-screen lg:min-h-0 lg:h-dvh bg-bg flex flex-col overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-5 h-12">
-        <span className="text-[22px] font-bold text-text-primary">
+      <div className="flex items-center justify-between px-5 lg:px-10 h-12 lg:h-20 lg:max-w-7xl lg:mx-auto lg:w-full lg:border-b lg:border-border/50 shrink-0">
+        <span className="text-[22px] lg:text-[26px] font-bold text-text-primary">
           Settings
         </span>
       </div>
 
-      <div className="overflow-y-auto pb-32 scrollbar-hide">
-        <div className="flex flex-col gap-6 px-5 py-4">
+      <div className="overflow-y-auto pb-32 lg:pb-10 scrollbar-hide flex-1">
+        <div className="flex flex-col gap-6 px-5 lg:px-10 lg:max-w-7xl lg:mx-auto lg:w-full py-4 lg:py-8 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-6">
           {/* Profile Header */}
-          <div className="flex flex-col items-center gap-3 bg-linear-to-b from-surface to-bg rounded-2xl p-5">
+          <div className="lg:col-span-2 flex flex-col items-center gap-3 bg-linear-to-b from-surface to-bg rounded-2xl p-5 lg:border lg:border-border/60">
             {avatarUrl ? (
               <img
                 src={avatarUrl}
@@ -495,12 +495,12 @@ export default function Settings() {
           </div>
 
           {/* Version */}
-          <p className="text-xs text-text-muted text-center">
+          <p className="lg:col-span-2 text-xs text-text-muted text-center">
             DocOrganizer v1.0.0 · {user.email ?? ""}
           </p>
 
           {/* Log Out */}
-          <Form method="post" action="/auth/logout">
+          <Form method="post" action="/auth/logout" className="lg:col-span-2 lg:hidden">
             <button
               type="submit"
               className="flex w-full items-center justify-center h-13 rounded-xl border-[1.5px] border-danger"

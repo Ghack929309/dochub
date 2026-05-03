@@ -341,13 +341,15 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-bg">
-      <div className="flex items-center gap-3 h-14 shrink-0 px-4 bg-bg/95 backdrop-blur-sm border-b border-border/50">
+      <div className="flex items-center gap-3 h-14 lg:h-20 shrink-0 px-4 lg:px-10 lg:max-w-7xl lg:mx-auto lg:w-full bg-bg/95 backdrop-blur-sm border-b border-border/50">
         <BackButton />
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-text-primary truncate">
+          <p className="text-sm lg:text-[22px] lg:font-bold font-semibold text-text-primary truncate">
             {doc.title}
           </p>
-          <p className="text-[11px] text-text-muted truncate">{doc.filename}</p>
+          <p className="text-[11px] lg:text-[13px] text-text-muted truncate">
+            {doc.filename}
+          </p>
         </div>
         {(doc.status === "READY" || doc.status === "FAILED") && (
           <button
@@ -399,8 +401,8 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        <div className="flex flex-col gap-5 px-4 pt-4 pb-6">
-          <div className="relative bg-surface rounded-2xl overflow-hidden">
+        <div className="lg:max-w-7xl lg:mx-auto lg:w-full lg:px-10 lg:grid lg:grid-cols-[1.6fr_1fr] lg:gap-6 flex flex-col gap-5 px-4 pt-4 pb-6 lg:pt-6 lg:pb-10">
+          <div className="lg:col-start-1 relative bg-surface rounded-2xl overflow-hidden lg:min-h-120">
             {isProcessing ? (
               <div className="h-65 flex flex-col items-center justify-center gap-3">
                 <div className="w-12 h-12 border-2 border-accent border-t-transparent rounded-full animate-spin" />
@@ -504,6 +506,7 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
             )}
           </div>
 
+          <div className="lg:col-start-2 lg:row-start-1 flex flex-col gap-5">
           <div className="flex gap-3">
             <div
               className="flex-1 flex items-center gap-3 rounded-2xl p-3.5"
@@ -685,10 +688,38 @@ export default function DocumentDetail({ loaderData }: Route.ComponentProps) {
               </span>
             </button>
           </div>
+
+          <div className="hidden lg:flex gap-2.5">
+            <button
+              onClick={handleShare}
+              disabled={!fileUrl || sharing}
+              className="flex-1 flex items-center justify-center gap-2 h-12 rounded-2xl border-[1.5px] border-border hover:bg-surface transition-colors disabled:opacity-40"
+            >
+              <Icon name="share" size={18} color="#94A3B8" />
+              <span className="text-[15px] font-semibold text-text-secondary">
+                {sharing
+                  ? "Sharing..."
+                  : shareCopied
+                    ? "Link Copied"
+                    : "Share"}
+              </span>
+            </button>
+            <button
+              onClick={handleDelete}
+              disabled={deleting}
+              className="flex-1 flex items-center justify-center gap-2 h-12 rounded-2xl border-[1.5px] border-red-500/30 hover:bg-red-500/10 transition-colors disabled:opacity-50"
+            >
+              <Icon name="trash-2" size={18} color="#F87171" />
+              <span className="text-[15px] font-semibold text-red-400">
+                {deleting ? "Deleting..." : "Delete"}
+              </span>
+            </button>
+          </div>
+          </div>
         </div>
       </div>
 
-      <div className="shrink-0 border-t border-border/50 bg-bg/95 px-4 pt-3 pb-28 backdrop-blur-sm">
+      <div className="shrink-0 border-t border-border/50 bg-bg/95 px-4 pt-3 pb-28 backdrop-blur-sm lg:hidden">
         <div className="flex gap-2.5">
           <button
             onClick={handleShare}

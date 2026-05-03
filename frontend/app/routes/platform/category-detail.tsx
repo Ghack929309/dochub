@@ -269,10 +269,10 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
   return (
     <div className="flex flex-col h-dvh bg-bg overflow-hidden">
       <div
-        className="flex flex-col items-center justify-center gap-2.5 px-6 py-6 shrink-0"
+        className="flex flex-col items-center justify-center gap-2.5 px-6 lg:px-10 py-6 lg:py-10 lg:flex-row lg:items-center lg:gap-5 lg:max-w-7xl lg:mx-auto lg:w-full shrink-0"
         style={{ backgroundColor: style.bgColor, minHeight: 160 }}
       >
-        <div className="flex items-center w-full">
+        <div className="flex items-center w-full lg:hidden">
           <Link
             to="/dashboard"
             className="w-10 h-10 flex items-center justify-center"
@@ -296,21 +296,23 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
         </div>
 
         <div
-          className="w-14 h-14 rounded-2xl flex items-center justify-center"
+          className="w-14 h-14 lg:w-16 lg:h-16 rounded-2xl flex items-center justify-center"
           style={{ backgroundColor: `${style.color}20` }}
         >
           <Icon name={style.icon} size={28} color={style.color} />
         </div>
 
-        <h1 className="text-2xl font-bold text-text-primary tracking-tight">
-          {displayName} Documents
-        </h1>
-        <p className="text-sm font-medium text-text-secondary">
-          {totalCount} document{totalCount !== 1 ? "s" : ""}
-        </p>
+        <div className="flex flex-col items-center lg:items-start gap-1">
+          <h1 className="text-2xl lg:text-[28px] font-bold text-text-primary tracking-tight">
+            {displayName} Documents
+          </h1>
+          <p className="text-sm font-medium text-text-secondary">
+            {totalCount} document{totalCount !== 1 ? "s" : ""}
+          </p>
+        </div>
       </div>
 
-      <div className="flex items-center justify-between h-12 px-6 shrink-0">
+      <div className="flex items-center justify-between h-12 lg:h-14 px-6 lg:px-10 lg:max-w-7xl lg:mx-auto lg:w-full shrink-0">
         <div className="flex items-center gap-2 rounded-full border border-border bg-surface px-1 py-1">
           <button
             onClick={() => setViewMode("list")}
@@ -368,7 +370,7 @@ export default function CategoryDetail({ loaderData }: Route.ComponentProps) {
         </button>
       </div>
 
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto pb-28">
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto pb-28 lg:pb-10">
         {displayedDocs.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 gap-4">
             <div className="w-16 h-16 rounded-full bg-surface flex items-center justify-center">
