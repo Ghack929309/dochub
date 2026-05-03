@@ -29,13 +29,18 @@ ENV VITE_SCANBOT_LICENSE_KEY=$VITE_SCANBOT_LICENSE_KEY
 # react-router CLI), causing "react-router: not found" at build time.
 COPY ./package.json ./package-lock.json /app/
 WORKDIR /app
-RUN npm ci
+# Force NODE_ENV=development so npm ci always installs devDependencies.
+# Coolify may pass NODE_ENV=production at build time, which causes npm ci
+# to skip devDeps (including @react-router/dev → react-router binary).
+RUN NODE_ENV=development npm ci
 
 COPY . /app/
 
 # Generate Prisma client before building (schema output is prisma/generated/prisma)
 RUN npx prisma generate
-RUN npm run build
+# Use npx to invoke react-router directly from node_modules/.bin, bypassing
+# any PATH injection issues that affect `npm run build` in CI environments.
+RUN npx react-router build
 
 
 ## ─── Stage 4: production runtime ─────────────────────────────────────────────
