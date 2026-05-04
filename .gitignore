@@ -14,4 +14,4 @@ node_modules/
 # OS
 .DS_Store
 
-graphify-out/
+graphify-out
