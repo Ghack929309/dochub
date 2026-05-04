@@ -94,7 +94,11 @@ ENV HF_DATASETS_OFFLINE=1
 
 EXPOSE 8000
 
-# Default command: API server
+# Default command: API server.
+# --workers 4: spawns 4 independent processes each with their own event loop,
+#   so one blocking Supabase/OpenAI call can't stall requests in other workers.
+# --loop uvloop: 2-4x faster event loop (already installed via uvicorn[standard]).
 # For the PGMQ worker, override this CMD in Coolify:
 #   python -m backend.worker
-CMD ["uvicorn", "backend.app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "backend.app:app", "--host", "0.0.0.0", "--port", "8000", \
+     "--workers", "4", "--loop", "uvloop", "--timeout-graceful-shutdown", "10"]
