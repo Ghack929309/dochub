@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import {
@@ -13,18 +14,15 @@ import { CategoryCard } from '@/components/CategoryCard';
 import { DocRow } from '@/components/DocRow';
 import { SectionHeader } from '@/components/SectionHeader';
 import { Colors } from '@/constants/Colors';
+import { MOCK_DOCS } from '@/constants/MockData';
 
-const recentDocs = [
-  { title: 'W-2 Form 2024', category: 'Tax', date: 'Feb 15' },
-  { title: 'Chase Statement', category: 'Banking', date: 'Jan 31' },
-  { title: 'Lease Agreement', category: 'Legal', date: 'Jan 15' },
-];
+const recentDocs = MOCK_DOCS.slice(0, 4);
 
 const categories = [
-  { name: 'Tax', count: 24 },
-  { name: 'Banking', count: 31 },
-  { name: 'Legal', count: 18 },
-  { name: 'Medical', count: 12 },
+  { name: 'Tax',        count: 24 },
+  { name: 'Banking',    count: 31 },
+  { name: 'Legal',      count: 18 },
+  { name: 'Medical',    count: 12 },
 ];
 
 function StatCard({
@@ -64,12 +62,16 @@ export default function HomeScreen() {
               <Text style={styles.subGreeting}>Have a productive day</Text>
             </View>
           </View>
-          <TouchableOpacity style={styles.bellButton} activeOpacity={0.7}>
+          <TouchableOpacity
+            style={styles.bellButton}
+            activeOpacity={0.7}
+            onPress={() => router.push('/(tabs)/activity')}
+          >
             <Ionicons name="notifications-outline" size={22} color={Colors.textSec} />
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity style={styles.searchBar} activeOpacity={0.8}>
+        <TouchableOpacity style={styles.searchBar} activeOpacity={0.8} onPress={() => router.push('/(tabs)/search')}>
           <Ionicons name="search-outline" size={18} color={Colors.textMuted} style={styles.searchIcon} />
           <Text style={styles.searchPlaceholder}>Ask anything...</Text>
           <Ionicons name="sparkles" size={18} color={Colors.accent} />
@@ -81,32 +83,33 @@ export default function HomeScreen() {
           <StatCard icon="cloud-outline" value="3" label="Sources" />
         </View>
 
-        <SectionHeader title="Recently Added" action="See All" />
+        <SectionHeader title="Recently Added" action="See All" onAction={() => router.push('/(tabs)/documents')} />
         {recentDocs.map((doc) => (
           <DocRow
-            key={doc.title}
+            key={doc.id}
             title={doc.title}
             category={doc.category}
             date={doc.date}
+            onPress={() => router.push(`/document/${doc.id}`)}
           />
         ))}
 
-        <SectionHeader title="Categories" action="See All" />
+        <SectionHeader title="Categories" action="See All" onAction={() => router.push('/(tabs)/documents')} />
         <View style={styles.categoryGrid}>
           <View style={styles.categoryRow}>
-            <CategoryCard name={categories[0].name} count={categories[0].count} />
-            <CategoryCard name={categories[1].name} count={categories[1].count} />
+            <CategoryCard name={categories[0].name} count={categories[0].count} onPress={() => router.push(`/category/${categories[0].name}`)} />
+            <CategoryCard name={categories[1].name} count={categories[1].count} onPress={() => router.push(`/category/${categories[1].name}`)} />
           </View>
           <View style={styles.categoryRow}>
-            <CategoryCard name={categories[2].name} count={categories[2].count} />
-            <CategoryCard name={categories[3].name} count={categories[3].count} />
+            <CategoryCard name={categories[2].name} count={categories[2].count} onPress={() => router.push(`/category/${categories[2].name}`)} />
+            <CategoryCard name={categories[3].name} count={categories[3].count} onPress={() => router.push(`/category/${categories[3].name}`)} />
           </View>
         </View>
 
         <View style={styles.bottomPad} />
       </ScrollView>
 
-      <TouchableOpacity style={styles.fab} activeOpacity={0.85}>
+      <TouchableOpacity style={styles.fab} activeOpacity={0.85} onPress={() => router.push('/upload')}>
         <Ionicons name="add" size={24} color={Colors.textPrimary} />
       </TouchableOpacity>
     </SafeAreaView>

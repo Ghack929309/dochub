@@ -8,7 +8,7 @@ type Props = {
   category: string;
   date: string;
   size?: string;
-  source?: 'cloud' | 'mail' | 'phone';
+  source?: 'cloud' | 'mail' | 'phone' | 'scan';
   onPress?: () => void;
 };
 
@@ -21,6 +21,7 @@ export function DocRow({ title, category, date, size, source, onPress }: Props) 
   const sourceIcon = (): keyof typeof Ionicons.glyphMap => {
     if (source === 'mail') return 'mail-outline';
     if (source === 'phone') return 'phone-portrait-outline';
+    if (source === 'scan') return 'scan-outline';
     return 'cloud-outline';
   };
 

@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import {
@@ -11,15 +11,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '@/constants/Colors';
+import { MOCK_DOCS } from '@/constants/MockData';
 
-const INFO_GRID = [
-  { label: 'CATEGORY', value: 'Tax' },
-  { label: 'DOCUMENT DATE', value: 'March 15, 2023' },
-  { label: 'AMOUNTS', value: '$6,200.00' },
-  { label: 'ISSUING ORGANIZATION', value: 'Canada Revenue Agency' },
-  { label: 'DOCUMENT TYPE', value: 'Tax Form' },
-  { label: 'SOURCE', value: 'Gmail Import' },
-];
+const DOC_META: Record<string, { grid: {label:string;value:string}[]; entities: {icon:string;label:string}[] }> = {
+  '1':  { grid: [{ label:'CATEGORY', value:'Tax' },{ label:'DOCUMENT DATE', value:'Mar 15, 2023' },{ label:'AMOUNTS', value:'$52,000.00' },{ label:'ISSUING ORG', value:'Canada Revenue Agency' },{ label:'DOCUMENT TYPE', value:'Tax Slip T4' },{ label:'SOURCE', value:'Gmail Import' }], entities: [{ icon:'🏢', label:'Organization'},{ icon:'📅', label:'Date'},{ icon:'💲', label:'Currency'},{ icon:'📝', label:'Tax Year'}] },
+  '2':  { grid: [{ label:'CATEGORY', value:'Banking' },{ label:'STATEMENT DATE', value:'Jan 31, 2024' },{ label:'BALANCE', value:'$4,230.58' },{ label:'INSTITUTION', value:'Chase Bank' },{ label:'ACCOUNT TYPE', value:'Chequing' },{ label:'SOURCE', value:'Gmail Import' }], entities: [{ icon:'🏦', label:'Bank'},{ icon:'💳', label:'Account'},{ icon:'💰', label:'Balance'},{ icon:'📅', label:'Date'}] },
+  '3':  { grid: [{ label:'CATEGORY', value:'Legal' },{ label:'START DATE', value:'Feb 1, 2024' },{ label:'MONTHLY RENT', value:'$2,400.00' },{ label:'LANDLORD', value:'Properties Inc.' },{ label:'DOCUMENT TYPE', value:'Lease Agreement' },{ label:'SOURCE', value:'Cloud Upload' }], entities: [{ icon:'👤', label:'Parties'},{ icon:'📅', label:'Dates'},{ icon:'💲', label:'Amounts'},{ icon:'📋', label:'Terms'}] },
+  default: { grid: [{ label:'CATEGORY', value:'General' },{ label:'DATE', value:'Jan 1, 2024' },{ label:'TYPE', value:'Document' },{ label:'SOURCE', value:'Upload' },{ label:'SIZE', value:'1.2 MB' },{ label:'STATUS', value:'Ready' }], entities: [{ icon:'📄', label:'Document'},{ icon:'📅', label:'Date'}] },
+};
 
 const ENTITIES = [
   { icon: '🏢', label: 'Organization' },
@@ -44,6 +43,12 @@ function DocumentPreview() {
 }
 
 export default function DocumentDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const doc = MOCK_DOCS.find((d) => d.id === id) ?? MOCK_DOCS[0];
+  const meta = DOC_META[id ?? ''] ?? DOC_META['default'];
+  const INFO_GRID = meta.grid;
+  const ENTITIES = meta.entities;
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar style="light" />
@@ -51,7 +56,7 @@ export default function DocumentDetailScreen() {
         <TouchableOpacity style={styles.navButton} onPress={() => router.back()} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={22} color={Colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.navTitle} numberOfLines={1}>T4 Statement 2023</Text>
+        <Text style={styles.navTitle} numberOfLines={1}>{doc.title}</Text>
         <TouchableOpacity style={styles.navButton} activeOpacity={0.7}>
           <Ionicons name="ellipsis-horizontal" size={22} color={Colors.textPrimary} />
         </TouchableOpacity>

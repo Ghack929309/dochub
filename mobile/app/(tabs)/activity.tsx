@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
 import {
@@ -143,7 +144,12 @@ export default function ActivityScreen() {
         showsVerticalScrollIndicator={false}
       >
         {NOTIFICATIONS.map((n) => (
-          <TouchableOpacity key={n.id} style={styles.notifRow} activeOpacity={0.75}>
+          <TouchableOpacity
+            key={n.id}
+            style={styles.notifRow}
+            activeOpacity={0.75}
+            onPress={() => n.id === '1' || n.id === '2' ? router.push('/document/1') : undefined}
+          >
             <View style={[styles.notifIcon, { backgroundColor: n.iconBg }]}>
               <Ionicons name={n.icon} size={18} color={n.iconColor} />
             </View>

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
 import {
@@ -125,7 +126,11 @@ export default function LoginScreen() {
             )}
           </View>
 
-          <TouchableOpacity style={styles.continueButton} activeOpacity={0.85}>
+          <TouchableOpacity
+            style={styles.continueButton}
+            activeOpacity={0.85}
+            onPress={() => router.replace('/(tabs)')}
+          >
             <Text style={styles.continueText}>Continue</Text>
           </TouchableOpacity>
 

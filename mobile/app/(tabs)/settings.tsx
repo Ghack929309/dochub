@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import {
@@ -161,7 +162,7 @@ export default function SettingsScreen() {
           />
         </View>
 
-        <TouchableOpacity style={styles.signOutButton} activeOpacity={0.8}>
+        <TouchableOpacity style={styles.signOutButton} activeOpacity={0.8} onPress={() => router.replace('/(auth)/login')}>
           <Ionicons name="log-out-outline" size={18} color={Colors.danger} />
           <Text style={styles.signOutText}>Sign Out</Text>
         </TouchableOpacity>

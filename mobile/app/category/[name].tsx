@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
 import {
@@ -11,20 +11,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CAT_COLORS, Colors } from '@/constants/Colors';
-
-const DOCS = [
-  { title: 'T4 Statement 2023', date: 'Feb 28, 2024', size: '1.2 MB' },
-  { title: 'Notice of Assessment', date: 'Apr 15, 2024', size: '845 KB' },
-  { title: 'Property Tax Receipt', date: 'Jan 12, 2024', size: '2.1 MB' },
-  { title: 'RRSP Contribution', date: 'Mar 1, 2024', size: '560 KB' },
-  { title: 'Charitable Donation', date: 'Dec 28, 2023', size: '390 KB' },
-  { title: 'Tax Return 2022', date: 'Apr 30, 2023', size: '3.4 MB' },
-];
+import { MOCK_DOCS } from '@/constants/MockData';
 
 export default function CategoryDetailScreen() {
+  const { name } = useLocalSearchParams<{ name: string }>();
   const [isGridView, setIsGridView] = useState(false);
-  const categoryName = 'Tax';
+  const categoryName = (name ?? 'Tax') as string;
   const meta = CAT_COLORS[categoryName as keyof typeof CAT_COLORS] ?? CAT_COLORS['Tax'];
+  const DOCS = MOCK_DOCS.filter((d) => d.category === categoryName);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -43,8 +37,8 @@ export default function CategoryDetailScreen() {
         <View style={[styles.heroIcon, { backgroundColor: meta.bg }]}>
           <Ionicons name={meta.icon as keyof typeof Ionicons.glyphMap} size={28} color={meta.color} />
         </View>
-        <Text style={styles.heroTitle}>Tax Documents</Text>
-        <Text style={styles.heroCount}>23 documents</Text>
+        <Text style={styles.heroTitle}>{categoryName} Documents</Text>
+        <Text style={styles.heroCount}>{DOCS.length} document{DOCS.length !== 1 ? 's' : ''}</Text>
       </View>
 
       <View style={styles.toolbar}>
@@ -73,9 +67,10 @@ export default function CategoryDetailScreen() {
       >
         {DOCS.map((doc, index) => (
           <TouchableOpacity
-            key={doc.title}
+            key={doc.id}
             style={[styles.docRow, index === DOCS.length - 1 && styles.docRowLast]}
             activeOpacity={0.75}
+            onPress={() => router.push(`/document/${doc.id}`)}
           >
             <View style={[styles.docIcon, { backgroundColor: meta.bg }]}>
               <Ionicons name={meta.icon as keyof typeof Ionicons.glyphMap} size={18} color={meta.color} />

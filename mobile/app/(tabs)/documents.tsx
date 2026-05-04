@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
 import {
@@ -11,26 +12,17 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DocRow } from '@/components/DocRow';
 import { Colors } from '@/constants/Colors';
+import { MOCK_DOCS } from '@/constants/MockData';
 
-type CategoryFilter = 'All' | 'Tax' | 'Banking' | 'Legal' | 'Medical' | 'Employment';
+type CategoryFilter = 'All' | 'Tax' | 'Banking' | 'Legal' | 'Medical' | 'Employment' | 'Government' | 'Receipts';
 
-const FILTERS: CategoryFilter[] = ['All', 'Tax', 'Banking', 'Legal', 'Medical', 'Employment'];
-
-const DOCS = [
-  { title: 'T4 Statement 2023', category: 'Tax', date: 'Feb 28, 2024', source: 'mail' as const },
-  { title: 'Chase Statement Jan', category: 'Banking', date: 'Jan 31, 2024', source: 'cloud' as const },
-  { title: 'Lease Agreement', category: 'Legal', date: 'Jan 15, 2024', source: 'cloud' as const },
-  { title: 'Medical Report', category: 'Medical', date: 'Dec 12, 2023', source: 'phone' as const },
-  { title: 'Notice of Assessment', category: 'Tax', date: 'Apr 15, 2024', source: 'mail' as const },
-  { title: 'Employment Contract', category: 'Employment', date: 'Mar 1, 2024', source: 'cloud' as const },
-  { title: 'Property Tax Receipt', category: 'Tax', date: 'Jan 12, 2024', source: 'mail' as const },
-];
+const FILTERS: CategoryFilter[] = ['All', 'Tax', 'Banking', 'Legal', 'Medical', 'Employment', 'Government', 'Receipts'];
 
 export default function DocumentsScreen() {
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>('All');
   const [isGridView, setIsGridView] = useState(false);
 
-  const filtered = activeFilter === 'All' ? DOCS : DOCS.filter((d) => d.category === activeFilter);
+  const filtered = activeFilter === 'All' ? MOCK_DOCS : MOCK_DOCS.filter((d) => d.category === activeFilter);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -90,15 +82,24 @@ export default function DocumentsScreen() {
       >
         {filtered.map((doc) => (
           <DocRow
-            key={doc.title}
+            key={doc.id}
             title={doc.title}
             category={doc.category}
             date={doc.date}
+            size={doc.size}
             source={doc.source}
+            onPress={() => router.push(`/document/${doc.id}`)}
           />
         ))}
         <View style={styles.bottomPad} />
       </ScrollView>
+      <TouchableOpacity
+        style={styles.fab}
+        activeOpacity={0.85}
+        onPress={() => router.push('/upload')}
+      >
+        <Ionicons name="add" size={24} color="#FFFFFF" />
+      </TouchableOpacity>
     </SafeAreaView>
   );
 }
@@ -195,5 +196,21 @@ const styles = StyleSheet.create({
   },
   bottomPad: {
     height: 80,
+  },
+  fab: {
+    position: 'absolute',
+    bottom: 100,
+    right: 20,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: Colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: Colors.accent,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    elevation: 8,
   },
 });

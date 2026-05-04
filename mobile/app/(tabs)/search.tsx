@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -10,7 +11,9 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { DocRow } from '@/components/DocRow';
 import { Colors } from '@/constants/Colors';
+import { MOCK_DOCS } from '@/constants/MockData';
 
 const RECENT_SEARCHES = [
   'T4 forms 2023',
@@ -29,20 +32,41 @@ const SUGGESTIONS = [
 ];
 
 export default function SearchScreen() {
+  const [query, setQuery] = useState('');
+
+  const results = query.trim().length > 1
+    ? MOCK_DOCS.filter((d) =>
+        d.title.toLowerCase().includes(query.toLowerCase()) ||
+        d.category.toLowerCase().includes(query.toLowerCase()),
+      )
+    : [];
+
+  const showResults = query.trim().length > 1;
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="light" />
       <View style={styles.searchBar}>
-        <Ionicons name="arrow-back" size={22} color={Colors.textSec} />
+        <TouchableOpacity onPress={() => router.back()} activeOpacity={0.7}>
+          <Ionicons name="arrow-back" size={22} color={Colors.textSec} />
+        </TouchableOpacity>
         <TextInput
           style={styles.input}
           placeholder="Search your documents..."
           placeholderTextColor={Colors.textMuted}
-          autoFocus
+          value={query}
+          onChangeText={setQuery}
           autoCorrect={false}
           autoCapitalize="none"
+          returnKeyType="search"
         />
-        <Ionicons name="sparkles" size={20} color={Colors.accent} />
+        {query.length > 0 ? (
+          <TouchableOpacity onPress={() => setQuery('')} activeOpacity={0.7}>
+            <Ionicons name="close-circle" size={18} color={Colors.textMuted} />
+          </TouchableOpacity>
+        ) : (
+          <Ionicons name="sparkles" size={20} color={Colors.accent} />
+        )}
       </View>
 
       <ScrollView
@@ -51,26 +75,65 @@ export default function SearchScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.sectionLabel}>RECENT SEARCHES</Text>
-        <View style={styles.recentList}>
-          {RECENT_SEARCHES.map((q) => (
-            <TouchableOpacity key={q} style={styles.recentRow} activeOpacity={0.7}>
-              <Ionicons name="time-outline" size={18} color={Colors.textMuted} />
-              <Text style={styles.recentText}>{q}</Text>
-              <Ionicons name="arrow-forward-outline" size={16} color={Colors.textMuted} />
-            </TouchableOpacity>
-          ))}
-        </View>
+        {showResults ? (
+          <>
+            <Text style={styles.sectionLabel}>
+              {results.length} RESULT{results.length !== 1 ? 'S' : ''} FOR "{query.toUpperCase()}"
+            </Text>
+            {results.length > 0 ? (
+              results.map((doc) => (
+                <DocRow
+                  key={doc.id}
+                  title={doc.title}
+                  category={doc.category}
+                  date={doc.date}
+                  size={doc.size}
+                  source={doc.source}
+                  onPress={() => router.push(`/document/${doc.id}`)}
+                />
+              ))
+            ) : (
+              <View style={styles.emptyState}>
+                <Ionicons name="search-outline" size={40} color={Colors.textMuted} />
+                <Text style={styles.emptyTitle}>No documents found</Text>
+                <Text style={styles.emptyDesc}>Try different keywords or browse by category</Text>
+              </View>
+            )}
+          </>
+        ) : (
+          <>
+            <Text style={styles.sectionLabel}>RECENT SEARCHES</Text>
+            <View style={styles.recentList}>
+              {RECENT_SEARCHES.map((q, i) => (
+                <TouchableOpacity
+                  key={q}
+                  style={[styles.recentRow, i === RECENT_SEARCHES.length - 1 && styles.recentRowLast]}
+                  onPress={() => setQuery(q)}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="time-outline" size={18} color={Colors.textMuted} />
+                  <Text style={styles.recentText}>{q}</Text>
+                  <Ionicons name="arrow-forward-outline" size={16} color={Colors.textMuted} />
+                </TouchableOpacity>
+              ))}
+            </View>
 
-        <Text style={styles.sectionLabel}>TRY ASKING...</Text>
-        <View style={styles.suggestionsGrid}>
-          {SUGGESTIONS.map((s) => (
-            <TouchableOpacity key={s} style={styles.suggestionChip} activeOpacity={0.75}>
-              <Ionicons name="sparkles" size={14} color={Colors.accent} style={styles.chipIcon} />
-              <Text style={styles.suggestionText}>{s}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+            <Text style={styles.sectionLabel}>TRY ASKING...</Text>
+            <View style={styles.suggestionsGrid}>
+              {SUGGESTIONS.map((s) => (
+                <TouchableOpacity
+                  key={s}
+                  style={styles.suggestionChip}
+                  onPress={() => setQuery(s)}
+                  activeOpacity={0.75}
+                >
+                  <Ionicons name="sparkles" size={14} color={Colors.accent} style={styles.chipIcon} />
+                  <Text style={styles.suggestionText}>{s}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </>
+        )}
 
         <View style={styles.bottomPad} />
       </ScrollView>
@@ -79,9 +142,7 @@ export default function SearchScreen() {
 }
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
+  flex: { flex: 1 },
   container: {
     flex: 1,
     backgroundColor: Colors.bg,
@@ -128,6 +189,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
   },
+  recentRowLast: {
+    borderBottomWidth: 0,
+  },
   recentText: {
     flex: 1,
     fontSize: 15,
@@ -159,7 +223,21 @@ const styles = StyleSheet.create({
     color: Colors.textSec,
     lineHeight: 18,
   },
-  bottomPad: {
-    height: 80,
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: 48,
+    gap: 12,
   },
+  emptyTitle: {
+    fontSize: 17,
+    fontWeight: '600',
+    color: Colors.textSec,
+  },
+  emptyDesc: {
+    fontSize: 14,
+    color: Colors.textMuted,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  bottomPad: { height: 80 },
 });
