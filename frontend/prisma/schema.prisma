@@ -192,6 +192,39 @@ model IngestionJob {
   @@map("ingestion_jobs")
 }
 
+enum ReindexJobStatus {
+  PENDING
+  RUNNING
+  PAUSED
+  CANCELLED
+  COMPLETED
+  FAILED
+}
+
+model ReindexJobRun {
+  id            String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  msgId         BigInt?          @map("msg_id")
+  runLabel      String           @default("manual") @map("run_label")
+  triggeredBy   String?          @map("triggered_by") @db.Uuid
+  status        ReindexJobStatus @default(PENDING)
+  totalDocs     Int              @default(0) @map("total_docs")
+  processedDocs Int              @default(0) @map("processed_docs")
+  skippedDocs   Int              @default(0) @map("skipped_docs")
+  failedDocs    Int              @default(0) @map("failed_docs")
+  totalTokens   BigInt           @default(0) @map("total_tokens")
+  controlSignal String?          @map("control_signal")
+  errorMessage  String?          @map("error_message")
+  startedAt     DateTime?        @map("started_at")
+  completedAt   DateTime?        @map("completed_at")
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([triggeredBy])
+  @@index([createdAt(sort: Desc)])
+  @@map("reindex_job_runs")
+}
+
 model ConnectedSource {
   id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId           String        @map("user_id") @db.Uuid

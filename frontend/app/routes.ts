@@ -42,6 +42,7 @@ export default [
       route("admin/accounts", "routes/admin/accounts.tsx"),
       route("admin/documents", "routes/admin/documents.tsx"),
       route("admin/pipeline", "routes/admin/pipeline.tsx"),
+      route("admin/reindex", "routes/admin/reindex.tsx"),
       route("admin/audit", "routes/admin/audit.tsx"),
       route("admin/health", "routes/admin/health.tsx"),
     ]),

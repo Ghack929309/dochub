@@ -8,7 +8,6 @@ from backend.services.document_service import DocumentService
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
-
 def _get_job_service() -> JobService:
     return JobService(supabase=get_supabase_client())
 
@@ -16,6 +15,215 @@ def _get_job_service() -> JobService:
 def _get_doc_service() -> DocumentService:
     return DocumentService(supabase=get_supabase_client())
 
+
+# ── Reindex routes (literal paths) must be declared BEFORE /{document_id}/* ──
+
+@router.post("/reindex")
+async def trigger_reindex(request: Request):
+    """Trigger re-indexing of all documents with current embedding model.
+
+    Accepts either a valid user JWT or the SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_ANON_KEY) as Bearer token.
+    """
+    auth_header = request.headers.get("authorization", "")
+    if not auth_header.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing authorization header")
+
+    token = auth_header.split(" ", 1)[1]
+    settings = get_settings()
+
+    # Determine who's calling
+    user_id: str | None = None
+    is_service = token == settings.supabase_key
+
+    if not is_service:
+        # Normal user JWT validation
+        from backend.auth import get_current_user as _auth
+        user = await _auth(request)
+        user_id = user.id
+
+    # Block if a job is already PENDING or RUNNING
+    supabase = get_supabase_client()
+    existing = (
+        supabase.table("reindex_job_runs")
+        .select("id, status")
+        .in_("status", ["PENDING", "RUNNING", "PAUSED"])
+        .limit(1)
+        .execute()
+    )
+    if existing.data:
+        active = existing.data[0]
+        raise HTTPException(
+            status_code=409,
+            detail=f"A reindex job is already active (id={active['id']}, status={active['status']})",
+        )
+
+    # Create a tracking row first
+    row = (
+        supabase.table("reindex_job_runs")
+        .insert({"run_label": "manual", "triggered_by": user_id, "status": "PENDING"})
+        .execute()
+    )
+    job_row = row.data[0] if row.data else {}
+    job_run_id = job_row.get("id")
+
+    # Enqueue PGMQ message carrying the tracking row ID
+    msg_id = await send_job("reindex_jobs", {"run": "manual", "job_run_id": job_run_id})
+
+    # Patch the tracking row with the message ID
+    if job_run_id:
+        supabase.table("reindex_job_runs").update({"msg_id": msg_id}).eq("id", job_run_id).execute()
+
+    return {"job_id": job_run_id, "msg_id": str(msg_id), "status": "queued"}
+
+
+@router.get("/reindex/status")
+async def get_reindex_status(request: Request):
+    """Return the current or most recent reindex job (for the calling user or admin)."""
+    auth_header = request.headers.get("authorization", "")
+    if not auth_header.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing authorization header")
+
+    token = auth_header.split(" ", 1)[1]
+    settings = get_settings()
+    is_service = token == settings.supabase_key
+
+    user_id: str | None = None
+    if not is_service:
+        from backend.auth import get_current_user as _auth
+        user = await _auth(request)
+        user_id = user.id
+
+    supabase = get_supabase_client()
+
+    # Admin/service sees global latest; regular user sees their own
+    query = (
+        supabase.table("reindex_job_runs")
+        .select("*")
+        .order("created_at", desc=True)
+        .limit(1)
+    )
+    if user_id and not is_service:
+        # Try to find active job first, then latest of any status
+        active = (
+            supabase.table("reindex_job_runs")
+            .select("*")
+            .in_("status", ["PENDING", "RUNNING", "PAUSED"])
+            .order("created_at", desc=True)
+            .limit(1)
+            .execute()
+        )
+        if active.data:
+            return active.data[0]
+        query = query.eq("triggered_by", user_id)
+
+    result = query.execute()
+    if not result.data:
+        return {"status": "idle"}
+    return result.data[0]
+
+
+@router.get("/reindex/admin")
+async def admin_list_reindex_jobs(
+    request: Request,
+    limit: int = 50,
+    offset: int = 0,
+):
+    """Admin: list all reindex jobs across all users."""
+    from backend.auth import get_current_user as _auth
+    user = await _auth(request)
+    if not (user.app_metadata or {}).get("is_admin"):
+        raise HTTPException(status_code=403, detail="Admin only")
+
+    supabase = get_supabase_client()
+    result = (
+        supabase.table("reindex_job_runs")
+        .select("*")
+        .order("created_at", desc=True)
+        .range(offset, offset + limit - 1)
+        .execute()
+    )
+    total_result = supabase.table("reindex_job_runs").select("id", count="exact").execute()
+    return {
+        "jobs": result.data,
+        "total": total_result.count or 0,
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+@router.post("/reindex/{job_id}/cancel")
+async def cancel_reindex_job(job_id: str, request: Request):
+    """Signal the worker to cancel a running reindex job."""
+    auth_header = request.headers.get("authorization", "")
+    if not auth_header.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing authorization header")
+
+    token = auth_header.split(" ", 1)[1]
+    settings = get_settings()
+    is_service = token == settings.supabase_key
+    user_id: str | None = None
+
+    if not is_service:
+        from backend.auth import get_current_user as _auth
+        user = await _auth(request)
+        user_id = user.id
+
+    supabase = get_supabase_client()
+    row = supabase.table("reindex_job_runs").select("id, status, triggered_by").eq("id", job_id).single().execute()
+    if not row.data:
+        raise HTTPException(status_code=404, detail="Reindex job not found")
+
+    job = row.data
+    # Non-admins may only cancel their own jobs
+    if user_id and job.get("triggered_by") != user_id:
+        raise HTTPException(status_code=403, detail="Not authorised to cancel this job")
+
+    if job["status"] in ("COMPLETED", "FAILED", "CANCELLED"):
+        raise HTTPException(status_code=409, detail=f"Job is already {job['status']}")
+
+    supabase.table("reindex_job_runs").update({"control_signal": "cancel"}).eq("id", job_id).execute()
+    return {"job_id": job_id, "signal": "cancel"}
+
+
+@router.post("/reindex/{job_id}/pause")
+async def pause_reindex_job(job_id: str, request: Request):
+    """Admin: signal the worker to pause a running reindex job."""
+    from backend.auth import get_current_user as _auth
+    user = await _auth(request)
+    if not (user.app_metadata or {}).get("is_admin"):
+        raise HTTPException(status_code=403, detail="Admin only")
+
+    supabase = get_supabase_client()
+    row = supabase.table("reindex_job_runs").select("id, status").eq("id", job_id).single().execute()
+    if not row.data:
+        raise HTTPException(status_code=404, detail="Reindex job not found")
+    if row.data["status"] != "RUNNING":
+        raise HTTPException(status_code=409, detail="Job is not running")
+
+    supabase.table("reindex_job_runs").update({"control_signal": "pause"}).eq("id", job_id).execute()
+    return {"job_id": job_id, "signal": "pause"}
+
+
+@router.post("/reindex/{job_id}/resume")
+async def resume_reindex_job(job_id: str, request: Request):
+    """Admin: resume a paused reindex job."""
+    from backend.auth import get_current_user as _auth
+    user = await _auth(request)
+    if not (user.app_metadata or {}).get("is_admin"):
+        raise HTTPException(status_code=403, detail="Admin only")
+
+    supabase = get_supabase_client()
+    row = supabase.table("reindex_job_runs").select("id, status").eq("id", job_id).single().execute()
+    if not row.data:
+        raise HTTPException(status_code=404, detail="Reindex job not found")
+    if row.data["status"] != "PAUSED":
+        raise HTTPException(status_code=409, detail="Job is not paused")
+
+    supabase.table("reindex_job_runs").update({"control_signal": "resume", "status": "RUNNING"}).eq("id", job_id).execute()
+    return {"job_id": job_id, "signal": "resume"}
+
+
+# ── Per-document ingestion job routes (parameterized — must come AFTER literal routes) ──
 
 @router.get("/{document_id}/status")
 async def get_job_status(
@@ -105,26 +313,3 @@ async def reprocess_document(
 
     return {"job_id": job_id, "status": "queued"}
 
-
-@router.post("/reindex")
-async def trigger_reindex(request: Request):
-    """Trigger re-indexing of all documents with current embedding model.
-
-    Accepts either a valid user JWT or the SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_ANON_KEY) as Bearer token.
-    """
-    auth_header = request.headers.get("authorization", "")
-    if not auth_header.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Missing authorization header")
-
-    token = auth_header.split(" ", 1)[1]
-    settings = get_settings()
-
-    # Allow service-key auth for admin/CLI callers
-    if token != settings.supabase_key:
-        # Fall back to normal user auth
-        from backend.auth import get_current_user as _auth
-
-        await _auth(request)
-
-    msg_id = await send_job("reindex_jobs", {"run": "manual"})
-    return {"job_id": str(msg_id), "status": "queued"}

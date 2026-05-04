@@ -110,6 +110,22 @@ migrate-cloud:
 migrate-selfhosted:
 	cd frontend && node --env-file=.env ./node_modules/.bin/prisma migrate deploy
 
+## Apply a raw SQL migration to cloud Supabase (strips pgbouncer param for direct connection)
+## Usage: make migrate-sql-cloud FILE=backend/migrations/008_reindex_job_runs.sql
+migrate-sql-cloud:
+	@test -n "$(FILE)" || (echo "Usage: make migrate-sql-cloud FILE=<path>" && exit 1)
+	@DB_URL=$$(grep '^DATABASE_URL=' backend/.env.development | cut -d '"' -f2 | sed 's/?pgbouncer=true//'); \
+	 echo "Applying $(FILE) …"; \
+	 psql "$$DB_URL" -f $(FILE) && echo "Done."
+
+## Apply a raw SQL migration to self-hosted Supabase
+## Usage: make migrate-sql-selfhosted FILE=backend/migrations/008_reindex_job_runs.sql
+migrate-sql-selfhosted:
+	@test -n "$(FILE)" || (echo "Usage: make migrate-sql-selfhosted FILE=<path>" && exit 1)
+	@DB_URL=$$(grep '^DATABASE_URL=' backend/.env | grep -v '^#' | cut -d '"' -f2 | tail -1); \
+	 echo "Applying $(FILE) …"; \
+	 psql "$$DB_URL" -f $(FILE) && echo "Done."
+
 ## ─── Data Migration: Cloud → Self-Hosted ─────────────────────────────────────
 
 ## 1. Dump public schema + data from cloud Supabase into cloud_dump.sql

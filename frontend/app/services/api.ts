@@ -167,7 +167,40 @@ export async function fetchJobHistory(
 
 export interface ReindexJobResponse {
   job_id: string;
+  msg_id?: string;
   status: string;
+}
+
+export type ReindexJobStatus =
+  | "PENDING"
+  | "RUNNING"
+  | "PAUSED"
+  | "CANCELLED"
+  | "COMPLETED"
+  | "FAILED"
+  | "idle";
+
+export interface ReindexJobStatusResponse {
+  id?: string;
+  status: ReindexJobStatus;
+  total_docs?: number;
+  processed_docs?: number;
+  skipped_docs?: number;
+  failed_docs?: number;
+  total_tokens?: number;
+  run_label?: string;
+  triggered_by?: string | null;
+  started_at?: string | null;
+  completed_at?: string | null;
+  created_at?: string;
+  error_message?: string | null;
+}
+
+export interface AdminReindexJobsResponse {
+  jobs: ReindexJobStatusResponse[];
+  total: number;
+  limit: number;
+  offset: number;
 }
 
 export interface UsageStats {
@@ -239,6 +272,69 @@ export async function triggerReindex(
     throw new Error(msg);
   }
   return res.json();
+}
+
+export async function fetchReindexStatus(
+  token: string,
+): Promise<ReindexJobStatusResponse> {
+  const res = await fetch(`${API_BASE}/jobs/reindex/status`, {
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error("Failed to fetch reindex status");
+  return res.json();
+}
+
+export async function cancelReindexJob(
+  token: string,
+  jobId: string,
+): Promise<void> {
+  const res = await fetch(`${API_BASE}/jobs/reindex/${jobId}/cancel`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+  if (!res.ok) {
+    let msg = "Failed to cancel reindex job";
+    try {
+      const err = await res.json();
+      if (err.detail) msg = err.detail;
+    } catch {}
+    throw new Error(msg);
+  }
+}
+
+export async function adminFetchReindexJobs(
+  token: string,
+  limit = 50,
+  offset = 0,
+): Promise<AdminReindexJobsResponse> {
+  const params = new URLSearchParams({
+    limit: String(limit),
+    offset: String(offset),
+  });
+  const res = await fetch(`${API_BASE}/jobs/reindex/admin?${params}`, {
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error("Failed to fetch reindex jobs");
+  return res.json();
+}
+
+export async function adminReindexAction(
+  token: string,
+  jobId: string,
+  action: "pause" | "resume" | "cancel",
+): Promise<void> {
+  const res = await fetch(`${API_BASE}/jobs/reindex/${jobId}/${action}`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+  if (!res.ok) {
+    let msg = `Failed to ${action} reindex job`;
+    try {
+      const err = await res.json();
+      if (err.detail) msg = err.detail;
+    } catch {}
+    throw new Error(msg);
+  }
 }
 
 // ── Search ──────────────────────────────────────────────

@@ -1,16 +1,23 @@
-import { Form, Link, Outlet, useLocation, useOutletContext } from "react-router";
+import {
+  Form,
+  Link,
+  Outlet,
+  useLocation,
+  useOutletContext,
+} from "react-router";
 import type { User } from "@supabase/supabase-js";
 import { Icon } from "~/components/Icon";
 
 const NAV = [
-  { label: "Overview",       icon: "layout-dashboard", path: "/admin" },
-  { label: "Accounts",       icon: "users",            path: "/admin/accounts" },
-  { label: "Documents",      icon: "file-text",        path: "/admin/documents" },
-  { label: "Pipeline Queue", icon: "list-checks",      path: "/admin/pipeline" },
-  { label: "Integrations",   icon: "plug",             path: "/admin/integrations" },
-  { label: "AI Settings",    icon: "sparkles",         path: "/admin/ai-settings" },
-  { label: "Audit Log",      icon: "scroll",           path: "/admin/audit" },
-  { label: "System Health",  icon: "heart-pulse",      path: "/admin/health" },
+  { label: "Overview", icon: "layout-dashboard", path: "/admin" },
+  { label: "Accounts", icon: "users", path: "/admin/accounts" },
+  { label: "Documents", icon: "file-text", path: "/admin/documents" },
+  { label: "Pipeline Queue", icon: "list-checks", path: "/admin/pipeline" },
+  { label: "Reindex Jobs", icon: "refresh-cw", path: "/admin/reindex" },
+  { label: "Integrations", icon: "plug", path: "/admin/integrations" },
+  { label: "AI Settings", icon: "sparkles", path: "/admin/ai-settings" },
+  { label: "Audit Log", icon: "scroll", path: "/admin/audit" },
+  { label: "System Health", icon: "heart-pulse", path: "/admin/health" },
 ];
 
 function AdminSidebar({ user }: { user: User }) {
@@ -59,10 +66,7 @@ function AdminSidebar({ user }: { user: User }) {
 
       {/* Environment badge */}
       <div className="px-4 pb-3 pt-0.5">
-        <span
-          className="text-[11px] font-medium"
-          style={{ color: "#34D399" }}
-        >
+        <span className="text-[11px] font-medium" style={{ color: "#34D399" }}>
           ● Production
         </span>
       </div>
@@ -160,7 +164,10 @@ function AdminSidebar({ user }: { user: User }) {
 }
 
 export default function AdminLayout() {
-  const { user } = useOutletContext<{ user: User; accessToken: string | null }>();
+  const { user } = useOutletContext<{
+    user: User;
+    accessToken: string | null;
+  }>();
 
   return (
     <div

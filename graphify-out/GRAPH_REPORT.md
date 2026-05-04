@@ -1,18 +1,15 @@
-# Graph Report - /Users/jonathancalixte/Desktop/collab/document-organizer (2026-05-03)
+# Graph Report - /Users/jonathancalixte/Desktop/collab/document-organizer  (2026-05-03)
 
 ## Corpus Check
-
 - 149 files · ~278,474 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-
 - 891 nodes · 1417 edges · 116 communities detected
 - Extraction: 60% EXTRACTED · 39% INFERRED · 0% AMBIGUOUS · INFERRED: 559 edges (avg confidence: 0.63)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-
 - [[_COMMUNITY_Community 0|Community 0]]
 - [[_COMMUNITY_Community 1|Community 1]]
 - [[_COMMUNITY_Community 2|Community 2]]
@@ -131,7 +128,6 @@
 - [[_COMMUNITY_Community 115|Community 115]]
 
 ## God Nodes (most connected - your core abstractions)
-
 1. `StorageService` - 81 edges
 2. `EmbeddingService` - 80 edges
 3. `QueryUnderstandingService` - 68 edges
@@ -144,20 +140,18 @@
 10. `JobService` - 20 edges
 
 ## Surprising Connections (you probably didn't know these)
-
-- `DocSavvy / DocHub — AI Document Management Platform` --references--> `Claude.pdf (Frontend Documentation PDF)` [AMBIGUOUS]
+- `DocSavvy / DocHub — AI Document Management Platform` --references--> `Claude.pdf (Frontend Documentation PDF)`  [AMBIGUOUS]
   README.md → frontend/Claude.pdf
-- `DocumentRecord` --uses--> `CRUD operations for the documents table.` [INFERRED]
+- `DocumentRecord` --uses--> `CRUD operations for the documents table.`  [INFERRED]
   /Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py → backend/services/document_service.py
-- `DocumentRecord` --uses--> `Update document status (used internally by ingestion pipeline).` [INFERRED]
+- `DocumentRecord` --uses--> `Update document status (used internally by ingestion pipeline).`  [INFERRED]
   /Users/jonathancalixte/Desktop/collab/document-organizer/backend/models.py → backend/services/document_service.py
-- `Download a document from S3, convert with Docling, and return text + chunks.` --uses--> `StorageService` [INFERRED]
+- `Download a document from S3, convert with Docling, and return text + chunks.` --uses--> `StorageService`  [INFERRED]
   /Users/jonathancalixte/Desktop/collab/document-organizer/backend/services/extraction_service.py → backend/services/storage_service.py
-- `Caddy (Reverse Proxy + TLS Terminator)` --semantically_similar_to--> `Coolify (Self-Hosted Deployment Platform)` [INFERRED] [semantically similar]
+- `Caddy (Reverse Proxy + TLS Terminator)` --semantically_similar_to--> `Coolify (Self-Hosted Deployment Platform)`  [INFERRED] [semantically similar]
   DEPLOY.md → DEPLOY_HETZNER_COOLIFY.md
 
 ## Hyperedges (group relationships)
-
 - **Document Ingestion Pipeline: Extract → Classify → Embed → Index** — project_ingestion_pipeline, backend_readme_extraction_service, project_ai_classification, project_embedding_generation, search_analysis_hybrid_search [EXTRACTED 0.95]
 - **Hybrid Search Pipeline: Vector + Keyword → RRF → Cross-Encoder → Confidence** — search_analysis_vector_search, search_analysis_keyword_search, search_analysis_rrf_merge, search_analysis_cross_encoder, search_analysis_confidence_scoring [EXTRACTED 0.98]
 - **Auth Stack Migration: Supabase Auth → Better Auth (Hetzner Target)** — readme_supabase, frontend_readme_supabase_server, frontend_readme_auth_guard, deploy_better_auth [EXTRACTED 0.88]
@@ -165,592 +159,474 @@
 ## Communities
 
 ### Community 0 - "Community 0"
-
 Cohesion: 0.05
-Nodes (78): chat_stream(), \_get_chat_service(), SSE streaming chat endpoint backed by ChatService., Stream a RAG chat completion as SSE. Phases: `retrieving` → `sources` →, Stream a RAG chat completion as SSE. Phases: `retrieving` → `sources` →, ChatService, Streaming RAG chat service. Pipeline (per turn): 1. Embed the user query (c, Inline numbered context block for the model. Stable shape = cache-friendly. (+70 more)
+Nodes (78): chat_stream(), _get_chat_service(), SSE streaming chat endpoint backed by ChatService., Stream a RAG chat completion as SSE.      Phases: ``retrieving`` → ``sources`` →, Stream a RAG chat completion as SSE.      Phases: ``retrieving`` → ``sources`` →, ChatService, Streaming RAG chat service.  Pipeline (per turn):     1. Embed the user query (c, Inline numbered context block for the model. Stable shape = cache-friendly. (+70 more)
 
 ### Community 1 - "Community 1"
-
 Cohesion: 0.03
-Nodes (70): get_document_url(), \_bbox_to_normalized(), \_chunk_provenance(), ExtractionResult, \_get_chunker(), \_get_converter(), \_get_pdf_ocr_converter(), \_pad_pdf_for_layout() (+62 more)
+Nodes (70): get_document_url(), _bbox_to_normalized(), _chunk_provenance(), ExtractionResult, _get_chunker(), _get_converter(), _get_pdf_ocr_converter(), _pad_pdf_for_layout() (+62 more)
 
 ### Community 2 - "Community 2"
-
 Cohesion: 0.04
 Nodes (72): ClassificationService (classification_service.py — GPT-4o-mini), DocumentService (document_service.py — CRUD via Supabase), EmbeddingService (embedding_service.py — OpenAI Async), ExtractionService (extraction_service.py — Docling + Vision), Ingest Task (tasks/ingest.py — Full Pipeline ARQ Job), JobService (job_service.py — Job Lifecycle), QueryExpansionService (query_expansion_service.py — Multilingual), RerankingService (reranking_service.py — Cross-Encoder) (+64 more)
 
 ### Community 3 - "Community 3"
-
 Cohesion: 0.03
 Nodes (20): loader(), loader(), loader(), AuthService, loader(), loader(), loader(), loader() (+12 more)
 
 ### Community 4 - "Community 4"
-
 Cohesion: 0.06
 Nodes (45): ClassificationResult, ClassificationService, Classify documents using GPT-4o., Classify a document from its extracted text. Truncates to ~500 words., DocumentService, CRUD operations for the documents table., Update document status (used internally by ingestion pipeline)., bulk_delete_documents() (+37 more)
 
 ### Community 5 - "Community 5"
-
 Cohesion: 0.07
-Nodes (29): Embed a single text using the async OpenAI client. Avoids ``run_in_exec, \_apply_confidence_scores(), \_build_result_row(), \_clamp(), \_clean_dsn(), \_configure_connection(), \_extract_identifiers(), \_get_pool() (+21 more)
+Nodes (29): Embed a single text using the async OpenAI client.          Avoids ``run_in_exec, _apply_confidence_scores(), _build_result_row(), _clamp(), _clean_dsn(), _configure_connection(), _extract_identifiers(), _get_pool() (+21 more)
 
 ### Community 6 - "Community 6"
-
 Cohesion: 0.06
 Nodes (17): loader(), formatDateTime(), expandFileTypes(), formatDate(), exitSelectionMode(), getCreatedAtFilter(), handleBulkDelete(), handleRetry() (+9 more)
 
 ### Community 7 - "Community 7"
-
 Cohesion: 0.06
-Nodes (18): create_app(), get_current_user(), \_get_jwks_client(), get_me(), get_supabase_client(), JWKS client that fetches public keys from Supabase's discovery endpoint. Py, UserInfo, BaseSettings (+10 more)
+Nodes (18): create_app(), get_current_user(), _get_jwks_client(), get_me(), get_supabase_client(), JWKS client that fetches public keys from Supabase's discovery endpoint.      Py, UserInfo, BaseSettings (+10 more)
 
 ### Community 8 - "Community 8"
-
 Cohesion: 0.08
-Nodes (21): ChatHome(), \_filter_relevant_sources(), \_format_sources_block(), \_is_identifier_query(), \_is_summary_chunk(), \_rrf_merge_chunks(), \_truncate_history(), QueryUnderstandingResult (+13 more)
+Nodes (21): ChatHome(), _filter_relevant_sources(), _format_sources_block(), _is_identifier_query(), _is_summary_chunk(), _rrf_merge_chunks(), _truncate_history(), QueryUnderstandingResult (+13 more)
 
 ### Community 9 - "Community 9"
-
 Cohesion: 0.09
 Nodes (23): angleBetween(), captureFrame(), detachOpenCvThen(), detectCorners(), drawEdgeOverlay(), ensureOpenCvScript(), ensureScannerRuntime(), getFrameCanvas() (+15 more)
 
 ### Community 10 - "Community 10"
-
 Cohesion: 0.1
-Nodes (29): lifespan(), Exception, archive_job(), close_queue_pool(), delete_job(), \_get_pool(), init_queue_pool(), QueueMessage (+21 more)
+Nodes (29): lifespan(), Exception, archive_job(), close_queue_pool(), delete_job(), _get_pool(), init_queue_pool(), QueueMessage (+21 more)
 
 ### Community 11 - "Community 11"
-
 Cohesion: 0.14
 Nodes (22): BaseModel, ChatBbox, ChatMessage, ChatRequest, ChatSource, ConfirmUploadRequest, DocumentRecord, DuplicateCheckRequest (+14 more)
 
 ### Community 12 - "Community 12"
-
 Cohesion: 0.15
 Nodes (15): authHeaders(), deleteDocument(), deleteDocuments(), fetchDocument(), fetchDocuments(), fetchDocumentUrl(), fetchJobHistory(), fetchJobStatus() (+7 more)
 
 ### Community 13 - "Community 13"
-
 Cohesion: 0.13
-Nodes (0):
+Nodes (0): 
 
 ### Community 14 - "Community 14"
-
 Cohesion: 0.23
 Nodes (9): send(), generateId(), loadAll(), makeAssistantPlaceholder(), makeUserMessage(), nowIso(), nowMs(), saveAll() (+1 more)
 
 ### Community 15 - "Community 15"
-
 Cohesion: 0.15
 Nodes (7): RootLayout(), TabLayout(), ParallaxScrollView(), ThemedText(), ThemedView(), useColorScheme(), useThemeColor()
 
 ### Community 16 - "Community 16"
-
 Cohesion: 0.24
 Nodes (5): clampConfidence(), getConfidenceMeta(), getCat(), loader(), SearchResultCard()
 
 ### Community 17 - "Community 17"
-
 Cohesion: 0.28
-Nodes (6): \_get_model(), \_preview_text(), Lazy-init singleton CrossEncoder (loads ~100MB model on first call)., Pre-load the cross-encoder model so the first search is fast. Call this exp, Re-rank results by cross-encoder score. Args: query: The us, warmup_reranker()
+Nodes (6): _get_model(), _preview_text(), Lazy-init singleton CrossEncoder (loads ~100MB model on first call)., Pre-load the cross-encoder model so the first search is fast.      Call this exp, Re-rank results by cross-encoder score.          Args:             query: The us, warmup_reranker()
 
 ### Community 18 - "Community 18"
-
 Cohesion: 0.43
 Nodes (4): authHeaders(), checkDuplicates(), confirmUpload(), requestPresignedUrl()
 
 ### Community 19 - "Community 19"
-
 Cohesion: 0.33
-Nodes (0):
+Nodes (0): 
 
 ### Community 20 - "Community 20"
-
 Cohesion: 0.5
 Nodes (2): cite(), transformCitations()
 
 ### Community 21 - "Community 21"
-
 Cohesion: 0.4
 Nodes (5): ConnectedSource Model (OAuth Cloud Connectors), Dropbox Integration (Watched Folder Sync), Gmail Integration (OAuth 2.0 gmail.readonly), OneDrive Integration (Microsoft Graph API), Outlook Integration (Microsoft Graph API)
 
 ### Community 22 - "Community 22"
-
 Cohesion: 0.67
 Nodes (2): DocumentCard(), getCategoryStyle()
 
 ### Community 23 - "Community 23"
-
 Cohesion: 0.5
 Nodes (2): isChatRoute(), TabBar()
 
 ### Community 24 - "Community 24"
-
 Cohesion: 0.5
-Nodes (0):
+Nodes (0): 
 
 ### Community 25 - "Community 25"
-
 Cohesion: 0.67
-Nodes (0):
+Nodes (0): 
 
 ### Community 26 - "Community 26"
-
 Cohesion: 0.67
-Nodes (0):
+Nodes (0): 
 
 ### Community 27 - "Community 27"
-
 Cohesion: 1.0
 Nodes (2): createPrismaClient(), getPool()
 
 ### Community 28 - "Community 28"
-
 Cohesion: 0.67
-Nodes (0):
+Nodes (0): 
 
 ### Community 29 - "Community 29"
-
 Cohesion: 0.67
-Nodes (0):
+Nodes (0): 
 
 ### Community 30 - "Community 30"
-
 Cohesion: 1.0
 Nodes (1): Jscanify
 
 ### Community 31 - "Community 31"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 32 - "Community 32"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 33 - "Community 33"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 34 - "Community 34"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 35 - "Community 35"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 36 - "Community 36"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 37 - "Community 37"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 38 - "Community 38"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 39 - "Community 39"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 40 - "Community 40"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 41 - "Community 41"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 42 - "Community 42"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 43 - "Community 43"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 44 - "Community 44"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 45 - "Community 45"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 46 - "Community 46"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 47 - "Community 47"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 48 - "Community 48"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 49 - "Community 49"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 50 - "Community 50"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 51 - "Community 51"
-
 Cohesion: 1.0
 Nodes (2): jscanify + OpenCV.js + jsPDF (Camera Scanner Runtime), Camera Scan Feature (PWA, Edge Detection, Multi-Page PDF)
 
 ### Community 52 - "Community 52"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 53 - "Community 53"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 54 - "Community 54"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 55 - "Community 55"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 56 - "Community 56"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 57 - "Community 57"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 58 - "Community 58"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 59 - "Community 59"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 60 - "Community 60"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 61 - "Community 61"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 62 - "Community 62"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 63 - "Community 63"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 64 - "Community 64"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 65 - "Community 65"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 66 - "Community 66"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 67 - "Community 67"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 68 - "Community 68"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 69 - "Community 69"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 70 - "Community 70"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 71 - "Community 71"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 72 - "Community 72"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 73 - "Community 73"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 74 - "Community 74"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 75 - "Community 75"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 76 - "Community 76"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 77 - "Community 77"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 78 - "Community 78"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 79 - "Community 79"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 80 - "Community 80"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 81 - "Community 81"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 82 - "Community 82"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 83 - "Community 83"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 84 - "Community 84"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 85 - "Community 85"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 86 - "Community 86"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 87 - "Community 87"
-
 Cohesion: 1.0
-Nodes (1): Resolve the best available Supabase key. Prefers service_role key (bypa
+Nodes (1): Resolve the best available Supabase key.          Prefers service_role key (bypa
 
 ### Community 88 - "Community 88"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 89 - "Community 89"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 90 - "Community 90"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 91 - "Community 91"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 92 - "Community 92"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 93 - "Community 93"
-
 Cohesion: 1.0
 Nodes (1): Query for embedding — use the English translation for consistency.
 
 ### Community 94 - "Community 94"
-
 Cohesion: 1.0
 Nodes (1): Query for keyword/fuzzy search — enriched terms.
 
 ### Community 95 - "Community 95"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 96 - "Community 96"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 97 - "Community 97"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 98 - "Community 98"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 99 - "Community 99"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 100 - "Community 100"
-
 Cohesion: 1.0
-Nodes (0):
+Nodes (0): 
 
 ### Community 101 - "Community 101"
-
 Cohesion: 1.0
 Nodes (1): Lazy-init singleton CrossEncoder (loads ~100MB model on first call).
 
 ### Community 102 - "Community 102"
-
 Cohesion: 1.0
-Nodes (1): Pre-load the cross-encoder model so the first search is fast. Call this exp
+Nodes (1): Pre-load the cross-encoder model so the first search is fast.      Call this exp
 
 ### Community 103 - "Community 103"
-
 Cohesion: 1.0
 Nodes (1): Re-scores search results using a cross-encoder for better ranking.
 
 ### Community 104 - "Community 104"
-
 Cohesion: 1.0
-Nodes (1): Re-rank results by cross-encoder score. Args: query: The us
+Nodes (1): Re-rank results by cross-encoder score.          Args:             query: The us
 
 ### Community 105 - "Community 105"
-
 Cohesion: 1.0
 Nodes (1): PGMQ queue helpers — thin async wrapper around pgmq SQL functions via psycopg.
 
 ### Community 106 - "Community 106"
-
 Cohesion: 1.0
 Nodes (1): Raised when the PGMQ connection pool is not initialised or unavailable.
 
 ### Community 107 - "Community 107"
-
 Cohesion: 1.0
 Nodes (1): Create the shared async connection pool used for queue operations.
 
 ### Community 108 - "Community 108"
-
 Cohesion: 1.0
 Nodes (1): Gracefully close the queue pool.
 
 ### Community 109 - "Community 109"
-
 Cohesion: 1.0
-Nodes (1): Send a message to a PGMQ queue. Returns the message ID.
+Nodes (1): Send a message to a PGMQ queue.  Returns the message ID.
 
 ### Community 110 - "Community 110"
-
 Cohesion: 1.0
-Nodes (1): Long-poll for messages. Returns up to _qty_ messages.
+Nodes (1): Long-poll for messages.  Returns up to *qty* messages.
 
 ### Community 111 - "Community 111"
-
 Cohesion: 1.0
 Nodes (1): Delete a message after successful processing.
 
 ### Community 112 - "Community 112"
-
 Cohesion: 1.0
 Nodes (1): Archive a message (moves to archive table instead of deleting).
 
 ### Community 113 - "Community 113"
-
 Cohesion: 1.0
-Nodes (1): Resolve the best available Supabase key. Prefers service_role key (bypa
+Nodes (1): Resolve the best available Supabase key.          Prefers service_role key (bypa
 
 ### Community 114 - "Community 114"
-
 Cohesion: 1.0
 Nodes (1): Increment the attempt counter for a job (called on each retry).
 
 ### Community 115 - "Community 115"
-
 Cohesion: 1.0
 Nodes (1): DocumentCard Component (List Item with Status)
 
 ## Ambiguous Edges - Review These
-
-- `DocSavvy / DocHub — AI Document Management Platform` → `Claude.pdf (Frontend Documentation PDF)` [AMBIGUOUS]
+- `DocSavvy / DocHub — AI Document Management Platform` → `Claude.pdf (Frontend Documentation PDF)`  [AMBIGUOUS]
   frontend/Claude.pdf · relation: references
 
 ## Knowledge Gaps
-
 - **126 isolated node(s):** `Jscanify`, `JWKS client that fetches public keys from Supabase's discovery endpoint.      Py`, `Resolve the best available Supabase key.          Prefers service_role key (bypa`, `Shared Pydantic models for DocOrganizer API.  Supabase `documents` table schema`, `PGMQ queue helpers — thin async wrapper around pgmq SQL functions via psycopg.` (+121 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **Thin community `Community 30`** (2 nodes): `jscanify-client.d.ts`, `Jscanify`
@@ -927,7 +803,6 @@ Nodes (1): DocumentCard Component (List Item with Status)
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 
 ## Suggested Questions
-
 _Questions this graph is uniquely positioned to answer:_
 
 - **What is the exact relationship between `DocSavvy / DocHub — AI Document Management Platform` and `Claude.pdf (Frontend Documentation PDF)`?**

@@ -8,6 +8,7 @@ import asyncio
 import logging
 import time
 from functools import lru_cache
+from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
 from supabase import create_client
 from supabase.lib.client_options import SyncClientOptions
@@ -21,6 +22,19 @@ logger = logging.getLogger(__name__)
 
 # text-embedding-3-large rate
 _EMBED_RATE = 0.13 / 1_000_000
+
+# Query parameters that are Supabase/PgBouncer-specific and not understood
+# by psycopg's connection URI parser.
+_UNSUPPORTED_PARAMS = frozenset({"pgbouncer"})
+
+
+def _clean_db_url(url: str) -> str:
+    """Strip Supabase-specific URI query parameters that psycopg rejects."""
+    parsed = urlparse(url)
+    qs = {k: v for k, v in parse_qs(parsed.query, keep_blank_values=True).items()
+          if k not in _UNSUPPORTED_PARAMS}
+    cleaned = parsed._replace(query=urlencode(qs, doseq=True))
+    return urlunparse(cleaned)
 
 
 @lru_cache
@@ -45,6 +59,8 @@ async def reindex_all_documents(ctx: dict) -> dict:
 
     Resumable: tracks processed doc IDs in the reindex_progress Postgres
     table so retries skip documents that were already successfully re-indexed.
+
+    Supports pause/cancel signals written to reindex_job_runs.control_signal.
     """
     import psycopg
 
@@ -63,17 +79,42 @@ async def reindex_all_documents(ctx: dict) -> dict:
 
     # ── Resume support via reindex_progress table ───────────────────────────────────────
     reindex_run = ctx.get("run", "default")
+    # Tracking row ID passed by the API when creating the job
+    job_run_id: str | None = ctx.get("job_run_id")
+
+    def _update_job(**fields):
+        """Write progress/status fields to reindex_job_runs (best-effort)."""
+        if not job_run_id:
+            return
+        try:
+            supabase.table("reindex_job_runs").update(fields).eq("id", job_run_id).execute()
+        except Exception as e:
+            logger.warning("Could not update reindex_job_runs row: %s", e)
+
+    def _check_control_signal() -> str | None:
+        """Poll the DB for a control signal. Returns 'pause', 'cancel', or None."""
+        if not job_run_id:
+            return None
+        try:
+            row = supabase.table("reindex_job_runs").select("control_signal").eq("id", job_run_id).single().execute()
+            return (row.data or {}).get("control_signal")
+        except Exception:
+            return None
 
     processed = 0
     skipped = 0
     failed = 0
     total_tokens = 0
 
+    # Mark as running
+    from datetime import datetime
+    _update_job(status="RUNNING", started_at=datetime.utcnow().isoformat(), control_signal=None)
+
     # Single async connection reused for all progress-tracking operations
     # (read already-done, per-doc insert, final cleanup) to avoid repeated
     # connection overhead and blocking the event loop.
     async with await psycopg.AsyncConnection.connect(
-        settings.database_url, autocommit=True
+        _clean_db_url(settings.database_url), autocommit=True
     ) as pg_conn:
         # Read already-completed documents from a previous attempt
         cur = await pg_conn.execute(
@@ -100,10 +141,43 @@ async def reindex_all_documents(ctx: dict) -> dict:
         logger.info("🔄 [reindex] Starting — %d documents total, %d remaining", total_docs, total_docs - len(already_done))
         reindex_start = time.perf_counter()
 
+        # Seed total count in tracking row
+        _update_job(total_docs=total_docs, skipped_docs=len(already_done))
+
+        cancelled = False
+
         for idx, doc in enumerate(all_docs, 1):
             doc_id = doc["id"]
             doc_filename = doc.get("filename", "?")
             doc_key = doc.get("object_key", "?")
+
+            # Check control signal every document
+            signal = _check_control_signal()
+            if signal == "cancel":
+                logger.info("🔄 [reindex] CANCELLED by control signal at doc %d/%d", idx, total_docs)
+                _update_job(status="CANCELLED", control_signal=None, completed_at=datetime.utcnow().isoformat(),
+                            processed_docs=processed, skipped_docs=skipped, failed_docs=failed, total_tokens=total_tokens)
+                cancelled = True
+                break
+            elif signal == "pause":
+                logger.info("🔄 [reindex] PAUSED by control signal at doc %d/%d", idx, total_docs)
+                _update_job(status="PAUSED", control_signal=None,
+                            processed_docs=processed, skipped_docs=skipped, failed_docs=failed, total_tokens=total_tokens)
+                # Wait until resumed or cancelled (poll every 5s)
+                while True:
+                    await asyncio.sleep(5)
+                    signal = _check_control_signal()
+                    if signal == "cancel":
+                        logger.info("🔄 [reindex] CANCELLED while paused")
+                        _update_job(status="CANCELLED", control_signal=None, completed_at=datetime.utcnow().isoformat())
+                        cancelled = True
+                        break
+                    elif signal == "resume":
+                        logger.info("🔄 [reindex] RESUMED")
+                        _update_job(status="RUNNING", control_signal=None)
+                        break
+                if cancelled:
+                    break
 
             # Skip documents completed in a previous attempt
             if doc_id in already_done:
@@ -194,6 +268,10 @@ async def reindex_all_documents(ctx: dict) -> dict:
                     [reindex_run, doc_id],
                 )
 
+                # Update live counters in tracking row (every doc)
+                _update_job(processed_docs=processed, skipped_docs=skipped,
+                            failed_docs=failed, total_tokens=total_tokens)
+
             except Exception as exc:
                 doc_s = time.perf_counter() - t_doc
                 logger.error(
@@ -201,6 +279,7 @@ async def reindex_all_documents(ctx: dict) -> dict:
                     idx, total_docs, doc_id, doc_filename, str(exc)[:200], doc_s,
                 )
                 failed += 1
+                _update_job(failed_docs=failed)
 
         total_s = time.perf_counter() - reindex_start
         estimated_cost = total_tokens * _EMBED_RATE
@@ -209,8 +288,20 @@ async def reindex_all_documents(ctx: dict) -> dict:
             processed, total_docs, failed, skipped, total_tokens, estimated_cost, total_s,
         )
 
+        if not cancelled:
+            final_status = "FAILED" if failed else "COMPLETED"
+            _update_job(
+                status=final_status,
+                completed_at=datetime.utcnow().isoformat(),
+                processed_docs=processed,
+                skipped_docs=skipped,
+                failed_docs=failed,
+                total_tokens=total_tokens,
+                error_message=f"{failed} document(s) failed" if failed else None,
+            )
+
         # Clean up progress tracking now that the full batch is done
-        if not failed:
+        if not failed and not cancelled:
             await pg_conn.execute(
                 "DELETE FROM reindex_progress WHERE reindex_run = %s",
                 [reindex_run],
@@ -229,3 +320,4 @@ async def reindex_all_documents(ctx: dict) -> dict:
         "total_tokens": total_tokens,
         "estimated_cost": round(estimated_cost, 6),
     }
+

@@ -1,7 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useOutletContext, Form, Link } from "react-router";
 import { Icon } from "~/components/Icon";
-import { triggerReindex, fetchUsage, type UsageStats } from "~/services/api";
+import {
+  triggerReindex,
+  fetchReindexStatus,
+  cancelReindexJob,
+  fetchUsage,
+  type UsageStats,
+  type ReindexJobStatusResponse,
+} from "~/services/api";
 import { formatDateTime } from "~/utils/date";
 import type { User } from "@supabase/supabase-js";
 import type { Route } from "./+types/settings";
@@ -119,16 +126,140 @@ function StatPill({
   );
 }
 
+function ReindexProgressPanel({
+  job,
+  onCancel,
+}: {
+  job: ReindexJobStatusResponse;
+  onCancel: () => void;
+}) {
+  const total = job.total_docs ?? 0;
+  const processed = job.processed_docs ?? 0;
+  const pct = total > 0 ? Math.round((processed / total) * 100) : 0;
+  const isActive = ["PENDING", "RUNNING"].includes(job.status);
+  const isPaused = job.status === "PAUSED";
+
+  const statusColor: Record<string, string> = {
+    PENDING: "#94A3B8",
+    RUNNING: "#6366F1",
+    PAUSED: "#FBBF24",
+    CANCELLED: "#F87171",
+    COMPLETED: "#34D399",
+    FAILED: "#F87171",
+  };
+
+  const statusLabel: Record<string, string> = {
+    PENDING: "Queued",
+    RUNNING: "Running",
+    PAUSED: "Paused",
+    CANCELLED: "Cancelled",
+    COMPLETED: "Completed",
+    FAILED: "Failed",
+  };
+
+  const color = statusColor[job.status] ?? "#94A3B8";
+
+  return (
+    <div
+      className="mt-2 rounded-xl p-3 flex flex-col gap-2"
+      style={{
+        background: "rgba(255,255,255,0.04)",
+        border: "1px solid rgba(255,255,255,0.07)",
+      }}
+    >
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-semibold" style={{ color }}>
+          ● {statusLabel[job.status] ?? job.status}
+        </span>
+        {(isActive || isPaused) && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="text-[11px] font-medium px-2 py-0.5 rounded"
+            style={{ color: "#F87171", background: "rgba(248,113,113,0.1)" }}
+          >
+            Cancel
+          </button>
+        )}
+      </div>
+
+      {/* Progress bar */}
+      {total > 0 && (
+        <>
+          <div
+            className="w-full h-1.5 rounded-full overflow-hidden"
+            style={{ background: "rgba(255,255,255,0.08)" }}
+          >
+            <div
+              className="h-full rounded-full transition-all duration-500"
+              style={{ width: `${pct}%`, background: color }}
+            />
+          </div>
+          <div
+            className="flex justify-between text-[11px]"
+            style={{ color: "#64748B" }}
+          >
+            <span>
+              {processed} / {total} documents
+            </span>
+            <span>{pct}%</span>
+          </div>
+        </>
+      )}
+
+      {total === 0 && isActive && (
+        <div className="text-[11px]" style={{ color: "#64748B" }}>
+          Counting documents…
+        </div>
+      )}
+
+      {job.status === "FAILED" && job.error_message && (
+        <div className="text-[11px] text-danger">{job.error_message}</div>
+      )}
+    </div>
+  );
+}
+
 export default function Settings() {
   const { user, accessToken } = useOutletContext<{
     user: User;
     accessToken: string | null;
   }>();
 
-  const [isReindexing, setIsReindexing] = useState(false);
-  const [reindexMessage, setReindexMessage] = useState<string | null>(null);
-  const [reindexError, setReindexError] = useState(false);
+  const [reindexJob, setReindexJob] = useState<ReindexJobStatusResponse | null>(
+    null,
+  );
+  const [reindexError, setReindexError] = useState<string | null>(null);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [usage, setUsage] = useState<UsageStats | null>(null);
+
+  // Poll reindex status on mount and keep polling while active
+  useEffect(() => {
+    if (!accessToken) return;
+    function poll() {
+      fetchReindexStatus(accessToken!)
+        .then((job) => {
+          setReindexJob(job.status === "idle" ? null : job);
+        })
+        .catch(() => {});
+    }
+    poll();
+    pollRef.current = setInterval(poll, 3000);
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+    };
+  }, [accessToken]);
+
+  // Stop polling when job is terminal
+  useEffect(() => {
+    const terminal = ["COMPLETED", "FAILED", "CANCELLED"];
+    if (reindexJob && terminal.includes(reindexJob.status)) {
+      if (pollRef.current) clearInterval(pollRef.current);
+    }
+  }, [reindexJob]);
+
+  const isJobActive =
+    reindexJob && ["PENDING", "RUNNING", "PAUSED"].includes(reindexJob.status);
 
   useEffect(() => {
     if (!accessToken) return;
@@ -138,10 +269,7 @@ export default function Settings() {
   }, [accessToken]);
 
   const displayName =
-    user.user_metadata?.full_name ??
-    user.user_metadata?.name ??
-    user.email?.split("@")[0] ??
-    "User";
+    user.user_metadata?.name ?? user.email?.split("@")[0] ?? "User";
 
   const initials = displayName
     .split(" ")
@@ -186,29 +314,42 @@ export default function Settings() {
 
   async function handleReindex() {
     if (!accessToken) {
-      setReindexError(true);
-      setReindexMessage(
+      setReindexError(
         "You need to sign in again before reprocessing documents.",
       );
       return;
     }
-    setIsReindexing(true);
-    setReindexError(false);
-    setReindexMessage(null);
+    setReindexError(null);
     try {
-      const job = await triggerReindex(accessToken);
-      setReindexMessage(
-        `Reprocessing started. Job ${job.job_id.slice(0, 8)} is queued.`,
-      );
+      await triggerReindex(accessToken);
+      // Kick off a fresh poll immediately
+      const job = await fetchReindexStatus(accessToken);
+      setReindexJob(job.status === "idle" ? null : job);
+      // Restart polling
+      if (pollRef.current) clearInterval(pollRef.current);
+      pollRef.current = setInterval(() => {
+        fetchReindexStatus(accessToken!)
+          .then((j) => setReindexJob(j.status === "idle" ? null : j))
+          .catch(() => {});
+      }, 3000);
     } catch (error) {
-      setReindexError(true);
-      setReindexMessage(
+      setReindexError(
         error instanceof Error
           ? error.message
           : "Failed to start reprocessing.",
       );
-    } finally {
-      setIsReindexing(false);
+    }
+  }
+
+  async function handleCancelReindex() {
+    if (!accessToken || !reindexJob?.id) return;
+    setReindexError(null);
+    try {
+      await cancelReindexJob(accessToken, reindexJob.id);
+    } catch (error) {
+      setReindexError(
+        error instanceof Error ? error.message : "Failed to cancel job.",
+      );
     }
   }
 
@@ -397,19 +538,26 @@ export default function Settings() {
                 icon="sparkles"
                 iconColor="#A78BFA"
                 label="Reprocess All Documents"
-                value={isReindexing ? "Starting…" : undefined}
                 onClick={handleReindex}
-                disabled={isReindexing}
+                disabled={!!isJobActive}
               />
-              {reindexMessage && (
-                <div
-                  className={`px-4 pb-3 text-xs ${
-                    reindexError ? "text-danger" : "text-success"
-                  }`}
-                >
-                  {reindexMessage}
+
+              {/* Live reindex progress panel */}
+              {reindexJob && (
+                <div className="px-4 pb-4">
+                  <ReindexProgressPanel
+                    job={reindexJob}
+                    onCancel={handleCancelReindex}
+                  />
                 </div>
               )}
+
+              {reindexError && (
+                <div className="px-4 pb-3 text-xs text-danger">
+                  {reindexError}
+                </div>
+              )}
+
               <Divider />
               {usage && (
                 <>
