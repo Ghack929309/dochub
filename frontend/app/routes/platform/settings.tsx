@@ -344,9 +344,15 @@ export default function Settings() {
   async function handleCancelReindex() {
     if (!accessToken || !reindexJob?.id) return;
     setReindexError(null);
+    // Optimistically show cancellation in progress while the request flies
+    setReindexJob((prev) => (prev ? { ...prev, status: "CANCELLED" } : prev));
     try {
       await cancelReindexJob(accessToken, reindexJob.id);
     } catch (error) {
+      // Revert optimistic update on failure
+      setReindexJob((prev) =>
+        prev ? { ...prev, status: reindexJob.status } : prev,
+      );
       setReindexError(
         error instanceof Error ? error.message : "Failed to cancel job.",
       );

@@ -106,9 +106,24 @@ async def reindex_all_documents(ctx: dict) -> dict:
     failed = 0
     total_tokens = 0
 
-    # Mark as running
     from datetime import datetime
-    _update_job(status="RUNNING", started_at=datetime.utcnow().isoformat(), control_signal=None)
+
+    # Check for a cancel signal that was set while the job was still PENDING
+    # (before the worker dequeued it). If found, honour it immediately instead
+    # of clearing it unconditionally when we transition to RUNNING.
+    early_signal = _check_control_signal()
+    if early_signal == "cancel":
+        logger.info("🔄 [reindex] CANCELLED before starting (signal set while PENDING)")
+        _update_job(
+            status="CANCELLED",
+            control_signal=None,
+            completed_at=datetime.utcnow().isoformat(),
+        )
+        return {"processed": 0, "skipped": 0, "failed": 0, "total_tokens": 0, "estimated_cost": 0.0}
+
+    # Mark as running — do NOT include control_signal=None here so we don't
+    # race with a cancel signal arriving between the check above and this write.
+    _update_job(status="RUNNING", started_at=datetime.utcnow().isoformat())
 
     # Single async connection reused for all progress-tracking operations
     # (read already-done, per-doc insert, final cleanup) to avoid repeated

@@ -181,6 +181,19 @@ async def cancel_reindex_job(job_id: str, request: Request):
     if job["status"] in ("COMPLETED", "FAILED", "CANCELLED"):
         raise HTTPException(status_code=409, detail=f"Job is already {job['status']}")
 
+    if job["status"] == "PENDING":
+        # Job hasn't been dequeued by the worker yet — cancel it directly so
+        # the worker never starts processing it (avoids a race where the worker
+        # clears the signal when transitioning PENDING → RUNNING).
+        from datetime import datetime
+        supabase.table("reindex_job_runs").update({
+            "status": "CANCELLED",
+            "control_signal": None,
+            "completed_at": datetime.utcnow().isoformat(),
+        }).eq("id", job_id).execute()
+        return {"job_id": job_id, "signal": "cancel", "status": "CANCELLED"}
+
+    # For RUNNING or PAUSED: write the signal and let the worker pick it up.
     supabase.table("reindex_job_runs").update({"control_signal": "cancel"}).eq("id", job_id).execute()
     return {"job_id": job_id, "signal": "cancel"}
 
