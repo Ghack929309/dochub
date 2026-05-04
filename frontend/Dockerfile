@@ -19,9 +19,7 @@ FROM node:20-slim AS build-env
 # VITE_* values are baked into the browser bundle during `npm run build`.
 # Set these as Build Arguments in Coolify — NOT as runtime environment variables.
 ARG VITE_API_URL
-ARG VITE_SCANBOT_LICENSE_KEY
 ENV VITE_API_URL=$VITE_API_URL
-ENV VITE_SCANBOT_LICENSE_KEY=$VITE_SCANBOT_LICENSE_KEY
 
 # Install all deps directly in this stage — do NOT copy node_modules from
 # development-dependencies-env. Docker caches that stage independently and

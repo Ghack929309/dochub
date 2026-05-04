@@ -1,33 +1,103 @@
-import { Tabs } from 'expo-router';
-import React from 'react';
+import { Ionicons } from "@expo/vector-icons";
+import { Tabs } from "expo-router";
+import React from "react";
+import { Colors } from "@/constants/Colors";
 
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+type IoniconName = keyof typeof Ionicons.glyphMap;
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
-
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
         headerShown: false,
-        tabBarButton: HapticTab,
-      }}>
+        tabBarStyle: {
+          backgroundColor: Colors.bg,
+          borderTopColor: Colors.border,
+          borderTopWidth: 1,
+          height: 84,
+          paddingBottom: 21,
+          paddingTop: 12,
+        },
+        tabBarActiveTintColor: Colors.accent,
+        tabBarInactiveTintColor: Colors.textMuted,
+        tabBarLabelStyle: {
+          fontSize: 10,
+          fontWeight: "600",
+          letterSpacing: 0.5,
+        },
+      }}
+    >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+          title: "HOME",
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={(focused ? "home" : "home-outline") as IoniconName}
+              size={22}
+              color={color}
+            />
+          ),
         }}
       />
       <Tabs.Screen
-        name="explore"
+        name="documents"
         options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
+          title: "DOCS",
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={
+                (focused
+                  ? "document-text"
+                  : "document-text-outline") as IoniconName
+              }
+              size={22}
+              color={color}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="search"
+        options={{
+          title: "SEARCH",
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={(focused ? "search" : "search-outline") as IoniconName}
+              size={22}
+              color={color}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="activity"
+        options={{
+          title: "ACTIVITY",
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={
+                (focused
+                  ? "notifications"
+                  : "notifications-outline") as IoniconName
+              }
+              size={22}
+              color={color}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: "SETTINGS",
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={(focused ? "settings" : "settings-outline") as IoniconName}
+              size={22}
+              color={color}
+            />
+          ),
         }}
       />
     </Tabs>
