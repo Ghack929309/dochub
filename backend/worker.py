@@ -97,23 +97,42 @@ async def _handle_reindex(msg: QueueMessage) -> None:
             # Don't delete or archive — VT expires and message reappears automatically
 
 
-async def _poll_loop() -> None:
-    """Main worker loop — polls both queues in round-robin.
+async def _poll_loop(role: str = "both") -> None:
+    """Main worker loop — polls queues based on role.
+
+    role="ingest_only": only polls ingestion_jobs (never touches reindex).
+    role="both":        polls ingestion first; only touches reindex when
+                        ingestion is fully drained. This guarantees that
+                        a fresh ingestion job is picked up by some worker
+                        as soon as one is free, even if a long-running
+                        reindex is in progress on another worker.
 
     qty=2 lets a worker buffer a second message while the first is in-flight
     (still processed sequentially within the worker, but cuts polling latency
     on a busy queue).
     """
-    logger.info("Worker started — polling ingestion_jobs + reindex_jobs")
+    logger.info("Worker started — role=%s", role)
     while not _shutdown:
-        # Poll ingestion queue (higher priority, VT=600s)
-        msgs = await read_jobs("ingestion_jobs", vt=600, qty=2, max_poll_seconds=2)
-        for msg in msgs:
-            await _handle_ingestion(msg)
-            if _shutdown:
-                return
+        # Always poll ingestion queue first (highest priority, VT=600s).
+        # Drain it fully before considering reindex.
+        ingest_msgs = await read_jobs("ingestion_jobs", vt=600, qty=2, max_poll_seconds=2)
+        if ingest_msgs:
+            for msg in ingest_msgs:
+                await _handle_ingestion(msg)
+                if _shutdown:
+                    return
+            # Loop back to top to check for more ingestion before reindex
+            continue
 
-        # Poll reindex queue (lower frequency, VT=7200s for long reindex runs)
+        if role == "ingest_only":
+            # No ingestion message: short sleep then retry. We never block
+            # on reindex_jobs polling because that would keep this worker
+            # idle for max_poll_seconds even when the reindex job already
+            # belongs to another worker.
+            await asyncio.sleep(0.5)
+            continue
+
+        # role == "both" and ingestion is empty → try reindex (lower priority)
         msgs = await read_jobs("reindex_jobs", vt=7200, qty=1, max_poll_seconds=2)
         for msg in msgs:
             await _handle_reindex(msg)
@@ -121,22 +140,22 @@ async def _poll_loop() -> None:
                 return
 
 
-async def _worker_main() -> None:
+async def _worker_main(role: str = "both") -> None:
     """Entry point for a single worker process."""
     signal.signal(signal.SIGINT, _request_shutdown)
     signal.signal(signal.SIGTERM, _request_shutdown)
 
     await init_queue_pool()
     try:
-        await _poll_loop()
+        await _poll_loop(role=role)
     finally:
         await close_queue_pool()
         logger.info("Worker stopped")
 
 
-def _child_entrypoint() -> None:
+def _child_entrypoint(role: str = "both") -> None:
     """multiprocessing target — runs the asyncio worker loop in a forked child."""
-    asyncio.run(_worker_main())
+    asyncio.run(_worker_main(role=role))
 
 
 def _supervise(num_workers: int) -> None:
@@ -145,13 +164,18 @@ def _supervise(num_workers: int) -> None:
     parent_shutdown = {"flag": False}
 
     def _spawn(idx: int) -> multiprocessing.Process:
+        # Only worker 0 handles reindex. Workers 1..N-1 are ingestion-only
+        # so they're always free to pick up new uploads, even if worker 0
+        # is mid-reindex on a long batch.
+        role = "both" if idx == 0 else "ingest_only"
         proc = multiprocessing.Process(
             target=_child_entrypoint,
-            name=f"pgmq-worker-{idx}",
+            args=(role,),
+            name=f"pgmq-worker-{idx}-{role}",
             daemon=False,
         )
         proc.start()
-        logger.info("Spawned worker %d (pid=%s)", idx, proc.pid)
+        logger.info("Spawned worker %d role=%s (pid=%s)", idx, role, proc.pid)
         return proc
 
     for i in range(num_workers):
@@ -199,8 +223,9 @@ def main() -> None:
 
     if num_workers == 1:
         # Single-process mode (dev / debugging) — no supervisor overhead.
-        logger.info("Starting single-process worker")
-        asyncio.run(_worker_main())
+        # Solo worker handles both queues, ingestion-first.
+        logger.info("Starting single-process worker (role=both)")
+        asyncio.run(_worker_main(role="both"))
         return
 
     logger.info("Starting worker supervisor with %d child process(es)", num_workers)

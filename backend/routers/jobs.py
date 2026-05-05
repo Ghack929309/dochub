@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from backend.auth import get_current_user, get_supabase_client
 from backend.config import get_settings
-from backend.pgmq import send_job
+from backend.pgmq import send_job, queue_metrics, list_queue_messages
 from backend.services.job_service import JobService
 from backend.services.document_service import DocumentService
 
@@ -233,6 +233,142 @@ async def resume_reindex_job(job_id: str, request: Request):
         raise HTTPException(status_code=409, detail="Job is not paused")
 
     supabase.table("reindex_job_runs").update({"control_signal": "resume", "status": "RUNNING"}).eq("id", job_id).execute()
+    return {"job_id": job_id, "signal": "resume"}
+
+
+# ── Admin: queue depth + queued messages ─────────────────────────────────
+
+@router.get("/admin/queue-stats")
+async def admin_queue_stats(request: Request):
+    """Return PGMQ queue depth + oldest-message age for ingestion + reindex queues."""
+    from backend.auth import get_current_user as _auth
+    user = await _auth(request)
+    if not (user.app_metadata or {}).get("is_admin"):
+        raise HTTPException(status_code=403, detail="Admin only")
+
+    try:
+        ingest = await queue_metrics("ingestion_jobs")
+    except Exception as e:  # noqa: BLE001
+        ingest = {"queue_name": "ingestion_jobs", "queue_length": 0, "error": str(e)[:200]}
+    try:
+        reindex = await queue_metrics("reindex_jobs")
+    except Exception as e:  # noqa: BLE001
+        reindex = {"queue_name": "reindex_jobs", "queue_length": 0, "error": str(e)[:200]}
+
+    return {"ingestion": ingest, "reindex": reindex}
+
+
+@router.get("/admin/queue/{queue_name}")
+async def admin_list_queue(queue_name: str, request: Request, limit: int = 100):
+    """Admin: list pending messages in a PGMQ queue (without dequeuing)."""
+    from backend.auth import get_current_user as _auth
+    user = await _auth(request)
+    if not (user.app_metadata or {}).get("is_admin"):
+        raise HTTPException(status_code=403, detail="Admin only")
+
+    if queue_name not in ("ingestion_jobs", "reindex_jobs"):
+        raise HTTPException(status_code=400, detail="Unknown queue")
+
+    try:
+        msgs = await list_queue_messages(queue_name, limit=limit)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(status_code=500, detail=f"Failed to list queue: {e}") from e
+
+    return {"queue": queue_name, "count": len(msgs), "messages": msgs}
+
+
+# ── Ingestion job control: cancel / pause / resume ───────────────────────
+
+
+@router.post("/ingestion/{job_id}/cancel")
+async def cancel_ingestion_job(job_id: str, request: Request):
+    """Cancel an in-flight ingestion job. Worker honours the signal between stages."""
+    from backend.auth import get_current_user as _auth
+    user = await _auth(request)
+    is_admin = bool((user.app_metadata or {}).get("is_admin"))
+
+    supabase = get_supabase_client()
+    row = (
+        supabase.table("ingestion_jobs")
+        .select("id, status, document_id")
+        .eq("id", job_id)
+        .single()
+        .execute()
+    )
+    if not row.data:
+        raise HTTPException(status_code=404, detail="Ingestion job not found")
+    job = row.data
+
+    if not is_admin:
+        # Verify the user owns the document
+        doc = (
+            supabase.table("documents")
+            .select("user_id")
+            .eq("id", job["document_id"])
+            .single()
+            .execute()
+        )
+        if not doc.data or doc.data["user_id"] != user.id:
+            raise HTTPException(status_code=403, detail="Not authorised")
+
+    if job["status"] in ("COMPLETED", "FAILED", "CANCELLED"):
+        raise HTTPException(status_code=409, detail=f"Job is already {job['status']}")
+
+    if job["status"] == "QUEUED":
+        # Not yet picked up — finalise immediately
+        from datetime import datetime
+        supabase.table("ingestion_jobs").update({
+            "status": "CANCELLED",
+            "control_signal": None,
+            "completed_at": datetime.utcnow().isoformat(),
+            "error": "Cancelled by user",
+        }).eq("id", job_id).execute()
+        try:
+            supabase.table("documents").update({"status": "FAILED"}).eq("id", job["document_id"]).execute()
+        except Exception:  # noqa: BLE001
+            pass
+        return {"job_id": job_id, "signal": "cancel", "status": "CANCELLED"}
+
+    # PROCESSING / PAUSED → leave a signal for the worker to pick up
+    supabase.table("ingestion_jobs").update({"control_signal": "cancel"}).eq("id", job_id).execute()
+    return {"job_id": job_id, "signal": "cancel"}
+
+
+@router.post("/ingestion/{job_id}/pause")
+async def pause_ingestion_job(job_id: str, request: Request):
+    """Admin: pause an in-flight ingestion job at the next stage boundary."""
+    from backend.auth import get_current_user as _auth
+    user = await _auth(request)
+    if not (user.app_metadata or {}).get("is_admin"):
+        raise HTTPException(status_code=403, detail="Admin only")
+
+    supabase = get_supabase_client()
+    row = supabase.table("ingestion_jobs").select("id, status").eq("id", job_id).single().execute()
+    if not row.data:
+        raise HTTPException(status_code=404, detail="Ingestion job not found")
+    if row.data["status"] not in ("PROCESSING", "QUEUED"):
+        raise HTTPException(status_code=409, detail=f"Job is {row.data['status']}, cannot pause")
+
+    supabase.table("ingestion_jobs").update({"control_signal": "pause"}).eq("id", job_id).execute()
+    return {"job_id": job_id, "signal": "pause"}
+
+
+@router.post("/ingestion/{job_id}/resume")
+async def resume_ingestion_job(job_id: str, request: Request):
+    """Admin: resume a paused ingestion job."""
+    from backend.auth import get_current_user as _auth
+    user = await _auth(request)
+    if not (user.app_metadata or {}).get("is_admin"):
+        raise HTTPException(status_code=403, detail="Admin only")
+
+    supabase = get_supabase_client()
+    row = supabase.table("ingestion_jobs").select("id, status").eq("id", job_id).single().execute()
+    if not row.data:
+        raise HTTPException(status_code=404, detail="Ingestion job not found")
+    if row.data["status"] != "PAUSED":
+        raise HTTPException(status_code=409, detail="Job is not paused")
+
+    supabase.table("ingestion_jobs").update({"control_signal": "resume"}).eq("id", job_id).execute()
     return {"job_id": job_id, "signal": "resume"}
 
 

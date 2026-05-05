@@ -167,3 +167,57 @@ async def archive_job(queue_name: str, msg_id: int) -> bool:
         )
         result = await cur.fetchone()
         return bool(result and result[0])
+
+
+async def queue_metrics(queue_name: str) -> dict:
+    """Return queue depth, oldest message age and total message count.
+
+    Wraps `pgmq.metrics(queue_name)`. Useful for admin dashboards.
+    """
+    pool = _get_pool()
+    async with pool.connection() as conn:
+        cur = await conn.execute(
+            "SELECT queue_name, queue_length, newest_msg_age_sec, oldest_msg_age_sec,"
+            " total_messages, scrape_time FROM pgmq.metrics(%s)",
+            [queue_name],
+        )
+        row = await cur.fetchone()
+        if not row:
+            return {"queue_name": queue_name, "queue_length": 0}
+        return {
+            "queue_name": row[0],
+            "queue_length": int(row[1]) if row[1] is not None else 0,
+            "newest_msg_age_sec": int(row[2]) if row[2] is not None else None,
+            "oldest_msg_age_sec": int(row[3]) if row[3] is not None else None,
+            "total_messages": int(row[4]) if row[4] is not None else 0,
+        }
+
+
+async def list_queue_messages(queue_name: str, limit: int = 50) -> list[dict]:
+    """Read pending messages from a queue WITHOUT taking them out (no VT change).
+
+    For admin visibility only — uses a direct SELECT against pgmq.q_<name>.
+    """
+    pool = _get_pool()
+    table = f"pgmq.q_{queue_name}"
+    async with pool.connection() as conn:
+        cur = await conn.execute(
+            f"SELECT msg_id, read_ct, enqueued_at, vt, message"  # noqa: S608
+            f" FROM {table}"
+            " WHERE vt <= NOW()"
+            " ORDER BY msg_id ASC"
+            " LIMIT %s",
+            [limit],
+        )
+        rows = await cur.fetchall()
+        return [
+            {
+                "msg_id": int(r[0]),
+                "read_ct": int(r[1]),
+                "enqueued_at": r[2].isoformat() if r[2] else None,
+                "vt": r[3].isoformat() if r[3] else None,
+                "message": r[4] if isinstance(r[4], dict) else json.loads(r[4]),
+            }
+            for r in rows
+        ]
+

@@ -55,6 +55,63 @@ def _embedding() -> EmbeddingService:
     return EmbeddingService()
 
 
+class IngestionCancelled(Exception):
+    """Raised when an ingestion job receives a cancel signal mid-pipeline."""
+
+
+async def _check_ingest_control(supabase, job_id: str, job_svc: JobService) -> None:
+    """Honour cancel/pause control signals on the ingestion_jobs row.
+
+    Called at stage boundaries. Raises IngestionCancelled if the job was
+    cancelled. Blocks (sleeping) while paused, until resumed or cancelled.
+    """
+    while True:
+        row = await asyncio.to_thread(
+            lambda: supabase.table("ingestion_jobs")
+            .select("control_signal")
+            .eq("id", job_id)
+            .limit(1)
+            .execute()
+        )
+        sig = (row.data[0].get("control_signal") if row.data else None) or None
+        if sig == "cancel":
+            logger.info("📄 [ingest] CANCEL signal received for job=%s", job_id)
+            raise IngestionCancelled(job_id)
+        if sig == "pause":
+            logger.info("📄 [ingest] PAUSE signal received for job=%s", job_id)
+            # Reflect paused state in the row (clear signal so resume/cancel re-arms)
+            await asyncio.to_thread(
+                lambda: supabase.table("ingestion_jobs")
+                .update({"status": "PAUSED", "control_signal": None})
+                .eq("id", job_id)
+                .execute()
+            )
+            # Wait for resume or cancel
+            while True:
+                await asyncio.sleep(3)
+                row2 = await asyncio.to_thread(
+                    lambda: supabase.table("ingestion_jobs")
+                    .select("control_signal")
+                    .eq("id", job_id)
+                    .limit(1)
+                    .execute()
+                )
+                sig2 = (row2.data[0].get("control_signal") if row2.data else None) or None
+                if sig2 == "cancel":
+                    logger.info("📄 [ingest] CANCEL while paused job=%s", job_id)
+                    raise IngestionCancelled(job_id)
+                if sig2 == "resume":
+                    logger.info("📄 [ingest] RESUME job=%s", job_id)
+                    await asyncio.to_thread(
+                        lambda: supabase.table("ingestion_jobs")
+                        .update({"status": "PROCESSING", "control_signal": None})
+                        .eq("id", job_id)
+                        .execute()
+                    )
+                    return
+        return
+
+
 async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
     """
     Full ingestion pipeline for a single document.
@@ -93,6 +150,7 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
         # Increment attempt counter
         job_svc.increment_attempt(job_id)
 
+        await _check_ingest_control(supabase, job_id, job_svc)
         job_svc.update_job(job_id, "PROCESSING", stage="FETCH")
         doc_svc.set_status(document_id, "PROCESSING")
 
@@ -120,6 +178,7 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
         )
 
         # 2. Extract text + chunks (CPU + I/O heavy — run in thread)
+        await _check_ingest_control(supabase, job_id, job_svc)
         logger.info("📄 [ingest] EXTRACT doc=%s", document_id)
         job_svc.update_job(job_id, "PROCESSING", stage="EXTRACT")
         t_extract = time.perf_counter()
@@ -154,6 +213,7 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
                 total_tokens=vc.get("total_tokens", 0),
             )
         else:
+            await _check_ingest_control(supabase, job_id, job_svc)
             logger.info("📄 [ingest] CLASSIFY doc=%s", document_id)
             job_svc.update_job(job_id, "PROCESSING", stage="CLASSIFY")
             t_classify = time.perf_counter()
@@ -177,6 +237,7 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
         )
 
         # 4. Embed chunks (OpenAI API call — run in thread)
+        await _check_ingest_control(supabase, job_id, job_svc)
         logger.info(
             "📄 [ingest] EMBED doc=%s chunks=%d", document_id, len(result.chunks)
         )
@@ -368,6 +429,21 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
             "tokens": total_tokens,
             "cost": estimated_cost,
         }
+
+    except IngestionCancelled:
+        # Graceful cancel — mark CANCELLED, don't re-raise (so worker delete the msg)
+        try:
+            job_svc.update_job(
+                job_id,
+                "CANCELLED",
+                error_message="Cancelled by user",
+                tokens_used=total_tokens if total_tokens else None,
+                estimated_cost=round(estimated_cost, 6) if estimated_cost else None,
+            )
+            doc_svc.set_status(document_id, "FAILED")
+        except Exception:
+            logger.exception("Failed to mark CANCELLED for %s", document_id)
+        return {"status": "cancelled"}
 
     except Exception as e:
         pipeline_s = time.perf_counter() - pipeline_start

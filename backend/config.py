@@ -93,7 +93,7 @@ class Settings(BaseSettings):
     # Number of OS processes to fork for the PGMQ worker. Each child runs
     # its own asyncio event loop and Docling singleton. Default 4 saturates
     # an 8-core VPS while leaving headroom for the API container.
-    worker_processes: int = 4
+    worker_processes: int = 3
     # Threads per Docling extraction call (intra-document parallelism).
     # 4 workers × 2 threads = 8 cores fully utilised.
     docling_num_threads: int = 2
