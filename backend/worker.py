@@ -1,15 +1,27 @@
 """
 PGMQ worker — run with: python -m backend.worker
 
-Polls ingestion_jobs and reindex_jobs queues via pgmq.read_with_poll().
-Replaces the former ARQ/Redis-backed worker.
+Multi-process design: the entrypoint forks N child processes (configurable
+via WORKER_PROCESSES / settings.worker_processes). Each child runs its own
+asyncio event loop, PGMQ pool, and Docling singleton, polling the same
+queues. PGMQ's read_with_poll() uses FOR UPDATE SKIP LOCKED so all
+children safely consume from a shared queue without double-processing.
+
+Why processes (not threads): Docling extraction is CPU-bound Python code,
+so the GIL serialises threads inside one process. Separate processes give
+true parallelism on multi-core hosts.
 """
 
 import asyncio
 import gc
 import logging
+import multiprocessing
+import os
 import signal
+import sys
+import time
 
+from backend.config import get_settings
 from backend.pgmq import (
     QueueMessage,
     archive_job,
@@ -24,7 +36,7 @@ from backend.tasks.reindex import reindex_all_documents
 # ── Configure root logger so all backend.* loggers emit to console ────────
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
+    format="%(asctime)s %(levelname)s [%(name)s] [pid=%(process)d] %(message)s",
     datefmt="%H:%M:%S",
 )
 
@@ -86,11 +98,16 @@ async def _handle_reindex(msg: QueueMessage) -> None:
 
 
 async def _poll_loop() -> None:
-    """Main worker loop — polls both queues in round-robin."""
+    """Main worker loop — polls both queues in round-robin.
+
+    qty=2 lets a worker buffer a second message while the first is in-flight
+    (still processed sequentially within the worker, but cuts polling latency
+    on a busy queue).
+    """
     logger.info("Worker started — polling ingestion_jobs + reindex_jobs")
     while not _shutdown:
         # Poll ingestion queue (higher priority, VT=600s)
-        msgs = await read_jobs("ingestion_jobs", vt=600, qty=1, max_poll_seconds=2)
+        msgs = await read_jobs("ingestion_jobs", vt=600, qty=2, max_poll_seconds=2)
         for msg in msgs:
             await _handle_ingestion(msg)
             if _shutdown:
@@ -104,7 +121,8 @@ async def _poll_loop() -> None:
                 return
 
 
-async def main() -> None:
+async def _worker_main() -> None:
+    """Entry point for a single worker process."""
     signal.signal(signal.SIGINT, _request_shutdown)
     signal.signal(signal.SIGTERM, _request_shutdown)
 
@@ -116,5 +134,85 @@ async def main() -> None:
         logger.info("Worker stopped")
 
 
+def _child_entrypoint() -> None:
+    """multiprocessing target — runs the asyncio worker loop in a forked child."""
+    asyncio.run(_worker_main())
+
+
+def _supervise(num_workers: int) -> None:
+    """Parent process: fork N children, forward signals, restart on crash."""
+    children: list[multiprocessing.Process] = []
+    parent_shutdown = {"flag": False}
+
+    def _spawn(idx: int) -> multiprocessing.Process:
+        proc = multiprocessing.Process(
+            target=_child_entrypoint,
+            name=f"pgmq-worker-{idx}",
+            daemon=False,
+        )
+        proc.start()
+        logger.info("Spawned worker %d (pid=%s)", idx, proc.pid)
+        return proc
+
+    for i in range(num_workers):
+        children.append(_spawn(i))
+
+    def _propagate(signum, _frame):
+        parent_shutdown["flag"] = True
+        logger.info("Parent received signal %s — forwarding to %d worker(s)", signum, len(children))
+        for proc in children:
+            if proc.is_alive():
+                try:
+                    os.kill(proc.pid, signum)
+                except ProcessLookupError:
+                    pass
+
+    signal.signal(signal.SIGINT, _propagate)
+    signal.signal(signal.SIGTERM, _propagate)
+
+    # Supervise: respawn any child that exits unexpectedly while we're not shutting down.
+    try:
+        while not parent_shutdown["flag"]:
+            for i, proc in enumerate(children):
+                if not proc.is_alive():
+                    if parent_shutdown["flag"]:
+                        break
+                    logger.warning(
+                        "Worker %d (pid=%s) exited with code %s — respawning",
+                        i, proc.pid, proc.exitcode,
+                    )
+                    children[i] = _spawn(i)
+            time.sleep(1.0)
+    finally:
+        for proc in children:
+            proc.join(timeout=30)
+            if proc.is_alive():
+                logger.warning("Worker pid=%s still alive after 30s — terminating", proc.pid)
+                proc.terminate()
+                proc.join(timeout=5)
+        logger.info("All workers stopped")
+
+
+def main() -> None:
+    settings = get_settings()
+    num_workers = max(1, int(os.environ.get("WORKER_PROCESSES", settings.worker_processes)))
+
+    if num_workers == 1:
+        # Single-process mode (dev / debugging) — no supervisor overhead.
+        logger.info("Starting single-process worker")
+        asyncio.run(_worker_main())
+        return
+
+    logger.info("Starting worker supervisor with %d child process(es)", num_workers)
+    # 'fork' is fastest on Linux and shares the warmed Docling weights via copy-on-write
+    # if any modules were imported pre-fork. Falls back to default on macOS dev.
+    if sys.platform != "darwin":
+        try:
+            multiprocessing.set_start_method("fork", force=False)
+        except RuntimeError:
+            pass
+    _supervise(num_workers)
+
+
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()

@@ -399,7 +399,8 @@ def _get_converter() -> DocumentConverter:
     if _converter_instance is None:
         with _converter_lock:
             if _converter_instance is None:
-                _shared_accel = AcceleratorOptions(num_threads=1)
+                _num_threads = int(os.environ.get("DOCLING_NUM_THREADS", get_settings().docling_num_threads))
+                _shared_accel = AcceleratorOptions(num_threads=_num_threads)
                 # do_cell_matching=False instructs TableFormer to use its own
                 # predicted text cells instead of mapping back to PDF cells.
                 # Per Docling docs this resolves the common failure mode where
@@ -455,7 +456,8 @@ def _get_pdf_ocr_converter() -> DocumentConverter:
     if _pdf_ocr_converter_instance is None:
         with _pdf_ocr_converter_lock:
             if _pdf_ocr_converter_instance is None:
-                _shared_accel = AcceleratorOptions(num_threads=1)
+                _num_threads = int(os.environ.get("DOCLING_NUM_THREADS", get_settings().docling_num_threads))
+                _shared_accel = AcceleratorOptions(num_threads=_num_threads)
                 _shared_table = TableStructureOptions(
                     mode=TableFormerMode.ACCURATE,
                     do_cell_matching=False,

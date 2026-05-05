@@ -53,6 +53,8 @@ COPY --from=production-dependencies-env /app/node_modules /app/node_modules
 COPY --from=build-env /app/build /app/build
 # Prisma client is generated to prisma/generated/prisma — copy the actual output path
 COPY --from=build-env /app/prisma/generated /app/prisma/generated
+# Cluster server entry — runs N workers (up to 4) on separate event loops
+# COPY server.mjs /app/server.mjs
 WORKDIR /app
 
 ENV NODE_ENV=production
@@ -60,3 +62,7 @@ ENV PORT=3000
 EXPOSE 3000
 
 CMD ["npm", "run", "start"]
+
+# # react-router-serve runs a single process. server.mjs spawns up to 4 worker
+# # processes via Node.js cluster so one blocking SSR render can't stall others.
+# CMD ["node", "server.mjs"]

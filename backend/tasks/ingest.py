@@ -185,8 +185,8 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
         chunk_texts = [c["text"] for c in result.chunks]
 
         all_vectors: list[list[float]] = []
-        for i in range(0, len(chunk_texts), 100):
-            batch = chunk_texts[i : i + 100]
+        for i in range(0, len(chunk_texts), 256):
+            batch = chunk_texts[i : i + 256]
             embed_result = await asyncio.to_thread(embedding.embed_texts, batch)
             all_vectors.extend(embed_result.vectors)
             total_tokens += embed_result.total_tokens
@@ -250,8 +250,8 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
 
         inserted_count = 0
         if chunk_rows:
-            for i in range(0, len(chunk_rows), 50):
-                batch = chunk_rows[i : i + 50]
+            for i in range(0, len(chunk_rows), 200):
+                batch = chunk_rows[i : i + 200]
                 insert_resp = await asyncio.to_thread(
                     lambda b=batch: supabase.table("document_chunks")
                     .insert(b)

@@ -7,6 +7,7 @@
     "dev": "react-router dev",
     "dev:selfhosted": "react-router dev --mode selfhosted",
     "start": "react-router-serve ./build/server/index.js",
+    "start:cluster": "node server.mjs",
     "typecheck": "react-router typegen && tsc"
   },
   "dependencies": {
@@ -17,6 +18,7 @@
     "@supabase/ssr": "^0.10.0",
     "@supabase/supabase-js": "^2.101.1",
     "@tanstack/react-virtual": "^3.13.23",
+    "express": "^4.21.2",
     "@techstark/opencv-js": "^4.12.0-release.1",
     "docx-preview": "^0.3.7",
     "framer-motion": "^12.38.0",

@@ -89,6 +89,17 @@ class Settings(BaseSettings):
     # Feature toggles
     enable_reranker: bool = True
 
+    # ── Worker scaling ────────────────────────────────────────────────────
+    # Number of OS processes to fork for the PGMQ worker. Each child runs
+    # its own asyncio event loop and Docling singleton. Default 4 saturates
+    # an 8-core VPS while leaving headroom for the API container.
+    worker_processes: int = 4
+    # Threads per Docling extraction call (intra-document parallelism).
+    # 4 workers × 2 threads = 8 cores fully utilised.
+    docling_num_threads: int = 2
+    # How many documents a single reindex job processes concurrently.
+    reindex_concurrency: int = 4
+
     # OAuth connectors (Phase 6)
     google_client_id: str = ""
     google_client_secret: str = ""
