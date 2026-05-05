@@ -72,8 +72,6 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
-  console.log("env", import.meta.env);
-  console.log("clarity id", CLARITY_ID);
   useEffect(() => {
     if (import.meta.env.PROD && CLARITY_ID) {
       Clarity.init(CLARITY_ID);
