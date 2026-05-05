@@ -6,7 +6,8 @@ import {
   Scripts,
   ScrollRestoration,
 } from "react-router";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import Clarity from "@microsoft/clarity";
 
 import type { Route } from "./+types/root";
 import "./app.css";
@@ -50,6 +51,8 @@ export function meta({ location }: Route.MetaArgs) {
   ];
 }
 
+const CLARITY_ID = import.meta.env.VITE_CLARITY_ID as string | undefined;
+
 export function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
@@ -69,6 +72,14 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
+  console.log("env", import.meta.env);
+  console.log("clarity id", CLARITY_ID);
+  useEffect(() => {
+    if (import.meta.env.PROD && CLARITY_ID) {
+      Clarity.init(CLARITY_ID);
+    }
+  }, []);
+
   return <Outlet />;
 }
 
