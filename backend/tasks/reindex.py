@@ -75,6 +75,7 @@ async def reindex_all_documents(ctx: dict) -> dict:
     )
     embedding = _embedding()
     extraction = _extraction()
+    storage = _storage()
     current_model = embedding.model_name
 
     # ── Resume support via reindex_progress table ───────────────────────────────────────
@@ -164,7 +165,7 @@ async def reindex_all_documents(ctx: dict) -> dict:
         # ── Concurrent processing setup ────────────────────────────────
         # Run up to N documents in parallel inside this single worker
         # process. Each task is mostly I/O (S3 download, OpenAI embed,
-        # Supabase REST writes) with one CPU-bound segment (Docling
+        # Supabase REST writes) with one CPU-bound segment (LiteParse
         # extract) which already runs in to_thread → unblocks the loop.
         concurrency = max(1, get_settings().reindex_concurrency)
         sem = asyncio.Semaphore(concurrency)
@@ -233,9 +234,12 @@ async def reindex_all_documents(ctx: dict) -> dict:
                         idx, total_docs, doc_id, doc_filename, doc_key,
                     )
 
-                    # 1. Re-extract with new chunk size (512 tokens)
+                    # 1. Re-extract via LiteParse (presigned-URL streaming)
                     object_key = doc["object_key"]
-                    ext_result = await asyncio.to_thread(extraction.extract, object_key)
+                    presigned_url = storage.presign_get(object_key, expires=600)
+                    ext_result = await asyncio.to_thread(
+                        extraction.extract, object_key, presigned_url,
+                    )
 
                     # 2. Re-embed chunks (batches of 256 → fewer API round trips)
                     chunk_texts = [c["text"] for c in ext_result.chunks]

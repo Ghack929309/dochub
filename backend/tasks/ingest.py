@@ -1,7 +1,7 @@
 """
 Ingestion pipeline task — runs inside the PGMQ worker.
 
-Flow: download → extract (Docling) → classify (GPT-4o) → embed (OpenAI) → persist → reorganize S3
+Flow: presign → extract (LiteParse) → classify (GPT-4o) → embed (OpenAI) → persist → reorganize S3
 """
 
 import asyncio
@@ -116,7 +116,7 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
     """
     Full ingestion pipeline for a single document.
 
-    1. Extract text + chunks via Docling
+    1. Extract text + chunks via LiteParse (streamed from presigned URL)
     2. Classify via GPT-4o-mini
     3. Embed each chunk via OpenAI
     4. Persist chunks + embeddings to document_chunks
@@ -177,12 +177,16 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
             object_key,
         )
 
-        # 2. Extract text + chunks (CPU + I/O heavy — run in thread)
+        # 2. Extract text + chunks (CPU + I/O heavy — run in thread).
+        # We generate a short-lived presigned GET URL and stream bytes
+        # straight into the lit subprocess; nothing is downloaded to
+        # disk or held in a full in-memory buffer.
         await _check_ingest_control(supabase, job_id, job_svc)
         logger.info("📄 [ingest] EXTRACT doc=%s", document_id)
         job_svc.update_job(job_id, "PROCESSING", stage="EXTRACT")
         t_extract = time.perf_counter()
-        result = await asyncio.to_thread(extraction.extract, object_key)
+        presigned_url = storage.presign_get(object_key, expires=600)
+        result = await asyncio.to_thread(extraction.extract, object_key, presigned_url)
         extract_ms = (time.perf_counter() - t_extract) * 1000
         logger.info(
             "📄 [ingest] EXTRACT done doc=%s chunks=%d pages=%d %.1fs",

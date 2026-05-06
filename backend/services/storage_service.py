@@ -77,6 +77,14 @@ class StorageService:
             ExpiresIn=expires_in,
         )
 
+    def presign_get(self, object_key: str, expires: int = 600) -> str:
+        """Short-lived presigned GET URL for streaming reads (extraction).
+
+        Defaults to 10 minutes — long enough for a multi-page PDF parse,
+        short enough to keep the URL out of long-lived logs.
+        """
+        return self.generate_presigned_get_url(object_key, expires_in=expires)
+
     def _get_object_with_retry(
         self, object_key: str, max_retries: int = 3
     ) -> dict:

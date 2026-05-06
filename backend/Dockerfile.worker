@@ -1,7 +1,7 @@
 ## ─── Stage 1: install Python dependencies ────────────────────────────────────
 FROM python:3.11-slim AS deps
 
-# System libraries needed by docling / sentence-transformers / psycopg
+# System libraries needed by sentence-transformers / psycopg / pillow
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        build-essential \
@@ -33,12 +33,43 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 ## ─── Stage 2: production image ───────────────────────────────────────────────
 FROM python:3.11-slim
 
-# Runtime system libraries
+# Runtime system libraries:
+#   libgl1, libglib2.0-0  — pillow / opencv for sentence-transformers
+#   curl, ca-certificates, gnupg — Node.js install
+#   tesseract-ocr + eng   — OCR engine used by liteparse
+#   libreoffice           — Office-document conversion path inside liteparse
+#   imagemagick           — image preprocessing helpers used by liteparse
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        libgl1 \
        libglib2.0-0 \
+       curl \
+       ca-certificates \
+       gnupg \
+       tesseract-ocr \
+       tesseract-ocr-eng \
+       tesseract-ocr-fra \
+       tesseract-ocr-spa \
+       tesseract-ocr-deu \
+       tesseract-ocr-ita \
+       tesseract-ocr-por \
+       tesseract-ocr-nld \
+       tesseract-ocr-osd \
+       libreoffice \
+       imagemagick \
     && rm -rf /var/lib/apt/lists/*
+
+# Install Node 20.x and pin the LiteParse CLI
+RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && rm -rf /var/lib/apt/lists/* \
+    && npm install -g @llamaindex/liteparse@~1.5 \
+    && lit --version
+
+# Pre-bake Tesseract eng traineddata
+RUN mkdir -p /opt/tessdata \
+    && cp /usr/share/tesseract-ocr/*/tessdata/*.traineddata /opt/tessdata/
+ENV TESSDATA_PREFIX=/opt/tessdata
 
 WORKDIR /app
 

@@ -81,3 +81,45 @@ class ClassificationService:
         data["total_tokens"] = usage.total_tokens if usage else 0
 
         return ClassificationResult(**data)
+
+    def detect_language(self, image_url: str) -> str | None:
+        """Probe an image URL with vision and return ISO 639-1 language code.
+
+        Used to pick the right Tesseract language pack BEFORE OCR. Cheap
+        single-token-ish call (~50 tokens). Returns None on any failure so
+        callers can fall back to the multi-language default.
+        """
+        try:
+            response = self._client.chat.completions.create(
+                model=self._model,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "You identify the primary language of a document image. "
+                            "Reply with ONLY the ISO 639-1 two-letter code (e.g. 'en', "
+                            "'fr', 'es', 'de', 'it', 'pt', 'nl', 'ja', 'zh', 'ko', 'ar', "
+                            "'ru'). No quotes, no extra text."
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": "Language?"},
+                            {"type": "image_url", "image_url": {"url": image_url}},
+                        ],
+                    },
+                ],
+                max_tokens=8,
+                temperature=0.0,
+            )
+            raw = (response.choices[0].message.content or "").strip().lower()
+            # Pull the first 2-letter alpha token
+            code = "".join(c for c in raw[:4] if c.isalpha())[:2]
+            if len(code) == 2:
+                logger.info("[lang-detect] %s", code)
+                return code
+            return None
+        except Exception as exc:
+            logger.warning("[lang-detect] failed: %s", exc)
+            return None

@@ -13,7 +13,7 @@ Python FastAPI backend that powers the DocOrganizer platform. Handles document u
 | Fuzzy Search           | pg_trgm                       | Typo-tolerant fallback search              |
 | Object Storage         | Tigris (S3-compatible)        | Document file storage                      |
 | Job Queue              | PGMQ (Postgres)               | Async background processing                |
-| Document Parsing       | Docling + HybridChunker       | Layout-aware text extraction               |
+| Document Parsing       | LiteParse (`lit` CLI) + tiktoken | Layout-aware text extraction; OCR via bundled Tesseract |
 | AI Classification      | OpenAI GPT-4o-mini            | Category, title, summary, tags             |
 | AI Query Understanding | OpenAI GPT-4o-mini            | Multilingual query translation + expansion |
 | AI Vision Fallback     | OpenAI GPT-4o-mini (vision)   | Image text extraction when OCR fails       |
@@ -47,7 +47,7 @@ backend/
 │   ├── upload_service.py     # Presign URLs, duplicate check, confirm upload
 │   ├── document_service.py   # Document CRUD in Supabase
 │   ├── job_service.py        # Job lifecycle management
-│   ├── extraction_service.py # Docling PDF/doc extraction + chunking + GPT Vision fallback
+│   ├── extraction_service.py # LiteParse PDF/doc extraction (presigned-URL streaming) + chunking + GPT Vision fallback
 │   ├── classification_service.py  # GPT-4o-mini document classification (with number pattern detection)
 │   ├── embedding_service.py  # OpenAI text-embedding-3-large
 │   ├── query_expansion_service.py # Multilingual query understanding + domain expansion
@@ -299,7 +299,7 @@ The document processing pipeline runs asynchronously via PGMQ workers:
 ### Stages
 
 1. **FETCH** -- Retrieve document record from database, verify existence
-2. **EXTRACT** -- Download file from Tigris, parse with Docling (layout-aware), chunk with HybridChunker (512 tokens/chunk). For images: if OCR produces ≤30 chars, falls back to **GPT-4o-mini Vision** which extracts text AND classifies in one call.
+2. **EXTRACT** -- Generate a short-lived presigned GET URL and stream the file body straight into `lit parse - --format json` (LiteParse). No temp file, no full in-memory buffer. Token-aware chunking (tiktoken `cl100k_base`, 512 tokens / 64 overlap) preserves per-chunk page + bounding-box metadata. For images: if OCR produces ≤500 chars, falls back to **GPT-4o-mini Vision** which extracts text AND classifies in one call (the presigned URL is passed to OpenAI directly).
 3. **CLASSIFY** -- Send first 500 words + filename to GPT-4o-mini for categorization (skipped if Vision fallback already classified):
    - Category (Financial, Legal, Medical, Technical, Educational, Personal, Business, Government, Other)
    - Document title, summary, tags, date, language
@@ -319,12 +319,12 @@ job_timeout = 600     # 10 minutes per document
 
 | MIME Type                                                                 | Extension  | Extraction Method                              |
 | ------------------------------------------------------------------------- | ---------- | ---------------------------------------------- |
-| `application/pdf`                                                         | .pdf       | Docling (layout-aware)                         |
-| `application/vnd.openxmlformats-officedocument.wordprocessingml.document` | .docx      | Docling                                        |
-| `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`       | .xlsx      | Docling                                        |
-| `image/png`                                                               | .png       | Docling OCR → GPT Vision fallback if ≤30 chars |
-| `image/jpeg`                                                              | .jpg/.jpeg | Docling OCR → GPT Vision fallback if ≤30 chars |
-| `image/heic`                                                              | .heic      | Docling OCR (macOS Vision)                     |
+| `application/pdf`                                                         | .pdf       | LiteParse (text-layer first, OCR fallback)     |
+| `application/vnd.openxmlformats-officedocument.wordprocessingml.document` | .docx      | LiteParse (LibreOffice)                        |
+| `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`       | .xlsx      | LiteParse (LibreOffice)                        |
+| `image/png`                                                               | .png       | LiteParse OCR → GPT Vision fallback if ≤500 chars |
+| `image/jpeg`                                                              | .jpg/.jpeg | LiteParse OCR → GPT Vision fallback if ≤500 chars |
+| `image/heic`                                                              | .heic      | LiteParse OCR (Tesseract)                      |
 | `text/plain`                                                              | .txt       | Plain-text fallback (1000-char chunks)         |
 | `text/csv`                                                                | .csv       | Plain-text fallback                            |
 

@@ -91,12 +91,29 @@ class Settings(BaseSettings):
 
     # ── Worker scaling ────────────────────────────────────────────────────
     # Number of OS processes to fork for the PGMQ worker. Each child runs
-    # its own asyncio event loop and Docling singleton. Default 4 saturates
-    # an 8-core VPS while leaving headroom for the API container.
+    # its own asyncio event loop. Default 4 saturates an 8-core VPS while
+    # leaving headroom for the API container.
     worker_processes: int = 3
-    # Threads per Docling extraction call (intra-document parallelism).
-    # 4 workers × 2 threads = 8 cores fully utilised.
-    docling_num_threads: int = 2
+    # ── LiteParse extraction tuning ───────────────────────────────────────
+    # Worker threads inside the `lit` Node CLI for intra-document
+    # parallelism (page-level OCR/parse fan-out).
+    liteparse_num_workers: int = 2
+    # Render DPI for OCR / image rasterisation steps. 150 is the LiteParse
+    # default and gives a good speed/accuracy tradeoff on receipts/invoices.
+    liteparse_dpi: int = 150
+    # Hard cap on pages parsed per document (0 = no cap). Guard against
+    # malicious or accidentally huge PDFs eating worker time.
+    liteparse_max_pages: int = 0
+    # Tesseract language pack(s). Multiple languages can be combined with
+    # '+' (e.g. "eng+fra"). This value is the FALLBACK only — used when AI
+    # language detection fails or for documents we can't probe up-front.
+    # We default to a broad European set so multi-language docs OCR
+    # reasonably without configuration. AI-detected language (returned
+    # by the classification/vision call) overrides this at runtime.
+    liteparse_ocr_language: str = "eng+fra+spa+deu+ita+por"
+    # Path to the `lit` CLI binary. Override only if a non-standard
+    # install location is used (e.g. unprivileged dev environments).
+    liteparse_cli_path: str = "lit"
     # How many documents a single reindex job processes concurrently.
     reindex_concurrency: int = 4
 
