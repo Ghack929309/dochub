@@ -104,13 +104,11 @@ class Settings(BaseSettings):
     # Hard cap on pages parsed per document (0 = no cap). Guard against
     # malicious or accidentally huge PDFs eating worker time.
     liteparse_max_pages: int = 0
-    # Tesseract language pack(s). Multiple languages can be combined with
-    # '+' (e.g. "eng+fra"). This value is the FALLBACK only — used when AI
-    # language detection fails or for documents we can't probe up-front.
-    # We default to a broad European set so multi-language docs OCR
-    # reasonably without configuration. AI-detected language (returned
-    # by the classification/vision call) overrides this at runtime.
-    liteparse_ocr_language: str = "eng+fra+spa+deu+ita+por"
+    # Default OCR language as ISO 639-1 (e.g. "en", "fr"). This is the
+    # FALLBACK only — used when AI language detection fails or for
+    # documents we can't probe up-front. AI-detected language returned by
+    # the classification/vision call overrides this at runtime.
+    liteparse_ocr_language: str = "en"
     # Path to the `lit` CLI binary. Override only if a non-standard
     # install location is used (e.g. unprivileged dev environments).
     liteparse_cli_path: str = "lit"

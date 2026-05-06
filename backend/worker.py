@@ -31,7 +31,7 @@ from backend.pgmq import (
     init_queue_pool,
     read_jobs,
 )
-from backend.tasks.ingest import process_document
+from backend.tasks.ingest import DocumentNotFound, process_document
 from backend.tasks.reindex import reindex_all_documents
 
 # ── Configure root logger so all backend.* loggers emit to console ────────
@@ -73,6 +73,12 @@ async def _handle_ingestion(msg: QueueMessage) -> None:
         logger.info("Ingestion complete: doc=%s job=%s", document_id, job_id)
         # Release LiteParse output buffers and embedding tensors promptly
         await asyncio.to_thread(gc.collect)
+    except DocumentNotFound:
+        logger.warning(
+            "Ingestion skipped — document was deleted: doc=%s job=%s",
+            document_id, job_id,
+        )
+        await archive_job("ingestion_jobs", msg.msg_id)
     except Exception:
         if msg.read_ct >= MAX_ATTEMPTS:
             logger.exception("Ingestion failed after %d attempts — archiving to DLQ: doc=%s job=%s", msg.read_ct, document_id, job_id)

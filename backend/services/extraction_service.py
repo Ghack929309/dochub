@@ -73,26 +73,22 @@ _PLAIN_TEXT_EXTS: set[str] = {
     ".md", ".rst", ".tex",
 }
 
-# ── ISO 639-1 → Tesseract language code map ─────────────────────────────
-# Only entries we ship traineddata for in the Docker image (see Dockerfile
-# tesseract-ocr-* packages). Languages not in this map fall back to the
-# multi-language default in settings.liteparse_ocr_language.
-_ISO_TO_TESSERACT: dict[str, str] = {
-    "en": "eng",
-    "fr": "fra",
-    "es": "spa",
-    "de": "deu",
-    "it": "ita",
-    "pt": "por",
-    "nl": "nld",
-}
+# ── ISO 639-1 language codes supported by lit/tesseract.js ──────────────
+# `lit parse --ocr-language` accepts ISO 639-1 codes (default "en"). We
+# only consider AI-detected codes valid if they're in this allow-list to
+# avoid passing garbage like "zz" through to the CLI.
+_SUPPORTED_OCR_LANGS: frozenset[str] = frozenset({
+    "en", "fr", "es", "de", "it", "pt", "nl",
+    "ja", "zh", "ko", "ar", "ru",
+})
 
 
-def _iso_to_tesseract(iso_code: str | None) -> str | None:
-    """Map an ISO 639-1 code (e.g. 'fr') to a Tesseract code (e.g. 'fra')."""
+def _normalize_ocr_lang(iso_code: str | None) -> str | None:
+    """Validate an ISO 639-1 code; return it lowercased or None."""
     if not iso_code:
         return None
-    return _ISO_TO_TESSERACT.get(iso_code.strip().lower())
+    code = iso_code.strip().lower()[:2]
+    return code if code in _SUPPORTED_OCR_LANGS else None
 
 
 _VISION_SYSTEM_PROMPT = """\
@@ -174,166 +170,177 @@ class ExtractionResult:
 
 # ─────────────────────────────────────────────────────────────────────────
 # LiteParse subprocess invocation
+#
+# `lit parse` requires a real file path — it does not support stdin (the
+# wrapper opens the file and seeks, and PDFs require seek to read xref).
+# To honour the "no on-disk temp file, no in-memory buffer" intent we
+# stream the HTTP body chunk-by-chunk into a file on tmpfs (/dev/shm on
+# Linux, RAM-backed). The Python side never holds the whole body in a
+# heap buffer, and there is no persistent disk artifact.
 # ─────────────────────────────────────────────────────────────────────────
+
+# tmpfs locations in priority order; first writable wins.
+_TMPFS_CANDIDATES: tuple[str, ...] = ("/dev/shm", "/run/shm")
+
+
+def _tmpfs_dir() -> str | None:
+    """Return a writable tmpfs directory, or None on platforms without one."""
+    for p in _TMPFS_CANDIDATES:
+        if os.path.isdir(p) and os.access(p, os.W_OK):
+            return p
+    return None
+
+
+def _stream_url_to_path(url: str, path: Path) -> int:
+    """Stream an HTTP body into ``path`` in 64 KiB chunks. Returns bytes written.
+
+    The file should reside on tmpfs (RAM-backed) so this is not a real
+    disk write. Bytes are flushed to the file as they arrive — no heap
+    accumulation in Python.
+    """
+    n = 0
+    with open(path, "wb", buffering=0) as f:
+        with httpx.stream("GET", url, timeout=httpx.Timeout(30.0, read=300.0)) as r:
+            r.raise_for_status()
+            for chunk in r.iter_bytes(chunk_size=65536):
+                if chunk:
+                    f.write(chunk)
+                    n += len(chunk)
+    return n
+
 
 def _lit_argv(
     *,
+    input_path: str,
     ocr: bool,
     language: str,
     dpi: int,
     max_pages: int,
     workers: int,
 ) -> list[str]:
-    """Build argv for `lit parse` reading from stdin and emitting JSON."""
+    """Build argv for `lit parse <path>` emitting JSON to stdout.
+
+    Matches the actual `lit parse` CLI surface (v1.5):
+      - positional <file>
+      - --format json
+      - --no-ocr to disable OCR (omit to enable)
+      - --ocr-language <iso639-1>  (defaults to 'en' inside lit)
+      - --num-workers <n>
+      - --dpi <n>
+      - --max-pages <n>
+      - -q to suppress progress noise on stderr
+    """
     settings = get_settings()
     argv: list[str] = [
         settings.liteparse_cli_path,
         "parse",
-        "-",                       # read from stdin
-        "--format", "json",        # JSON output to stdout
-        "--ocr", "true" if ocr else "false",
-        "--ocr-language", language,
-        "--dpi", str(dpi),
-        "--workers", str(max(1, workers)),
+        input_path,
+        "--format", "json",
+        "-q",
     ]
+    if not ocr:
+        argv.append("--no-ocr")
+    else:
+        argv.extend(["--ocr-language", language])
+    argv.extend([
+        "--dpi", str(dpi),
+        "--num-workers", str(max(1, workers)),
+    ])
     if max_pages and max_pages > 0:
         argv.extend(["--max-pages", str(max_pages)])
     return argv
 
 
-def _stream_url_to_stdin(url: str, stdin) -> None:
-    """Pipe an HTTP body into a subprocess stdin pipe in 64 KiB chunks.
-
-    Uses ``httpx.stream`` so bytes never accumulate in a buffer on our
-    side — the kernel pipe applies backpressure once full.
-    """
-    try:
-        with httpx.stream("GET", url, timeout=httpx.Timeout(30.0, read=120.0)) as r:
-            r.raise_for_status()
-            for chunk in r.iter_bytes(chunk_size=65536):
-                if chunk:
-                    stdin.write(chunk)
-    finally:
-        try:
-            stdin.close()
-        except (BrokenPipeError, OSError):
-            pass
-
-
-def _run_lit_with_stdin_source(
-    argv: list[str],
-    write_stdin: callable,  # type: ignore[name-defined]
-    *,
-    timeout: float = 600.0,
-) -> dict:
-    """Run `lit` with a stdin producer callable; return parsed JSON dict.
-
-    ``write_stdin(stdin_pipe)`` is invoked on a worker thread that writes the
-    document bytes into the subprocess. The main thread reads stdout/stderr
-    so the pipe never deadlocks on full kernel buffers.
-    """
-    proc = subprocess.Popen(
+def _run_lit(argv: list[str], *, timeout: float = 600.0) -> dict:
+    """Invoke `lit parse` and return the parsed JSON output."""
+    proc = subprocess.run(
         argv,
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
+        timeout=timeout,
+        check=False,
     )
-
-    feeder_exc: list[BaseException] = []
-
-    def _feeder():
-        try:
-            write_stdin(proc.stdin)
-        except BaseException as exc:  # noqa: BLE001
-            feeder_exc.append(exc)
-            try:
-                proc.stdin.close()
-            except OSError:
-                pass
-
-    t = threading.Thread(target=_feeder, daemon=True)
-    t.start()
-
-    try:
-        stdout, stderr = proc.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        proc.wait(timeout=10)
-        raise RuntimeError(f"lit parse timed out after {timeout}s")
-
-    t.join(timeout=5)
-
-    if feeder_exc:
-        raise RuntimeError(f"input stream failed: {feeder_exc[0]}") from feeder_exc[0]
-
     if proc.returncode != 0:
-        err = stderr.decode("utf-8", errors="replace").strip()
+        err = proc.stderr.decode("utf-8", errors="replace").strip()
         raise RuntimeError(f"lit parse exited {proc.returncode}: {err}")
-
     try:
-        return json.loads(stdout.decode("utf-8", errors="replace"))
+        return json.loads(proc.stdout.decode("utf-8", errors="replace"))
     except json.JSONDecodeError as exc:
-        snippet = stdout[:500].decode("utf-8", errors="replace")
+        snippet = proc.stdout[:500].decode("utf-8", errors="replace")
         raise RuntimeError(f"lit produced non-JSON output: {snippet!r}") from exc
 
 
 def _parse_pdf_url(url: str, *, ocr: bool, language: str | None = None) -> dict:
-    """Stream a presigned PDF URL through `lit parse - --format json`.
+    """Stream a presigned PDF URL into a tmpfs file then run `lit parse`.
 
-    ``language`` overrides ``settings.liteparse_ocr_language`` when an
-    AI-detected Tesseract code is available. ``None`` means use the
-    configured fallback.
+    The intermediate file lives on tmpfs (RAM-backed); on platforms
+    without tmpfs (macOS dev) we fall back to the OS temp dir. Either
+    way the file is unlinked immediately after parsing.
+
+    ``language`` is an ISO 639-1 code (e.g. ``"en"``, ``"fr"``). ``None``
+    falls back to ``settings.liteparse_ocr_language``.
     """
     s = get_settings()
-    argv = _lit_argv(
-        ocr=ocr,
-        language=language or s.liteparse_ocr_language,
-        dpi=s.liteparse_dpi,
-        max_pages=s.liteparse_max_pages,
-        workers=s.liteparse_num_workers,
-    )
-    return _run_lit_with_stdin_source(argv, lambda stdin: _stream_url_to_stdin(url, stdin))
-
-
-def _parse_bytes(data: bytes, *, ocr: bool, language: str | None = None) -> dict:
-    """Pipe a small in-memory blob (e.g. an image) through `lit parse -`."""
-    s = get_settings()
-    argv = _lit_argv(
-        ocr=ocr,
-        language=language or s.liteparse_ocr_language,
-        dpi=s.liteparse_dpi,
-        max_pages=s.liteparse_max_pages,
-        workers=s.liteparse_num_workers,
-    )
-
-    def _write(stdin):
+    tmpdir = _tmpfs_dir() or tempfile.gettempdir()
+    # mkstemp gives us O_CREAT|O_EXCL|O_RDWR atomically.
+    fd, path_str = tempfile.mkstemp(suffix=".pdf", dir=tmpdir)
+    os.close(fd)
+    path = Path(path_str)
+    try:
+        n = _stream_url_to_path(url, path)
+        logger.debug("[lit] streamed %d bytes → %s", n, path)
+        argv = _lit_argv(
+            input_path=str(path),
+            ocr=ocr,
+            language=language or s.liteparse_ocr_language,
+            dpi=s.liteparse_dpi,
+            max_pages=s.liteparse_max_pages,
+            workers=s.liteparse_num_workers,
+        )
+        return _run_lit(argv)
+    finally:
         try:
-            stdin.write(data)
-        finally:
-            try:
-                stdin.close()
-            except OSError:
-                pass
+            os.unlink(path)
+        except OSError:
+            pass
 
-    return _run_lit_with_stdin_source(argv, _write)
+
+def _parse_bytes(data: bytes, *, ocr: bool, language: str | None = None,
+                 suffix: str = ".bin") -> dict:
+    """Write a small in-memory blob to a tmpfs file and run `lit parse`."""
+    s = get_settings()
+    tmpdir = _tmpfs_dir() or tempfile.gettempdir()
+    fd, path_str = tempfile.mkstemp(suffix=suffix, dir=tmpdir)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        argv = _lit_argv(
+            input_path=path_str,
+            ocr=ocr,
+            language=language or s.liteparse_ocr_language,
+            dpi=s.liteparse_dpi,
+            max_pages=s.liteparse_max_pages,
+            workers=s.liteparse_num_workers,
+        )
+        return _run_lit(argv)
+    finally:
+        try:
+            os.unlink(path_str)
+        except OSError:
+            pass
 
 
 def _parse_office_path(path: Path) -> dict:
     """Office docs go through LibreOffice which needs a real file path."""
     s = get_settings()
-    argv = [
-        s.liteparse_cli_path,
-        "parse",
-        str(path),
-        "--format", "json",
-        "--ocr", "false",
-        "--workers", str(max(1, s.liteparse_num_workers)),
-    ]
-    proc = subprocess.run(argv, capture_output=True, timeout=600)
-    if proc.returncode != 0:
-        err = proc.stderr.decode("utf-8", errors="replace").strip()
-        raise RuntimeError(f"lit parse exited {proc.returncode}: {err}")
-    return json.loads(proc.stdout.decode("utf-8", errors="replace"))
+    argv = _lit_argv(
+        input_path=str(path),
+        ocr=False,
+        language=s.liteparse_ocr_language,
+        dpi=s.liteparse_dpi,
+        max_pages=s.liteparse_max_pages,
+        workers=s.liteparse_num_workers,
+    )
+    return _run_lit(argv)
 
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -444,122 +451,136 @@ def _chunk_pages(
           page_w, page_h (raw points), bbox_source: "liteparse"
         }
 
+    Items are tracked as parallel arrays (text, source_bbox, token_count)
+    so that on overlap-carry the bboxes that contributed to the overlap
+    text are preserved into the next chunk — keeping the on-screen
+    highlight aligned with the chunk's content.
+
     Cross-page chunks are not emitted — when an item belongs to a new page
     the previous chunk is flushed first.
     """
     enc = _tokenizer()
     chunks: list[dict] = []
 
-    cur_text_parts: list[str] = []
-    cur_tokens = 0
+    # Per-item buffers (parallel arrays — one entry per textItem).
+    cur_texts: list[str] = []
+    cur_sources: list[dict | None] = []  # source_bbox dict or None
+    cur_tokens: list[int] = []
     cur_page: _PageView | None = None
-    cur_bboxes: list[dict] = []
-    cur_source_bboxes: list[dict] = []
     chunk_idx = 0
 
-    def _flush() -> None:
-        nonlocal cur_text_parts, cur_tokens, cur_bboxes, cur_source_bboxes, chunk_idx, cur_page
-        if not cur_text_parts or cur_page is None:
-            cur_text_parts = []
-            cur_tokens = 0
-            cur_bboxes = []
-            cur_source_bboxes = []
-            return
-        text = "\n".join(cur_text_parts).strip()
+    def _emit(page: _PageView) -> None:
+        """Build a chunk dict from the current per-item buffers."""
+        nonlocal chunk_idx
+        text = "\n".join(t for t in cur_texts if t).strip()
         if not text:
-            cur_text_parts = []
-            cur_tokens = 0
-            cur_bboxes = []
-            cur_source_bboxes = []
             return
+        # Union bbox over only items that had bboxes
+        bboxes_only = [s["bbox"] for s in cur_sources if s and s.get("bbox")]
+        union = _union_bboxes(bboxes_only)
+        # source_bboxes — one per textItem that had a bbox
+        source_bboxes = [s for s in cur_sources if s and s.get("bbox")]
         chunks.append({
             "chunk_index": chunk_idx,
             "text": text,
+            "token_count": sum(cur_tokens),
             "meta": {
                 "headings": [],
-                "page": cur_page.page_no,
-                "bbox": _union_bboxes(cur_bboxes),
-                "page_w": round(cur_page.width, 2),
-                "page_h": round(cur_page.height, 2),
-                "source_bboxes": list(cur_source_bboxes),
+                "page": page.page_no,
+                "bbox": union,
+                "page_w": round(page.width, 2),
+                "page_h": round(page.height, 2),
+                "source_bboxes": source_bboxes,
                 "bbox_source": "liteparse",
             },
         })
         chunk_idx += 1
-        # Keep token-overlap from the tail of the flushed chunk
-        if overlap > 0:
-            tail_ids = enc.encode(text)[-overlap:]
-            tail_text = enc.decode(tail_ids).strip()
-            if tail_text:
-                cur_text_parts = [tail_text]
-                cur_tokens = len(tail_ids)
-            else:
-                cur_text_parts = []
-                cur_tokens = 0
-        else:
-            cur_text_parts = []
-            cur_tokens = 0
-        cur_bboxes = []
-        cur_source_bboxes = []
+
+    def _flush() -> None:
+        """Emit current chunk, then reset buffers carrying overlap items."""
+        nonlocal cur_texts, cur_sources, cur_tokens, cur_page
+        if cur_page is None or not cur_texts:
+            cur_texts, cur_sources, cur_tokens = [], [], []
+            return
+        _emit(cur_page)
+        if overlap <= 0:
+            cur_texts, cur_sources, cur_tokens = [], [], []
+            return
+        # Walk backwards collecting trailing items until we cover `overlap` tokens.
+        keep_from = len(cur_texts)
+        carried = 0
+        for i in range(len(cur_tokens) - 1, -1, -1):
+            keep_from = i
+            carried += cur_tokens[i]
+            if carried >= overlap:
+                break
+        cur_texts = cur_texts[keep_from:]
+        cur_sources = cur_sources[keep_from:]
+        cur_tokens = cur_tokens[keep_from:]
 
     for page in pages:
         # New page → flush current chunk so each chunk stays page-scoped.
         if cur_page is not None and page.page_no != cur_page.page_no:
             _flush()
+            # Drop overlap on page change — overlap from a different page
+            # would mix bboxes across pages, breaking the highlight overlay.
+            cur_texts, cur_sources, cur_tokens = [], [], []
         cur_page = page
+
         for item in page.items:
             text = item["text"]
+            bbox = item.get("bbox")
             ids = enc.encode(text)
             n = len(ids)
+            source = (
+                {
+                    "page": page.page_no,
+                    "bbox": bbox,
+                    "page_w": round(page.width, 2),
+                    "page_h": round(page.height, 2),
+                }
+                if bbox
+                else None
+            )
 
             # Single item larger than max_tokens — split it on token boundaries.
             if n > max_tokens:
-                if cur_text_parts:
+                if cur_texts:
                     _flush()
-                for start in range(0, n, max_tokens - overlap if overlap < max_tokens else max_tokens):
+                step = max_tokens - overlap if 0 < overlap < max_tokens else max_tokens
+                for start in range(0, n, step):
                     seg_ids = ids[start : start + max_tokens]
                     if not seg_ids:
                         break
                     seg_text = enc.decode(seg_ids).strip()
                     if not seg_text:
                         continue
-                    bbox_norm = item["bbox"]
                     chunks.append({
                         "chunk_index": chunk_idx,
                         "text": seg_text,
+                        "token_count": len(seg_ids),
                         "meta": {
                             "headings": [],
                             "page": page.page_no,
-                            "bbox": bbox_norm,
+                            "bbox": bbox,
                             "page_w": round(page.width, 2),
                             "page_h": round(page.height, 2),
-                            "source_bboxes": (
-                                [{"page": page.page_no, "bbox": bbox_norm,
-                                  "page_w": round(page.width, 2),
-                                  "page_h": round(page.height, 2)}]
-                                if bbox_norm else []
-                            ),
+                            "source_bboxes": [source] if source else [],
                             "bbox_source": "liteparse",
                         },
                     })
                     chunk_idx += 1
                 continue
 
-            if cur_tokens + n > max_tokens and cur_text_parts:
+            if sum(cur_tokens) + n > max_tokens and cur_texts:
                 _flush()
 
-            cur_text_parts.append(text)
-            cur_tokens += n
-            if item["bbox"]:
-                cur_bboxes.append(item["bbox"])
-                cur_source_bboxes.append({
-                    "page": page.page_no,
-                    "bbox": item["bbox"],
-                    "page_w": round(page.width, 2),
-                    "page_h": round(page.height, 2),
-                })
+            cur_texts.append(text)
+            cur_sources.append(source)
+            cur_tokens.append(n)
 
-    _flush()
+    if cur_texts and cur_page is not None:
+        _emit(cur_page)
     return chunks
 
 
@@ -583,23 +604,23 @@ class ExtractionService:
         self._vision_model = settings.openai_chat_model
         self._lang_detector = None  # lazy — avoid import cycle on init
 
-    def _detect_tesseract_lang(self, image_url: str) -> str | None:
-        """Pre-detect document language via vision; return Tesseract code.
+    def _detect_ocr_lang(self, image_url: str) -> str | None:
+        """Pre-detect document language via vision; return ISO 639-1 code.
 
-        Returns None if detection fails or the language has no shipped
-        traineddata; callers fall back to the multi-language default.
+        Returns None if detection fails or the language isn't in the
+        supported allow-list; callers fall back to the configured default.
         """
         if self._lang_detector is None:
             from backend.services.classification_service import ClassificationService
             self._lang_detector = ClassificationService()
         iso = self._lang_detector.detect_language(image_url)
-        tess = _iso_to_tesseract(iso)
-        if iso and not tess:
+        norm = _normalize_ocr_lang(iso)
+        if iso and not norm:
             logger.info(
-                "[lang-detect] AI returned %r, no traineddata for it — "
-                "falling back to multi-language default", iso,
+                "[lang-detect] AI returned %r — not in OCR allow-list, "
+                "falling back to default", iso,
             )
-        return tess
+        return norm
 
     # ------------------------------------------------------------------
     # Plain-text fallback (lit doesn't add value for raw text formats)
@@ -754,7 +775,7 @@ class ExtractionService:
             t1 = time.perf_counter()
             # Pre-detect language via cheap vision call so OCR uses the
             # right Tesseract pack instead of a hardcoded default.
-            tess_lang = self._detect_tesseract_lang(presigned_url)
+            tess_lang = self._detect_ocr_lang(presigned_url)
             try:
                 parsed = _parse_pdf_url(presigned_url, ocr=True, language=tess_lang)
             except Exception as exc:

@@ -9,6 +9,7 @@ import logging
 import time
 from functools import lru_cache
 from pathlib import PurePosixPath
+from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
 from supabase import create_client
 from supabase.lib.client_options import SyncClientOptions
@@ -25,6 +26,17 @@ from backend.services.job_service import JobService
 from backend.services.storage_service import StorageService
 
 logger = logging.getLogger(__name__)
+
+_UNSUPPORTED_DB_PARAMS = frozenset({"pgbouncer"})
+
+
+def _clean_db_url(url: str) -> str:
+    """Strip Supabase/PgBouncer URI params that psycopg rejects."""
+    parsed = urlparse(url)
+    qs = {k: v for k, v in parse_qs(parsed.query, keep_blank_values=True).items()
+          if k not in _UNSUPPORTED_DB_PARAMS}
+    return urlunparse(parsed._replace(query=urlencode(qs, doseq=True)))
+
 
 # ── Cost rates (USD per token) ────────────────────────────────────────────
 # GPT-4o-mini
@@ -57,6 +69,11 @@ def _embedding() -> EmbeddingService:
 
 class IngestionCancelled(Exception):
     """Raised when an ingestion job receives a cancel signal mid-pipeline."""
+
+
+class DocumentNotFound(Exception):
+    """Raised when the document row no longer exists (deleted by user).
+    Terminal — do not retry."""
 
 
 async def _check_ingest_control(supabase, job_id: str, job_svc: JobService) -> None:
@@ -162,7 +179,7 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
             .execute()
         )
         if not doc.data:
-            raise ValueError(f"Document {document_id} not found")
+            raise DocumentNotFound(f"Document {document_id} not found")
         doc_row = doc.data[0]
         object_key = doc_row["object_key"]
         filename = doc_row.get("filename", "")
@@ -313,56 +330,52 @@ async def process_document(ctx: dict, document_id: str, job_id: str) -> dict:
             }
         )
 
-        inserted_count = 0
-        if chunk_rows:
-            for i in range(0, len(chunk_rows), 200):
-                batch = chunk_rows[i : i + 200]
-                insert_resp = await asyncio.to_thread(
-                    lambda b=batch: supabase.table("document_chunks")
-                    .insert(b)
-                    .execute()
+        # Bulk-insert chunks via direct psycopg3 connection to bypass
+        # PostgREST. PostgREST translates each batch into a single SQL
+        # VALUES(...) statement; for large PDFs (hundreds of chunks × 1536
+        # embedding floats each) this single statement exceeds Supabase's
+        # statement_timeout. psycopg3 executemany sends one parameterized
+        # statement per row — fast, no timeout risk, no HTTP overhead.
+        import psycopg
+        from psycopg.types.json import Jsonb
+
+        _INSERT_SQL = """
+            INSERT INTO document_chunks
+                (document_id, chunk_index, content, token_count,
+                 embedding, embedding_model, meta)
+            VALUES (%s, %s, %s, %s, %s::vector, %s, %s)
+        """
+
+        def _rows_iter():
+            for row in chunk_rows:
+                yield (
+                    row["document_id"],
+                    row["chunk_index"],
+                    row["content"],
+                    row["token_count"],
+                    row["embedding"],        # already a '[x, y, ...]' string
+                    row["embedding_model"],
+                    Jsonb(row["meta"] or {}),
                 )
-                batch_inserted = len(insert_resp.data) if insert_resp.data else 0
-                inserted_count += batch_inserted
-                if batch_inserted != len(batch):
-                    logger.error(
-                        "📄 [ingest] CHUNK INSERT MISMATCH doc=%s expected=%d got=%d",
-                        document_id,
-                        len(batch),
-                        batch_inserted,
-                    )
 
-        if inserted_count != len(chunk_rows):
-            logger.error(
-                "📄 [ingest] ⚠️ CHUNKS: expected %d rows, inserted %d for doc=%s",
-                len(chunk_rows),
-                inserted_count,
-                document_id,
-            )
+        async def _bulk_insert():
+            db_url = _clean_db_url(get_settings().database_url)
+            # prepare_threshold=None disables prepared statements — required
+            # for PgBouncer transaction pooling (Supabase pooler).
+            async with await psycopg.AsyncConnection.connect(
+                db_url, autocommit=True, prepare_threshold=None
+            ) as conn:
+                async with conn.cursor() as cur:
+                    await cur.executemany(_INSERT_SQL, list(_rows_iter()))
 
-        # Verify chunks actually exist in DB
-        verify = await asyncio.to_thread(
-            lambda: supabase.table("document_chunks")
-            .select("id", count="exact")
-            .eq("document_id", document_id)
-            .execute()
+        if chunk_rows:
+            await _bulk_insert()
+
+        inserted_count = len(chunk_rows)
+        logger.info(
+            "📄 [ingest] ✅ CHUNKS INSERTED doc=%s count=%d",
+            document_id, inserted_count,
         )
-        persisted_count = (
-            verify.count if verify.count is not None else len(verify.data or [])
-        )
-        if persisted_count != len(chunk_rows):
-            logger.error(
-                "📄 [ingest] ❌ CHUNK VERIFY FAILED doc=%s expected=%d persisted=%d",
-                document_id,
-                len(chunk_rows),
-                persisted_count,
-            )
-        else:
-            logger.info(
-                "📄 [ingest] ✅ CHUNKS VERIFIED doc=%s count=%d",
-                document_id,
-                persisted_count,
-            )
 
         # 7. Update document with classification + extracted data + AI title + usage
         extra = {
