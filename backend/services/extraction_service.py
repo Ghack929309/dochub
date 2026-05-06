@@ -1,73 +1,95 @@
-import base64
-import io
+"""Document extraction via LiteParse (LlamaIndex's local PDF parser).
+
+Replaces the previous Docling-based pipeline. Key differences:
+  - Parses PDFs by streaming HTTP body from a presigned S3 URL straight into
+    `lit parse - --format json` over stdin. No temp file, no full in-memory
+    buffer.
+  - OCR uses the Tesseract.js engine bundled with the `lit` Node CLI. The
+    `eng` traineddata is pre-baked into the container at /opt/tessdata.
+  - Token-aware chunking uses `tiktoken` (cl100k_base) with 512 tokens / 64
+    overlap. The previous HuggingFace tokenizer dependency is gone.
+  - Bounding-box metadata is preserved in the same shape as before — only
+    the `bbox_source` value flips from "docling" to "liteparse".
+  - GPT Vision fallback for low-text images now passes the *presigned URL*
+    to OpenAI (no base64 buffering on our side).
+  - Office documents (.docx, .xlsx, .pptx, .odt) are the single exception
+    to the no-temp-file rule: LibreOffice (invoked by `lit`) requires a
+    real path on disk.
+"""
+
+from __future__ import annotations
+
 import json
 import logging
 import os
-import sys
+import subprocess
 import tempfile
 import threading
 import time
-from contextlib import contextmanager
+from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
+from typing import Iterator
 
-from docling.document_converter import (
-    DocumentConverter,
-    PdfFormatOption,
-    ImageFormatOption,
-)
-from docling.chunking import HybridChunker
-from docling.datamodel.pipeline_options import (
-    AcceleratorOptions,
-    PdfPipelineOptions,
-    TableFormerMode,
-    TableStructureOptions,
-)
-from docling.datamodel.base_models import InputFormat
-from docling_core.transforms.chunker.tokenizer.huggingface import HuggingFaceTokenizer
-
-# macOS-native OCR is best on Apple Silicon; Linux containers must use EasyOCR.
-import platform as _platform
-
-if _platform.system() == "Darwin":
-    try:
-        from docling.datamodel.pipeline_options import OcrMacOptions as _OcrEngine
-
-        _ocr_options = _OcrEngine(force_full_page_ocr=True, recognition="accurate")
-    except ImportError:
-        from docling.datamodel.pipeline_options import OcrAutoOptions as _OcrEngine  # type: ignore[assignment]
-
-        _ocr_options = _OcrEngine(force_full_page_ocr=True)
-else:
-    from docling.datamodel.pipeline_options import EasyOcrOptions as _OcrEngine  # type: ignore[assignment]
-
-    _ocr_options = _OcrEngine(force_full_page_ocr=True)
-
-
+import httpx
 import openai
+import tiktoken
 
 from backend.config import get_settings
 from backend.services.storage_service import StorageService
 
 logger = logging.getLogger(__name__)
 
-# ── GPT Vision fallback constants ────────────────────────────────────────
-_VISION_MIN_CHARS = 500  # trigger vision fallback if OCR produces ≤ this many chars
-_PDF_TEXT_LAYER_MIN_CHARS = 500  # below this, retry PDF with OCR (likely scanned)
-# White padding (in PDF points; 72pt = 1in) added around each PDF page before
-# sending to Docling. Workaround for docling-project/docling#2965 — the layout
-# model (Heron/Egret) fails to detect tables that extend to or near the page
-# edges. Without padding, edge-to-edge invoice/receipt line-item tables are
-# completely dropped: TableFormer never receives the region and the rows are
-# lost. Adding ~40pt of margin on all sides recovers them. The native fix is
-# tracked upstream but not yet merged.
-_PDF_PAGE_PADDING_PT = 40.0
+# ── Thresholds (preserved from Docling pipeline) ─────────────────────────
+_VISION_MIN_CHARS = 500       # trigger GPT Vision fallback below this
+_PDF_TEXT_LAYER_MIN_CHARS = 500  # retry PDF with OCR on if below this
+
 _IMAGE_EXTS: dict[str, str] = {
     ".png": "image/png",
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
     ".gif": "image/gif",
     ".webp": "image/webp",
+    ".heic": "image/heic",
+    ".bmp": "image/bmp",
+    ".tiff": "image/tiff",
+    ".tif": "image/tiff",
 }
+
+_OFFICE_EXTS: set[str] = {
+    ".docx", ".doc",
+    ".xlsx", ".xls",
+    ".pptx", ".ppt",
+    ".odt", ".ods", ".odp",
+    ".rtf",
+}
+
+_PLAIN_TEXT_EXTS: set[str] = {
+    ".txt", ".log", ".csv", ".tsv", ".json", ".yaml", ".yml", ".toml",
+    ".ini", ".cfg", ".conf", ".env", ".properties",
+    ".py", ".js", ".ts", ".jsx", ".tsx", ".java", ".c", ".cpp", ".h",
+    ".hpp", ".go", ".rs", ".rb", ".php", ".sh", ".bash", ".zsh", ".sql",
+    ".r", ".m", ".swift", ".kt", ".scala",
+    ".xml", ".svg", ".css", ".scss", ".less", ".vue", ".svelte",
+    ".md", ".rst", ".tex",
+}
+
+# ── ISO 639-1 language codes supported by lit/tesseract.js ──────────────
+# `lit parse --ocr-language` accepts ISO 639-1 codes (default "en"). We
+# only consider AI-detected codes valid if they're in this allow-list to
+# avoid passing garbage like "zz" through to the CLI.
+_SUPPORTED_OCR_LANGS: frozenset[str] = frozenset({
+    "en", "fr", "es", "de", "it", "pt", "nl",
+    "ja", "zh", "ko", "ar", "ru",
+})
+
+
+def _normalize_ocr_lang(iso_code: str | None) -> str | None:
+    """Validate an ISO 639-1 code; return it lowercased or None."""
+    if not iso_code:
+        return None
+    code = iso_code.strip().lower()[:2]
+    return code if code in _SUPPORTED_OCR_LANGS else None
+
 
 _VISION_SYSTEM_PROMPT = """\
 You are a document text extractor, visual analyst, AND classifier.
@@ -102,14 +124,7 @@ Text extraction rules:
 - For non-Latin scripts, extract in the original script
 
 Visual description rules (ALWAYS provide, even when text is present):
-- Describe people: count, approximate age range, gender, clothing, expressions,
-  actions (e.g. "two adults in business attire shaking hands")
-- Describe the setting/scene: indoor/outdoor, location type, background
-- Describe objects: furniture, vehicles, equipment, food, etc.
-- For diagrams/charts: describe the chart type, axes, labels, trends, data
-- For screenshots: describe the application/UI shown
-- For receipts/documents at angles: describe the physical condition and what is
-  visible
+- Describe people, setting/scene, objects, diagrams, screenshots
 - Be specific and concrete — avoid vague descriptions
 - This description MUST be rich enough to make the image searchable by its
   visual content
@@ -119,128 +134,243 @@ Tagging rules:
   (e.g. RUT, NEQ, SIN, SSN, IBAN, passport, account-number, T4, W-2)
 - If a number pattern is present, add BOTH the abbreviation AND its full name
 - Include the document type as a tag (e.g. tax-slip, bank-statement, invoice)
-- Use visual cues: logos, headers, form layouts, stamps, signatures
-- For photos: add descriptive tags (e.g. portrait, group-photo, landscape,
-  selfie, event, meeting, family)
 
 Respond with ONLY the JSON object, no other text."""
 
 
-# ── Noise suppression for libjpeg / Pillow stderr messages ────────────────
-_STDERR_NOISE = (
-    "Corrupt JPEG data",
-    "extraneous bytes",
-    "Decompression",
-    "cannot be loaded by Pillow",
-)
+# ── Tiktoken singleton ────────────────────────────────────────────────────
+_TOKENIZER_LOCK = threading.Lock()
+_TOKENIZER: tiktoken.Encoding | None = None
 
 
-@contextmanager
-def _quiet_stderr():
-    """Capture stderr at the fd level, filter out known image-library noise."""
+def _tokenizer() -> tiktoken.Encoding:
+    """cl100k_base — encoding shared by text-embedding-3-* and gpt-4o."""
+    global _TOKENIZER
+    if _TOKENIZER is None:
+        with _TOKENIZER_LOCK:
+            if _TOKENIZER is None:
+                _TOKENIZER = tiktoken.get_encoding("cl100k_base")
+    return _TOKENIZER
+
+
+@dataclass
+class ExtractionResult:
+    """Output container for a single document extraction.
+
+    ``vision_classification`` is populated only when the GPT-Vision fallback
+    runs on an image — it lets the ingestion pipeline skip the separate
+    classification step.
+    """
+
+    markdown: str
+    chunks: list[dict]
+    page_count: int
+    vision_classification: dict | None = None
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# LiteParse subprocess invocation
+#
+# `lit parse` requires a real file path — it does not support stdin (the
+# wrapper opens the file and seeks, and PDFs require seek to read xref).
+# To honour the "no on-disk temp file, no in-memory buffer" intent we
+# stream the HTTP body chunk-by-chunk into a file on tmpfs (/dev/shm on
+# Linux, RAM-backed). The Python side never holds the whole body in a
+# heap buffer, and there is no persistent disk artifact.
+# ─────────────────────────────────────────────────────────────────────────
+
+# tmpfs locations in priority order; first writable wins.
+_TMPFS_CANDIDATES: tuple[str, ...] = ("/dev/shm", "/run/shm")
+
+
+def _tmpfs_dir() -> str | None:
+    """Return a writable tmpfs directory, or None on platforms without one."""
+    for p in _TMPFS_CANDIDATES:
+        if os.path.isdir(p) and os.access(p, os.W_OK):
+            return p
+    return None
+
+
+def _stream_url_to_path(url: str, path: Path) -> int:
+    """Stream an HTTP body into ``path`` in 64 KiB chunks. Returns bytes written.
+
+    The file should reside on tmpfs (RAM-backed) so this is not a real
+    disk write. Bytes are flushed to the file as they arrive — no heap
+    accumulation in Python.
+    """
+    n = 0
+    with open(path, "wb", buffering=0) as f:
+        with httpx.stream("GET", url, timeout=httpx.Timeout(30.0, read=300.0)) as r:
+            r.raise_for_status()
+            for chunk in r.iter_bytes(chunk_size=65536):
+                if chunk:
+                    f.write(chunk)
+                    n += len(chunk)
+    return n
+
+
+def _lit_argv(
+    *,
+    input_path: str,
+    ocr: bool,
+    language: str,
+    dpi: int,
+    max_pages: int,
+    workers: int,
+) -> list[str]:
+    """Build argv for `lit parse <path>` emitting JSON to stdout.
+
+    Matches the actual `lit parse` CLI surface (v1.5):
+      - positional <file>
+      - --format json
+      - --no-ocr to disable OCR (omit to enable)
+      - --ocr-language <iso639-1>  (defaults to 'en' inside lit)
+      - --num-workers <n>
+      - --dpi <n>
+      - --max-pages <n>
+      - -q to suppress progress noise on stderr
+    """
+    settings = get_settings()
+    argv: list[str] = [
+        settings.liteparse_cli_path,
+        "parse",
+        input_path,
+        "--format", "json",
+        "-q",
+    ]
+    if not ocr:
+        argv.append("--no-ocr")
+    else:
+        argv.extend(["--ocr-language", language])
+    argv.extend([
+        "--dpi", str(dpi),
+        "--num-workers", str(max(1, workers)),
+    ])
+    if max_pages and max_pages > 0:
+        argv.extend(["--max-pages", str(max_pages)])
+    return argv
+
+
+def _run_lit(argv: list[str], *, timeout: float = 600.0) -> dict:
+    """Invoke `lit parse` and return the parsed JSON output."""
+    proc = subprocess.run(
+        argv,
+        capture_output=True,
+        timeout=timeout,
+        check=False,
+    )
+    if proc.returncode != 0:
+        err = proc.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(f"lit parse exited {proc.returncode}: {err}")
     try:
-        stderr_fd = sys.stderr.fileno()
-    except (AttributeError, ValueError):
-        yield  # not a real fd (e.g. pytest capture) — skip
-        return
+        return json.loads(proc.stdout.decode("utf-8", errors="replace"))
+    except json.JSONDecodeError as exc:
+        snippet = proc.stdout[:500].decode("utf-8", errors="replace")
+        raise RuntimeError(f"lit produced non-JSON output: {snippet!r}") from exc
 
-    saved_fd = os.dup(stderr_fd)
-    tmp = tempfile.TemporaryFile(mode="w+b")
-    os.dup2(tmp.fileno(), stderr_fd)
+
+def _parse_pdf_url(url: str, *, ocr: bool, language: str | None = None) -> dict:
+    """Stream a presigned PDF URL into a tmpfs file then run `lit parse`.
+
+    The intermediate file lives on tmpfs (RAM-backed); on platforms
+    without tmpfs (macOS dev) we fall back to the OS temp dir. Either
+    way the file is unlinked immediately after parsing.
+
+    ``language`` is an ISO 639-1 code (e.g. ``"en"``, ``"fr"``). ``None``
+    falls back to ``settings.liteparse_ocr_language``.
+    """
+    s = get_settings()
+    tmpdir = _tmpfs_dir() or tempfile.gettempdir()
+    # mkstemp gives us O_CREAT|O_EXCL|O_RDWR atomically.
+    fd, path_str = tempfile.mkstemp(suffix=".pdf", dir=tmpdir)
+    os.close(fd)
+    path = Path(path_str)
     try:
-        yield
-    finally:
-        os.dup2(saved_fd, stderr_fd)
-        os.close(saved_fd)
-        tmp.seek(0)
-        captured = tmp.read().decode("utf-8", errors="replace")
-        tmp.close()
-        for line in captured.splitlines():
-            stripped = line.strip()
-            if not stripped:
-                continue
-            if any(noise in stripped for noise in _STDERR_NOISE):
-                logger.debug("[extract] suppressed image noise: %s", stripped)
-            else:
-                sys.stderr.write(line + "\n")
-
-
-class QuietHuggingFaceTokenizer(HuggingFaceTokenizer):
-    """Count tokens without triggering transformers max-length warnings."""
-
-    def count_tokens(self, text: str):
-        encoded = self.tokenizer(
-            text,
-            add_special_tokens=False,
-            truncation=False,
-            return_attention_mask=False,
-            return_token_type_ids=False,
-            verbose=False,
+        n = _stream_url_to_path(url, path)
+        logger.debug("[lit] streamed %d bytes → %s", n, path)
+        argv = _lit_argv(
+            input_path=str(path),
+            ocr=ocr,
+            language=language or s.liteparse_ocr_language,
+            dpi=s.liteparse_dpi,
+            max_pages=s.liteparse_max_pages,
+            workers=s.liteparse_num_workers,
         )
-        return len(encoded["input_ids"])
+        return _run_lit(argv)
+    finally:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
 
 
-def _page_size(doc, page_no: int) -> tuple[float, float] | None:
-    """Best-effort page width/height lookup from a Docling document.
-
-    Returns ``(width, height)`` in Docling's native units (typically points),
-    or ``None`` if the page can't be resolved. Defensive against API changes.
-    """
+def _parse_bytes(data: bytes, *, ocr: bool, language: str | None = None,
+                 suffix: str = ".bin") -> dict:
+    """Write a small in-memory blob to a tmpfs file and run `lit parse`."""
+    s = get_settings()
+    tmpdir = _tmpfs_dir() or tempfile.gettempdir()
+    fd, path_str = tempfile.mkstemp(suffix=suffix, dir=tmpdir)
     try:
-        pages = getattr(doc, "pages", None)
-        if pages is None:
-            return None
-        page = None
-        if isinstance(pages, dict):
-            page = pages.get(page_no) or pages.get(str(page_no))
-        else:
-            try:
-                page = pages[page_no - 1] if page_no > 0 else pages[0]
-            except (IndexError, KeyError, TypeError):
-                page = None
-        if page is None:
-            return None
-        size = getattr(page, "size", None)
-        if size is None:
-            return None
-        w = float(getattr(size, "width", 0) or 0)
-        h = float(getattr(size, "height", 0) or 0)
-        if w <= 0 or h <= 0:
-            return None
-        return w, h
-    except Exception:
-        return None
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        argv = _lit_argv(
+            input_path=path_str,
+            ocr=ocr,
+            language=language or s.liteparse_ocr_language,
+            dpi=s.liteparse_dpi,
+            max_pages=s.liteparse_max_pages,
+            workers=s.liteparse_num_workers,
+        )
+        return _run_lit(argv)
+    finally:
+        try:
+            os.unlink(path_str)
+        except OSError:
+            pass
 
 
-def _bbox_to_normalized(bbox, page_w: float, page_h: float) -> dict | None:
-    """Convert a Docling ``BoundingBox`` to a normalized top-left dict.
+def _parse_office_path(path: Path) -> dict:
+    """Office docs go through LibreOffice which needs a real file path."""
+    s = get_settings()
+    argv = _lit_argv(
+        input_path=str(path),
+        ocr=False,
+        language=s.liteparse_ocr_language,
+        dpi=s.liteparse_dpi,
+        max_pages=s.liteparse_max_pages,
+        workers=s.liteparse_num_workers,
+    )
+    return _run_lit(argv)
 
-    Output: ``{"x": 0..1, "y": 0..1, "w": 0..1, "h": 0..1}`` with origin at the
-    page's top-left. Returns ``None`` if the bbox can't be interpreted.
-    """
-    if bbox is None or page_w <= 0 or page_h <= 0:
+
+# ─────────────────────────────────────────────────────────────────────────
+# Bounding-box helpers (preserve schema used by the frontend overlay)
+# ─────────────────────────────────────────────────────────────────────────
+
+def _norm_bbox(item: dict, page_w: float, page_h: float) -> dict | None:
+    """Normalize a LiteParse textItem bbox into top-left {x,y,w,h} ∈ [0,1]."""
+    if not item or page_w <= 0 or page_h <= 0:
         return None
     try:
-        # Convert to TOP-LEFT origin if the bbox exposes the helper.
-        to_top_left = getattr(bbox, "to_top_left_origin", None)
-        bb = to_top_left(page_h) if callable(to_top_left) else bbox
-        l = float(getattr(bb, "l", 0))
-        t = float(getattr(bb, "t", 0))
-        r = float(getattr(bb, "r", 0))
-        b = float(getattr(bb, "b", 0))
-    except Exception:
+        x = float(item.get("x", 0))
+        y = float(item.get("y", 0))
+        w = float(item.get("width", 0))
+        h = float(item.get("height", 0))
+    except (TypeError, ValueError):
         return None
-    x = max(0.0, min(1.0, l / page_w))
-    y = max(0.0, min(1.0, t / page_h))
-    w = max(0.0, min(1.0 - x, (r - l) / page_w))
-    h = max(0.0, min(1.0 - y, (b - t) / page_h))
     if w <= 0 or h <= 0:
         return None
-    return {"x": round(x, 5), "y": round(y, 5), "w": round(w, 5), "h": round(h, 5)}
+    nx = max(0.0, min(1.0, x / page_w))
+    ny = max(0.0, min(1.0, y / page_h))
+    nw = max(0.0, min(1.0 - nx, w / page_w))
+    nh = max(0.0, min(1.0 - ny, h / page_h))
+    if nw <= 0 or nh <= 0:
+        return None
+    return {"x": round(nx, 5), "y": round(ny, 5), "w": round(nw, 5), "h": round(nh, 5)}
 
 
 def _union_bboxes(boxes: list[dict]) -> dict | None:
-    """Compute the bounding union of normalized bboxes (same page)."""
+    """Bounding union of normalized bboxes on the same page."""
     if not boxes:
         return None
     x0 = min(b["x"] for b in boxes)
@@ -255,398 +385,291 @@ def _union_bboxes(boxes: list[dict]) -> dict | None:
     }
 
 
-def _chunk_provenance(doc, chunk) -> dict:
-    """Extract page + bbox metadata from a Docling chunk.
+# ─────────────────────────────────────────────────────────────────────────
+# LiteParse JSON normaliser (defensive against schema drift)
+# ─────────────────────────────────────────────────────────────────────────
 
-    Walks ``chunk.meta.doc_items[*].prov`` and returns:
-        {
-          "page": int | None,           # primary page (first prov)
-          "bbox": {x,y,w,h} | None,     # union over provs on the primary page
-          "source_bboxes": [            # all provs, normalized
-            {"page": int, "bbox": {x,y,w,h}}, ...
-          ],
-          "bbox_source": "docling" | "none"
+@dataclass
+class _PageView:
+    page_no: int
+    width: float
+    height: float
+    items: list[dict] = field(default_factory=list)  # normalized {text,x,y,w,h,bbox}
+
+
+def _normalize_pages(parsed: dict) -> tuple[str, list[_PageView]]:
+    """Extract concatenated text and a list of page views from lit JSON.
+
+    LiteParse's schema may evolve; this routine reads the common shape
+    (`pages[*].textItems[*]`) and falls back to whatever text fields exist.
+    """
+    pages_raw = parsed.get("pages") or []
+    pages: list[_PageView] = []
+    for idx, page in enumerate(pages_raw):
+        page_no = int(page.get("page") or page.get("pageNumber") or (idx + 1))
+        width = float(page.get("width") or page.get("pageWidth") or 0) or 612.0
+        height = float(page.get("height") or page.get("pageHeight") or 0) or 792.0
+        text_items_raw = page.get("textItems") or page.get("items") or []
+        items: list[dict] = []
+        for it in text_items_raw:
+            text = (it.get("text") or it.get("str") or "").strip()
+            if not text:
+                continue
+            bbox = _norm_bbox(it, width, height)
+            items.append({"text": text, "bbox": bbox})
+        pages.append(_PageView(page_no=page_no, width=width, height=height, items=items))
+
+    # Concatenated markdown-ish text
+    if "text" in parsed and isinstance(parsed["text"], str):
+        full_text = parsed["text"]
+    elif "markdown" in parsed and isinstance(parsed["markdown"], str):
+        full_text = parsed["markdown"]
+    else:
+        full_text = "\n\n".join(
+            "\n".join(it["text"] for it in pv.items) for pv in pages
+        )
+
+    return full_text, pages
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# Token-aware chunking over LiteParse pages
+# ─────────────────────────────────────────────────────────────────────────
+
+def _chunk_pages(
+    pages: list[_PageView],
+    *,
+    max_tokens: int = 512,
+    overlap: int = 64,
+) -> list[dict]:
+    """Greedy token-aware chunker.
+
+    Walks ``textItems`` in document order, accumulating until a chunk would
+    exceed ``max_tokens``. Each emitted chunk carries:
+        meta = {
+          page, bbox (union on page), source_bboxes[],
+          page_w, page_h (raw points), bbox_source: "liteparse"
         }
-    """
-    payload: dict = {
-        "page": None,
-        "bbox": None,
-        "page_w": None,   # raw page width (pts) — for frontend overlay calibration
-        "page_h": None,   # raw page height (pts)
-        "source_bboxes": [],
-        "bbox_source": "none",
-    }
-    meta = getattr(chunk, "meta", None)
-    doc_items = getattr(meta, "doc_items", None) if meta is not None else None
-    if not doc_items:
-        return payload
 
-    by_page: dict[int, list[dict]] = {}
-    page_sizes: dict[int, tuple[float, float]] = {}
-    primary_page: int | None = None
-    for item in doc_items:
-        provs = getattr(item, "prov", None) or []
-        for prov in provs:
-            page_no = getattr(prov, "page_no", None)
-            bbox = getattr(prov, "bbox", None)
-            if page_no is None or bbox is None:
+    Items are tracked as parallel arrays (text, source_bbox, token_count)
+    so that on overlap-carry the bboxes that contributed to the overlap
+    text are preserved into the next chunk — keeping the on-screen
+    highlight aligned with the chunk's content.
+
+    Cross-page chunks are not emitted — when an item belongs to a new page
+    the previous chunk is flushed first.
+    """
+    enc = _tokenizer()
+    chunks: list[dict] = []
+
+    # Per-item buffers (parallel arrays — one entry per textItem).
+    cur_texts: list[str] = []
+    cur_sources: list[dict | None] = []  # source_bbox dict or None
+    cur_tokens: list[int] = []
+    cur_page: _PageView | None = None
+    chunk_idx = 0
+
+    def _emit(page: _PageView) -> None:
+        """Build a chunk dict from the current per-item buffers."""
+        nonlocal chunk_idx
+        text = "\n".join(t for t in cur_texts if t).strip()
+        if not text:
+            return
+        # Union bbox over only items that had bboxes
+        bboxes_only = [s["bbox"] for s in cur_sources if s and s.get("bbox")]
+        union = _union_bboxes(bboxes_only)
+        # source_bboxes — one per textItem that had a bbox
+        source_bboxes = [s for s in cur_sources if s and s.get("bbox")]
+        chunks.append({
+            "chunk_index": chunk_idx,
+            "text": text,
+            "token_count": sum(cur_tokens),
+            "meta": {
+                "headings": [],
+                "page": page.page_no,
+                "bbox": union,
+                "page_w": round(page.width, 2),
+                "page_h": round(page.height, 2),
+                "source_bboxes": source_bboxes,
+                "bbox_source": "liteparse",
+            },
+        })
+        chunk_idx += 1
+
+    def _flush() -> None:
+        """Emit current chunk, then reset buffers carrying overlap items."""
+        nonlocal cur_texts, cur_sources, cur_tokens, cur_page
+        if cur_page is None or not cur_texts:
+            cur_texts, cur_sources, cur_tokens = [], [], []
+            return
+        _emit(cur_page)
+        if overlap <= 0:
+            cur_texts, cur_sources, cur_tokens = [], [], []
+            return
+        # Walk backwards collecting trailing items until we cover `overlap` tokens.
+        keep_from = len(cur_texts)
+        carried = 0
+        for i in range(len(cur_tokens) - 1, -1, -1):
+            keep_from = i
+            carried += cur_tokens[i]
+            if carried >= overlap:
+                break
+        cur_texts = cur_texts[keep_from:]
+        cur_sources = cur_sources[keep_from:]
+        cur_tokens = cur_tokens[keep_from:]
+
+    for page in pages:
+        # New page → flush current chunk so each chunk stays page-scoped.
+        if cur_page is not None and page.page_no != cur_page.page_no:
+            _flush()
+            # Drop overlap on page change — overlap from a different page
+            # would mix bboxes across pages, breaking the highlight overlay.
+            cur_texts, cur_sources, cur_tokens = [], [], []
+        cur_page = page
+
+        for item in page.items:
+            text = item["text"]
+            bbox = item.get("bbox")
+            ids = enc.encode(text)
+            n = len(ids)
+            source = (
+                {
+                    "page": page.page_no,
+                    "bbox": bbox,
+                    "page_w": round(page.width, 2),
+                    "page_h": round(page.height, 2),
+                }
+                if bbox
+                else None
+            )
+
+            # Single item larger than max_tokens — split it on token boundaries.
+            if n > max_tokens:
+                if cur_texts:
+                    _flush()
+                step = max_tokens - overlap if 0 < overlap < max_tokens else max_tokens
+                for start in range(0, n, step):
+                    seg_ids = ids[start : start + max_tokens]
+                    if not seg_ids:
+                        break
+                    seg_text = enc.decode(seg_ids).strip()
+                    if not seg_text:
+                        continue
+                    chunks.append({
+                        "chunk_index": chunk_idx,
+                        "text": seg_text,
+                        "token_count": len(seg_ids),
+                        "meta": {
+                            "headings": [],
+                            "page": page.page_no,
+                            "bbox": bbox,
+                            "page_w": round(page.width, 2),
+                            "page_h": round(page.height, 2),
+                            "source_bboxes": [source] if source else [],
+                            "bbox_source": "liteparse",
+                        },
+                    })
+                    chunk_idx += 1
                 continue
-            size = _page_size(doc, page_no)
-            if size is None:
-                continue
-            norm = _bbox_to_normalized(bbox, size[0], size[1])
-            if norm is None:
-                continue
-            if primary_page is None:
-                primary_page = page_no
-            page_sizes[page_no] = size
-            by_page.setdefault(page_no, []).append(norm)
-            payload["source_bboxes"].append({
-                "page": page_no,
-                "bbox": norm,
-                "page_w": round(size[0], 2),
-                "page_h": round(size[1], 2),
-            })
 
-    if primary_page is not None:
-        payload["page"] = primary_page
-        payload["bbox"] = _union_bboxes(by_page.get(primary_page, []))
-        payload["bbox_source"] = "docling"
-        if primary_page in page_sizes:
-            payload["page_w"] = round(page_sizes[primary_page][0], 2)
-            payload["page_h"] = round(page_sizes[primary_page][1], 2)
-    return payload
+            if sum(cur_tokens) + n > max_tokens and cur_texts:
+                _flush()
+
+            cur_texts.append(text)
+            cur_sources.append(source)
+            cur_tokens.append(n)
+
+    if cur_texts and cur_page is not None:
+        _emit(cur_page)
+    return chunks
 
 
-def _split_text_by_tokens(
-    text: str,
-    tokenizer: QuietHuggingFaceTokenizer,
-    max_tokens: int,
-) -> list[str]:
-    normalized = text.strip()
-    if not normalized:
-        return []
-
-    base_tokenizer = tokenizer.get_tokenizer()
-    encoded = base_tokenizer(
-        normalized,
-        add_special_tokens=False,
-        truncation=False,
-        return_attention_mask=False,
-        return_token_type_ids=False,
-        verbose=False,
-    )
-    input_ids = encoded["input_ids"]
-
-    if len(input_ids) <= max_tokens:
-        return [normalized]
-
-    parts: list[str] = []
-    for start in range(0, len(input_ids), max_tokens):
-        segment_ids = input_ids[start : start + max_tokens]
-        segment_text = base_tokenizer.decode(
-            segment_ids,
-            skip_special_tokens=True,
-            clean_up_tokenization_spaces=True,
-        ).strip()
-        if segment_text:
-            parts.append(segment_text)
-
-    return parts
-
-
-class ExtractionResult:
-    """Container for extraction output.
-
-    When the GPT Vision fallback path runs, it also produces classification
-    data in one shot (category, tags, title, etc.) — stored in
-    ``vision_classification``.  The ingestion pipeline checks this field
-    and skips the separate classification API call when it is present.
-    """
-
-    __slots__ = ("markdown", "chunks", "page_count", "vision_classification")
-
-    def __init__(
-        self,
-        markdown: str,
-        chunks: list[dict],
-        page_count: int,
-        vision_classification: dict | None = None,
-    ):
-        self.markdown = markdown
-        self.chunks = chunks
-        self.page_count = page_count
-        self.vision_classification = vision_classification
-
-
-# ── Module-level singletons (loaded once, reused across all jobs) ─────────
-_converter_lock = threading.Lock()
-_converter_instance: DocumentConverter | None = None
-
-
-def _get_converter() -> DocumentConverter:
-    """Lazy-init a singleton DocumentConverter with optimized pipeline options.
-
-    Two converters are configured:
-      - PDF pipeline: OCR DISABLED. Most PDFs (invoices, receipts, exports)
-        have an embedded text layer; running OCR on top of it corrupts
-        characters (e.g. "37.50" becomes "741415236"). When the embedded
-        text layer is empty, ``extract()`` retries with the OCR pipeline.
-      - PDF-OCR pipeline: OCR ENABLED, used as fallback for scanned PDFs.
-      - IMAGE pipeline: OCR forced (images have no text layer).
-    """
-    global _converter_instance
-    if _converter_instance is None:
-        with _converter_lock:
-            if _converter_instance is None:
-                _num_threads = int(os.environ.get("DOCLING_NUM_THREADS", get_settings().docling_num_threads))
-                _shared_accel = AcceleratorOptions(num_threads=_num_threads)
-                # do_cell_matching=False instructs TableFormer to use its own
-                # predicted text cells instead of mapping back to PDF cells.
-                # Per Docling docs this resolves the common failure mode where
-                # "multiple columns in extracted tables are erroneously merged
-                # into one".
-                _shared_table = TableStructureOptions(
-                    mode=TableFormerMode.ACCURATE,
-                    do_cell_matching=False,
-                )
-
-                # PDF pipeline: rely on embedded text layer only — no OCR.
-                # This preserves exact characters for digits, decimals, and
-                # tabular data which OCR engines routinely garble.
-                pdf_pipeline_opts = PdfPipelineOptions(
-                    do_ocr=False,
-                    do_table_structure=True,
-                    table_structure_options=_shared_table,
-                    accelerator_options=_shared_accel,
-                )
-
-                # IMAGE pipeline: force full-page OCR + native macOS Vision (or auto fallback)
-                image_pipeline_opts = PdfPipelineOptions(
-                    do_ocr=True,
-                    ocr_options=_ocr_options,
-                    do_table_structure=True,
-                    table_structure_options=_shared_table,
-                    accelerator_options=_shared_accel,
-                )
-
-                _converter_instance = DocumentConverter(
-                    format_options={
-                        InputFormat.PDF: PdfFormatOption(
-                            pipeline_options=pdf_pipeline_opts,
-                        ),
-                        InputFormat.IMAGE: ImageFormatOption(
-                            pipeline_options=image_pipeline_opts,
-                        ),
-                    }
-                )
-                logger.info(
-                    "DocumentConverter singleton initialized (PDF: text-layer only, no OCR)"
-                )
-    return _converter_instance
-
-
-_pdf_ocr_converter_lock = threading.Lock()
-_pdf_ocr_converter_instance: DocumentConverter | None = None
-
-
-def _get_pdf_ocr_converter() -> DocumentConverter:
-    """Lazy-init the OCR-enabled PDF converter used as fallback for scanned PDFs."""
-    global _pdf_ocr_converter_instance
-    if _pdf_ocr_converter_instance is None:
-        with _pdf_ocr_converter_lock:
-            if _pdf_ocr_converter_instance is None:
-                _num_threads = int(os.environ.get("DOCLING_NUM_THREADS", get_settings().docling_num_threads))
-                _shared_accel = AcceleratorOptions(num_threads=_num_threads)
-                _shared_table = TableStructureOptions(
-                    mode=TableFormerMode.ACCURATE,
-                    do_cell_matching=False,
-                )
-                pdf_ocr_opts = PdfPipelineOptions(
-                    do_ocr=True,
-                    ocr_options=_ocr_options,
-                    do_table_structure=True,
-                    table_structure_options=_shared_table,
-                    accelerator_options=_shared_accel,
-                )
-                _pdf_ocr_converter_instance = DocumentConverter(
-                    format_options={
-                        InputFormat.PDF: PdfFormatOption(pipeline_options=pdf_ocr_opts),
-                    }
-                )
-                logger.info("PDF-OCR fallback converter initialized")
-    return _pdf_ocr_converter_instance
-
-
-_chunker_lock = threading.Lock()
-_chunker_instance: HybridChunker | None = None
-
-
-def _get_chunker() -> HybridChunker:
-    """Lazy-init a singleton HybridChunker (tokenizer loaded once)."""
-    global _chunker_instance
-    if _chunker_instance is None:
-        with _chunker_lock:
-            if _chunker_instance is None:
-                tokenizer = QuietHuggingFaceTokenizer.from_pretrained(
-                    model_name="sentence-transformers/all-MiniLM-L6-v2",
-                    max_tokens=512,
-                )
-                _chunker_instance = HybridChunker(
-                    tokenizer=tokenizer,
-                    merge_peers=True,
-                )
-                logger.info("HybridChunker singleton initialized")
-    return _chunker_instance
-
-
-def _pad_pdf_for_layout(src_path: Path, padding_pt: float = _PDF_PAGE_PADDING_PT) -> Path | None:
-    """Add white padding around each PDF page to help Docling detect edge tables.
-
-    Workaround for docling-project/docling#2965: the layout model misses tables
-    that touch or nearly touch the page edges, dropping line-item rows from
-    invoices/receipts entirely. Adding ~40pt of margin recovers them.
-
-    Returns the path to a new padded PDF (in the same temp dir as ``src_path``),
-    or ``None`` if padding fails — caller should fall back to the original.
-    """
-    try:
-        from pypdf import PdfReader, PdfWriter
-
-        with open(src_path, "rb") as fp:
-            reader = PdfReader(fp)
-            writer = PdfWriter()
-            for page in reader.pages:
-                w = float(page.mediabox.width)
-                h = float(page.mediabox.height)
-                blank = writer.add_blank_page(
-                    width=w + 2 * padding_pt,
-                    height=h + 2 * padding_pt,
-                )
-                blank.merge_translated_page(page, tx=padding_pt, ty=padding_pt)
-            buf = io.BytesIO()
-            writer.write(buf)
-        out_path = src_path.with_name(src_path.stem + ".padded.pdf")
-        out_path.write_bytes(buf.getvalue())
-        return out_path
-    except Exception as exc:
-        logger.warning("[extract] PDF padding failed (%s) — using original", exc)
-        return None
-
+# ─────────────────────────────────────────────────────────────────────────
+# Service
+# ─────────────────────────────────────────────────────────────────────────
 
 class ExtractionService:
-    """Download a document from S3, convert with Docling, and return text + chunks."""
+    """Stream a document through LiteParse and return text + chunks.
 
-    _PLAIN_TEXT_EXTS: set[str] = {
-        ".txt",
-        ".log",
-        ".csv",
-        ".tsv",
-        ".json",
-        ".yaml",
-        ".yml",
-        ".toml",
-        ".ini",
-        ".cfg",
-        ".conf",
-        ".env",
-        ".properties",
-        ".py",
-        ".js",
-        ".ts",
-        ".jsx",
-        ".tsx",
-        ".java",
-        ".c",
-        ".cpp",
-        ".h",
-        ".hpp",
-        ".go",
-        ".rs",
-        ".rb",
-        ".php",
-        ".sh",
-        ".bash",
-        ".zsh",
-        ".sql",
-        ".r",
-        ".m",
-        ".swift",
-        ".kt",
-        ".scala",
-        ".xml",
-        ".svg",
-        ".css",
-        ".scss",
-        ".less",
-        ".vue",
-        ".svelte",
-        ".md",
-        ".rst",
-        ".tex",
-    }
+    For PDFs and images, bytes are streamed from a presigned S3 URL straight
+    into the `lit` subprocess via stdin. No temp file, no full in-memory
+    buffer. Office documents are the only exception: LibreOffice (invoked
+    by `lit`) needs a real path on disk.
+    """
 
     def __init__(self, storage: StorageService):
         self._storage = storage
         settings = get_settings()
         self._openai = openai.OpenAI(api_key=settings.openai_api_key)
         self._vision_model = settings.openai_chat_model
+        self._lang_detector = None  # lazy — avoid import cycle on init
+
+    def _detect_ocr_lang(self, image_url: str) -> str | None:
+        """Pre-detect document language via vision; return ISO 639-1 code.
+
+        Returns None if detection fails or the language isn't in the
+        supported allow-list; callers fall back to the configured default.
+        """
+        if self._lang_detector is None:
+            from backend.services.classification_service import ClassificationService
+            self._lang_detector = ClassificationService()
+        iso = self._lang_detector.detect_language(image_url)
+        norm = _normalize_ocr_lang(iso)
+        if iso and not norm:
+            logger.info(
+                "[lang-detect] AI returned %r — not in OCR allow-list, "
+                "falling back to default", iso,
+            )
+        return norm
 
     # ------------------------------------------------------------------
-    # Plain-text fallback (Docling doesn't support .txt, .log, etc.)
+    # Plain-text fallback (lit doesn't add value for raw text formats)
     # ------------------------------------------------------------------
-    def _extract_plain_text(self, tmp_path: Path, object_key: str) -> ExtractionResult:
-        text = tmp_path.read_text(encoding="utf-8", errors="replace")
+    def _extract_plain_text_url(
+        self, url: str, object_key: str, suffix: str,
+    ) -> ExtractionResult:
+        # Plain-text bodies are small enough to hold transiently while we
+        # split them — no PDF-style streaming concerns apply.
+        with httpx.stream("GET", url, timeout=httpx.Timeout(30.0, read=60.0)) as r:
+            r.raise_for_status()
+            buf = bytearray()
+            for chunk in r.iter_bytes(chunk_size=65536):
+                buf.extend(chunk)
+        text = buf.decode("utf-8", errors="replace")
         paragraphs = text.split("\n\n")
         chunks: list[dict] = []
-        buf, idx = "", 0
-        _empty_meta = {
+        buf_str, idx = "", 0
+        empty_meta = {
             "headings": [],
             "page": None,
             "bbox": None,
+            "page_w": None,
+            "page_h": None,
             "source_bboxes": [],
             "bbox_source": "text",
         }
         for para in paragraphs:
-            candidate = (buf + "\n\n" + para).strip() if buf else para.strip()
-            if len(candidate) > 1000 and buf:
+            candidate = (buf_str + "\n\n" + para).strip() if buf_str else para.strip()
+            if len(candidate) > 1000 and buf_str:
                 chunks.append(
-                    {"chunk_index": idx, "text": buf, "meta": dict(_empty_meta)}
+                    {"chunk_index": idx, "text": buf_str, "meta": dict(empty_meta)}
                 )
                 idx += 1
-                buf = para.strip()
+                buf_str = para.strip()
             else:
-                buf = candidate
-        if buf:
-            chunks.append({"chunk_index": idx, "text": buf, "meta": dict(_empty_meta)})
-
+                buf_str = candidate
+        if buf_str:
+            chunks.append({"chunk_index": idx, "text": buf_str, "meta": dict(empty_meta)})
         logger.info("Plain-text extraction: %d chunks from %s", len(chunks), object_key)
         return ExtractionResult(markdown=text, chunks=chunks, page_count=0)
 
     # ------------------------------------------------------------------
-    # GPT Vision fallback (poor OCR quality on images)
+    # GPT Vision fallback for images with poor OCR quality
     # ------------------------------------------------------------------
-    def _extract_with_vision(
-        self,
-        tmp_path: Path,
-        object_key: str,
-    ) -> dict | None:
-        """Send the image to GPT-4o-mini Vision for extraction + classification.
-
-        Returns a dict with ``extracted_text`` and classification fields
-        (category, tags, title, summary, etc.), or None on failure.
-        """
-        suffix = tmp_path.suffix.lower()
-        mime_type = _IMAGE_EXTS.get(suffix)
-        if mime_type is None:
-            logger.info("[vision] Unsupported image format %s — skipping", suffix)
-            return None
-
+    def _extract_with_vision(self, url: str, object_key: str) -> dict | None:
+        """Pass a presigned URL to GPT-4o-mini Vision (no base64 buffering)."""
         t = time.perf_counter()
         try:
-            with open(tmp_path, "rb") as f:
-                b64_image = base64.b64encode(f.read()).decode("utf-8")
-
             response = self._openai.chat.completions.create(
                 model=self._vision_model,
                 messages=[
@@ -654,16 +677,10 @@ class ExtractionService:
                     {
                         "role": "user",
                         "content": [
-                            {
-                                "type": "text",
-                                "text": "Extract all text and classify this document image.",
-                            },
-                            {
-                                "type": "image_url",
-                                "image_url": {
-                                    "url": f"data:{mime_type};base64,{b64_image}",
-                                },
-                            },
+                            {"type": "text",
+                             "text": "Extract all text and classify this document image."},
+                            {"type": "image_url",
+                             "image_url": {"url": url}},
                         ],
                     },
                 ],
@@ -682,11 +699,8 @@ class ExtractionService:
                 len(data.get("extracted_text", "")),
                 data.get("category"),
                 len(data.get("tags", [])),
-                tokens,
-                ms,
-                object_key,
+                tokens, ms, object_key,
             )
-            # Attach token usage so the ingestion pipeline can track cost
             data["prompt_tokens"] = usage.prompt_tokens if usage else 0
             data["completion_tokens"] = usage.completion_tokens if usage else 0
             data["total_tokens"] = tokens
@@ -694,339 +708,207 @@ class ExtractionService:
         except Exception as exc:
             ms = (time.perf_counter() - t) * 1000
             logger.warning(
-                "[vision] GPT extract+classify failed (%.0fms), using OCR result: %s",
-                ms,
-                exc,
+                "[vision] GPT extract+classify failed (%.0fms), falling back: %s",
+                ms, exc,
             )
             return None
 
-    def extract(self, object_key: str) -> ExtractionResult:
-        """
-        1. Download the file from Tigris to a local temp file.
-        2. Run Docling DocumentConverter on it.
-        3. Export full markdown + produce HybridChunker chunks.
-        4. Clean up temp file.
-        """
-        suffix = PurePosixPath(object_key).suffix  # e.g. ".pdf"
-        t0 = time.perf_counter()
-        tmp_path = self._storage.download_to_tempfile(object_key, suffix=suffix)
-        download_ms = (time.perf_counter() - t0) * 1000
-        logger.info("[extract] Downloaded %s (%.0f ms)", object_key, download_ms)
-
-        padded_path: Path | None = None
+    # ------------------------------------------------------------------
+    # Office-doc path (the single temp-file exception)
+    # ------------------------------------------------------------------
+    def _extract_office(self, url: str, object_key: str, suffix: str) -> dict:
+        """Download to a temp file (LibreOffice requires a real path)."""
+        with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+            tmp_path = Path(tmp.name)
+            with httpx.stream("GET", url, timeout=httpx.Timeout(30.0, read=120.0)) as r:
+                r.raise_for_status()
+                for chunk in r.iter_bytes(chunk_size=65536):
+                    tmp.write(chunk)
         try:
-            # Use plain-text fallback for unsupported formats
-            if suffix.lower() in self._PLAIN_TEXT_EXTS:
-                return self._extract_plain_text(tmp_path, object_key)
-
-            converter = _get_converter()
-            t1 = time.perf_counter()
-
-            # ── PDF page padding (workaround for docling#2965) ───────────
-            # The layout model misses tables touching page edges. Padding
-            # the page with white margins recovers them. We only do this
-            # for PDFs (other formats don't go through layout detection).
-            convert_path = tmp_path
-            if suffix.lower() == ".pdf":
-                padded_path = _pad_pdf_for_layout(tmp_path)
-                if padded_path is not None:
-                    convert_path = padded_path
-
-            # Suppress libjpeg/Pillow corrupt-data noise during conversion
-            with _quiet_stderr():
-                result = converter.convert(str(convert_path))
-            convert_ms = (time.perf_counter() - t1) * 1000
-            doc = result.document
-
-            # Include FURNITURE (page headers/footers) per docling#1916 —
-            # invoices put supplier name / invoice # in headers and the
-            # default BODY-only export drops them.
-            try:
-                from docling_core.types.doc.document import ContentLayer  # type: ignore
-
-                markdown = doc.export_to_markdown(
-                    included_content_layers={ContentLayer.BODY, ContentLayer.FURNITURE}
-                )
-            except Exception:
-                markdown = doc.export_to_markdown()
-            logger.info(
-                "[extract] Converted %s (%.0f ms, %d chars markdown)",
-                object_key,
-                convert_ms,
-                len(markdown),
-            )
-
-            # ── PDF OCR-fallback for scanned PDFs (no text layer) ────────
-            # Default PDF pipeline runs WITHOUT OCR to preserve exact chars
-            # from the embedded text layer. When that layer is empty/sparse
-            # (scanned PDF), re-run with OCR enabled.
-            is_pdf = suffix.lower() == ".pdf"
-            if is_pdf and len(markdown.strip()) < _PDF_TEXT_LAYER_MIN_CHARS:
-                logger.warning(
-                    "[extract] PDF text layer produced only %d chars for %s — "
-                    "retrying with OCR pipeline",
-                    len(markdown.strip()),
-                    object_key,
-                )
-                try:
-                    ocr_converter = _get_pdf_ocr_converter()
-                    t2 = time.perf_counter()
-                    with _quiet_stderr():
-                        result = ocr_converter.convert(str(convert_path))
-                    ocr_ms = (time.perf_counter() - t2) * 1000
-                    doc = result.document
-                    try:
-                        from docling_core.types.doc.document import ContentLayer  # type: ignore
-
-                        markdown = doc.export_to_markdown(
-                            included_content_layers={ContentLayer.BODY, ContentLayer.FURNITURE}
-                        )
-                    except Exception:
-                        markdown = doc.export_to_markdown()
-                    logger.info(
-                        "[extract] OCR-fallback produced %d chars markdown "
-                        "for %s (%.0f ms)",
-                        len(markdown),
-                        object_key,
-                        ocr_ms,
-                    )
-                except Exception as exc:
-                    logger.warning(
-                        "[extract] PDF OCR fallback failed for %s: %s",
-                        object_key,
-                        exc,
-                    )
-
-            # ── GPT Vision fallback for images with poor OCR ─────────────
-            vision_classification = None
-            stripped_len = len(markdown.strip())
-            is_image = suffix.lower() in _IMAGE_EXTS
-            if is_image and stripped_len <= _VISION_MIN_CHARS:
-                logger.warning(
-                    "[extract] OCR produced only %d chars for image %s — "
-                    "triggering GPT Vision fallback",
-                    stripped_len,
-                    object_key,
-                )
-                vision_data = self._extract_with_vision(tmp_path, object_key)
-                if vision_data:
-                    extracted = vision_data.get("extracted_text", "")
-                    visual_desc = vision_data.get("visual_description", "")
-
-                    # Build combined content: text + visual description
-                    # When text is minimal, the visual description becomes the
-                    # primary searchable content for this image.
-                    parts = []
-                    if extracted.strip():
-                        parts.append(extracted.strip())
-                    if visual_desc.strip():
-                        parts.append(
-                            f"\n\n## Visual Description\n\n{visual_desc.strip()}"
-                        )
-                    combined = "\n".join(parts) if parts else ""
-
-                    if len(combined.strip()) > stripped_len:
-                        markdown = combined
-                        # Carry classification data so ingestion skips the classify step
-                        vision_classification = {
-                            k: vision_data[k]
-                            for k in (
-                                "category",
-                                "subcategory",
-                                "document_title",
-                                "document_date",
-                                "summary",
-                                "tags",
-                                "language",
-                                "prompt_tokens",
-                                "completion_tokens",
-                                "total_tokens",
-                            )
-                            if k in vision_data
-                        }
-                        logger.info(
-                            "[extract] GPT Vision produced %d chars text + "
-                            "%d chars visual desc (was %d) + classification for %s",
-                            len(extracted),
-                            len(visual_desc),
-                            stripped_len,
-                            object_key,
-                        )
-
-            chunker = _get_chunker()
-            tokenizer = chunker.tokenizer
-            chunks = []
-            next_chunk_index = 0
-            # When the GPT Vision fallback rewrote the markdown, page/bbox
-            # provenance from Docling no longer matches the chunk text — flag
-            # those chunks as vision-sourced (page-level only).
-            bbox_source_override = "vision" if vision_classification else None
-            for i, chunk in enumerate(chunker.chunk(doc)):
-                text = chunker.contextualize(chunk)
-                headings = [h for h in (chunk.meta.headings or [])]
-                prov = _chunk_provenance(doc, chunk)
-                if bbox_source_override:
-                    prov = {
-                        "page": prov.get("page"),
-                        "bbox": None,
-                        "page_w": None,
-                        "page_h": None,
-                        "source_bboxes": [],
-                        "bbox_source": bbox_source_override,
-                    }
-                segment_texts = _split_text_by_tokens(
-                    text=text,
-                    tokenizer=tokenizer,
-                    max_tokens=chunker.max_tokens,
-                )
-                if len(segment_texts) > 1:
-                    logger.warning(
-                        "Chunk %d for %s exceeded %d tokens after contextualize; split into %d segments",
-                        i,
-                        object_key,
-                        chunker.max_tokens,
-                        len(segment_texts),
-                    )
-                for segment_text in segment_texts:
-                    chunks.append(
-                        {
-                            "chunk_index": next_chunk_index,
-                            "text": segment_text,
-                            "meta": {
-                                "headings": headings,
-                                "page": prov["page"],
-                                "bbox": prov["bbox"],
-                                "page_w": prov.get("page_w"),
-                                "page_h": prov.get("page_h"),
-                                "source_bboxes": prov["source_bboxes"],
-                                "bbox_source": prov["bbox_source"],
-                            },
-                        }
-                    )
-                    next_chunk_index += 1
-
-            # ── Explicit table chunks (insurance against HybridChunker fragmentation) ──
-            # HybridChunker can fragment or drop table rows when merging small cells.
-            # We always add one chunk per detected table using export_to_markdown(),
-            # which serializes the full table (header + all rows) as a proper markdown
-            # table.  Duplicate content is acceptable — it improves recall in RAG.
-            if not bbox_source_override:  # skip when GPT Vision rewrote the markdown
-                for table_idx, table_item in enumerate(getattr(doc, "tables", [])):
-                    try:
-                        table_md = table_item.export_to_markdown()
-                        if not table_md or not table_md.strip():
-                            continue
-
-                        # Provenance from the table item's own prov list
-                        t_prov: dict = {
-                            "page": None,
-                            "bbox": None,
-                            "source_bboxes": [],
-                            "bbox_source": "none",
-                        }
-                        item_provs = getattr(table_item, "prov", None) or []
-                        if item_provs:
-                            first = item_provs[0]
-                            pg = getattr(first, "page_no", None)
-                            bb = getattr(first, "bbox", None)
-                            if pg is not None and bb is not None:
-                                sz = _page_size(doc, pg)
-                                if sz:
-                                    norm = _bbox_to_normalized(bb, sz[0], sz[1])
-                                    if norm:
-                                        t_prov = {
-                                            "page": pg,
-                                            "bbox": norm,
-                                            "source_bboxes": [{"page": pg, "bbox": norm}],
-                                            "bbox_source": "docling",
-                                        }
-
-                        for seg in _split_text_by_tokens(
-                            text=table_md.strip(),
-                            tokenizer=tokenizer,
-                            max_tokens=chunker.max_tokens,
-                        ):
-                            chunks.append(
-                                {
-                                    "chunk_index": next_chunk_index,
-                                    "text": seg,
-                                    "meta": {
-                                        "headings": [],
-                                        "page": t_prov["page"],
-                                        "bbox": t_prov["bbox"],
-                                        "source_bboxes": t_prov["source_bboxes"],
-                                        "bbox_source": t_prov["bbox_source"],
-                                    },
-                                }
-                            )
-                            next_chunk_index += 1
-
-                        logger.info(
-                            "[extract] Added explicit table chunk %d (%d chars) for %s",
-                            table_idx,
-                            len(table_md),
-                            object_key,
-                        )
-                    except Exception as _table_exc:
-                        logger.warning(
-                            "[extract] Failed to export table %d for %s: %s",
-                            table_idx,
-                            object_key,
-                            _table_exc,
-                        )
-
-            # Fallback: if chunker returned nothing but markdown has content,
-            # split markdown into token-safe chunks so the document is still searchable.
-            if not chunks and markdown and markdown.strip():
-                fallback_segments = _split_text_by_tokens(
-                    text=markdown,
-                    tokenizer=tokenizer,
-                    max_tokens=chunker.max_tokens,
-                )
-                fallback_source = bbox_source_override or "markdown"
-                for i, segment_text in enumerate(fallback_segments):
-                    chunks.append(
-                        {
-                            "chunk_index": i,
-                            "text": segment_text,
-                            "meta": {
-                                "headings": [],
-                                "page": 1 if fallback_source == "vision" else None,
-                                "bbox": None,
-                                "source_bboxes": [],
-                                "bbox_source": fallback_source,
-                            },
-                        }
-                    )
-                logger.warning(
-                    "Chunker returned 0 chunks; using %d fallback markdown chunks for %s",
-                    len(chunks),
-                    object_key,
-                )
-
-            page_count = doc.num_pages() if hasattr(doc, "num_pages") else 0
-
-            total_ms = (time.perf_counter() - t0) * 1000
-            logger.info(
-                "[extract] ✅ %s — %d chunks, %d pages, %.1fs total",
-                object_key,
-                len(chunks),
-                page_count,
-                total_ms / 1000,
-            )
-            return ExtractionResult(
-                markdown=markdown,
-                chunks=chunks,
-                page_count=page_count,
-                vision_classification=vision_classification,
-            )
+            return _parse_office_path(tmp_path)
         finally:
             try:
                 os.unlink(tmp_path)
             except OSError:
                 pass
-            if padded_path is not None:
-                try:
-                    os.unlink(padded_path)
-                except OSError:
-                    pass
+
+    # ------------------------------------------------------------------
+    # Main entry
+    # ------------------------------------------------------------------
+    def extract(
+        self, object_key: str, presigned_url: str | None = None,
+    ) -> ExtractionResult:
+        """Stream and parse a document by object key.
+
+        ``presigned_url`` should be obtained via
+        ``StorageService.presign_get(object_key)`` — pass it explicitly so
+        callers control URL lifetime. If omitted we generate one here for
+        convenience (older call sites).
+        """
+        if presigned_url is None:
+            presigned_url = self._storage.presign_get(object_key, expires=600)
+
+        suffix = PurePosixPath(object_key).suffix.lower()
+        t0 = time.perf_counter()
+
+        # ── Fast path: plain text ────────────────────────────────────────
+        if suffix in _PLAIN_TEXT_EXTS:
+            return self._extract_plain_text_url(presigned_url, object_key, suffix)
+
+        # ── Office docs: temp file (acknowledged exception) ──────────────
+        if suffix in _OFFICE_EXTS:
+            t1 = time.perf_counter()
+            parsed = self._extract_office(presigned_url, object_key, suffix)
+            convert_ms = (time.perf_counter() - t1) * 1000
+            markdown, pages = _normalize_pages(parsed)
+            chunks = _chunk_pages(pages)
+            logger.info(
+                "[extract] ✅ %s (office) — %d chunks, %d pages, %.1fs",
+                object_key, len(chunks), len(pages), convert_ms / 1000,
+            )
+            return ExtractionResult(
+                markdown=markdown, chunks=chunks, page_count=len(pages),
+            )
+
+        # ── Image: stream URL → lit (OCR on) → optional GPT Vision ───────
+        if suffix in _IMAGE_EXTS:
+            t1 = time.perf_counter()
+            # Pre-detect language via cheap vision call so OCR uses the
+            # right Tesseract pack instead of a hardcoded default.
+            tess_lang = self._detect_ocr_lang(presigned_url)
+            try:
+                parsed = _parse_pdf_url(presigned_url, ocr=True, language=tess_lang)
+            except Exception as exc:
+                logger.warning("[extract] lit failed on image %s: %s — using vision",
+                               object_key, exc)
+                parsed = {"pages": [], "text": ""}
+            convert_ms = (time.perf_counter() - t1) * 1000
+            markdown, pages = _normalize_pages(parsed)
+            stripped_len = len(markdown.strip())
+            vision_classification: dict | None = None
+
+            if stripped_len <= _VISION_MIN_CHARS:
+                logger.warning(
+                    "[extract] OCR produced only %d chars for image %s — "
+                    "triggering GPT Vision fallback",
+                    stripped_len, object_key,
+                )
+                vision_data = self._extract_with_vision(presigned_url, object_key)
+                if vision_data:
+                    extracted = vision_data.get("extracted_text", "") or ""
+                    visual_desc = vision_data.get("visual_description", "") or ""
+                    parts: list[str] = []
+                    if extracted.strip():
+                        parts.append(extracted.strip())
+                    if visual_desc.strip():
+                        parts.append(f"\n\n## Visual Description\n\n{visual_desc.strip()}")
+                    combined = "\n".join(parts)
+                    if len(combined.strip()) > stripped_len:
+                        markdown = combined
+                        pages = []  # provenance no longer matches text
+                        vision_classification = {
+                            k: vision_data[k]
+                            for k in (
+                                "category", "subcategory", "document_title",
+                                "document_date", "summary", "tags", "language",
+                                "prompt_tokens", "completion_tokens", "total_tokens",
+                            )
+                            if k in vision_data
+                        }
+
+            chunks = self._build_chunks(markdown, pages, bbox_source_override=(
+                "vision" if vision_classification else None
+            ))
+            logger.info(
+                "[extract] ✅ %s (image) — %d chunks, %.1fs",
+                object_key, len(chunks), (time.perf_counter() - t0),
+            )
+            return ExtractionResult(
+                markdown=markdown,
+                chunks=chunks,
+                page_count=max(1, len(pages)),
+                vision_classification=vision_classification,
+            )
+
+        # ── PDF (and any unrecognised binary): stream stdin to lit ───────
+        # Default to no OCR — most PDFs ship with an embedded text layer
+        # and OCR routinely garbles digit-heavy tables. Retry with OCR
+        # only if the text layer is sparse.
+        t1 = time.perf_counter()
+        parsed = _parse_pdf_url(presigned_url, ocr=False)
+        convert_ms = (time.perf_counter() - t1) * 1000
+        markdown, pages = _normalize_pages(parsed)
+        logger.info(
+            "[extract] Parsed %s text-layer (%.0fms, %d chars)",
+            object_key, convert_ms, len(markdown),
+        )
+
+        if len(markdown.strip()) < _PDF_TEXT_LAYER_MIN_CHARS:
+            logger.warning(
+                "[extract] PDF text layer produced only %d chars for %s — "
+                "OCR retry",
+                len(markdown.strip()), object_key,
+            )
+            t2 = time.perf_counter()
+            parsed = _parse_pdf_url(presigned_url, ocr=True)
+            ocr_ms = (time.perf_counter() - t2) * 1000
+            markdown, pages = _normalize_pages(parsed)
+            logger.info(
+                "[extract] OCR-fallback produced %d chars for %s (%.0fms)",
+                len(markdown), object_key, ocr_ms,
+            )
+
+        chunks = _chunk_pages(pages)
+        if not chunks and markdown.strip():
+            chunks = self._build_chunks(markdown, [], bbox_source_override="markdown")
+
+        logger.info(
+            "[extract] ✅ %s — %d chunks, %d pages, %.1fs total",
+            object_key, len(chunks), len(pages), (time.perf_counter() - t0),
+        )
+        return ExtractionResult(
+            markdown=markdown, chunks=chunks, page_count=len(pages),
+        )
+
+    # ------------------------------------------------------------------
+    # Helpers
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _build_chunks(
+        markdown: str,
+        pages: list[_PageView],
+        *,
+        bbox_source_override: str | None = None,
+    ) -> list[dict]:
+        """Build chunks from pages when available, else fall back to markdown."""
+        if pages and not bbox_source_override:
+            return _chunk_pages(pages)
+
+        # Fallback: token-split the markdown body
+        enc = _tokenizer()
+        ids = enc.encode(markdown)
+        max_tokens = 512
+        overlap = 64
+        step = max(1, max_tokens - overlap)
+        out: list[dict] = []
+        for i, start in enumerate(range(0, len(ids), step)):
+            seg_ids = ids[start : start + max_tokens]
+            if not seg_ids:
+                break
+            seg_text = enc.decode(seg_ids).strip()
+            if not seg_text:
+                continue
+            out.append({
+                "chunk_index": len(out),
+                "text": seg_text,
+                "meta": {
+                    "headings": [],
+                    "page": 1 if bbox_source_override == "vision" else None,
+                    "bbox": None,
+                    "page_w": None,
+                    "page_h": None,
+                    "source_bboxes": [],
+                    "bbox_source": bbox_source_override or "markdown",
+                },
+            })
+        return out

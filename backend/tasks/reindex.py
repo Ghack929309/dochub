@@ -75,6 +75,7 @@ async def reindex_all_documents(ctx: dict) -> dict:
     )
     embedding = _embedding()
     extraction = _extraction()
+    storage = _storage()
     current_model = embedding.model_name
 
     # ── Resume support via reindex_progress table ───────────────────────────────────────
@@ -129,7 +130,7 @@ async def reindex_all_documents(ctx: dict) -> dict:
     # (read already-done, per-doc insert, final cleanup) to avoid repeated
     # connection overhead and blocking the event loop.
     async with await psycopg.AsyncConnection.connect(
-        _clean_db_url(settings.database_url), autocommit=True
+        _clean_db_url(settings.database_url), autocommit=True, prepare_threshold=None
     ) as pg_conn:
         # Read already-completed documents from a previous attempt
         cur = await pg_conn.execute(
@@ -164,7 +165,7 @@ async def reindex_all_documents(ctx: dict) -> dict:
         # ── Concurrent processing setup ────────────────────────────────
         # Run up to N documents in parallel inside this single worker
         # process. Each task is mostly I/O (S3 download, OpenAI embed,
-        # Supabase REST writes) with one CPU-bound segment (Docling
+        # Supabase REST writes) with one CPU-bound segment (LiteParse
         # extract) which already runs in to_thread → unblocks the loop.
         concurrency = max(1, get_settings().reindex_concurrency)
         sem = asyncio.Semaphore(concurrency)
@@ -233,9 +234,12 @@ async def reindex_all_documents(ctx: dict) -> dict:
                         idx, total_docs, doc_id, doc_filename, doc_key,
                     )
 
-                    # 1. Re-extract with new chunk size (512 tokens)
+                    # 1. Re-extract via LiteParse (presigned-URL streaming)
                     object_key = doc["object_key"]
-                    ext_result = await asyncio.to_thread(extraction.extract, object_key)
+                    presigned_url = storage.presign_get(object_key, expires=600)
+                    ext_result = await asyncio.to_thread(
+                        extraction.extract, object_key, presigned_url,
+                    )
 
                     # 2. Re-embed chunks (batches of 256 → fewer API round trips)
                     chunk_texts = [c["text"] for c in ext_result.chunks]
@@ -255,7 +259,8 @@ async def reindex_all_documents(ctx: dict) -> dict:
                         .execute()
                     )
 
-                    # 4. Insert new chunks (batches of 200 → fewer round trips)
+                    # 4. Insert new chunks via direct psycopg3 (bypasses PostgREST
+                    #    statement_timeout; one parameterized stmt per row).
                     chunk_rows = []
                     for i, chunk in enumerate(ext_result.chunks):
                         vector = all_vectors[i] if i < len(all_vectors) else None
@@ -269,12 +274,24 @@ async def reindex_all_documents(ctx: dict) -> dict:
                             "meta": chunk.get("meta") or {},
                         })
 
-                    for i in range(0, len(chunk_rows), 200):
-                        batch = chunk_rows[i:i + 200]
-                        await asyncio.to_thread(
-                            lambda b=batch: supabase.table("document_chunks")
-                            .insert(b).execute()
+                    _INSERT_SQL = """
+                        INSERT INTO document_chunks
+                            (document_id, chunk_index, content, token_count,
+                             embedding, embedding_model, meta)
+                        VALUES (%s, %s, %s, %s, %s::vector, %s, %s)
+                    """
+                    from psycopg.types.json import Jsonb
+                    chunk_params = [
+                        (
+                            r["document_id"], r["chunk_index"], r["content"],
+                            r["token_count"], r["embedding"],
+                            r["embedding_model"], Jsonb(r["meta"] or {}),
                         )
+                        for r in chunk_rows
+                    ]
+                    async with pg_lock:
+                        async with pg_conn.cursor() as cur:
+                            await cur.executemany(_INSERT_SQL, chunk_params)
 
                     # 5. Update document-level embedding metadata
                     await asyncio.to_thread(

@@ -1,7 +1,7 @@
 ## ─── Stage 1: install Python dependencies ────────────────────────────────────
 FROM python:3.11-slim AS deps
 
-# System libraries needed by docling / sentence-transformers / psycopg
+# System libraries needed by sentence-transformers / psycopg / pillow
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        build-essential \
@@ -45,19 +45,55 @@ RUN --mount=type=cache,target=/root/.cache/uv \
       exit 1; \
     fi && \
     /app/backend/.venv/bin/python -B -c \
-      "import sentence_transformers, transformers, torch; \
+      "import sentence_transformers, transformers, torch, liteparse, tiktoken, httpx; \
        print('deps verify ok:', sentence_transformers.__version__, transformers.__version__, torch.__version__)"
 
 
 ## ─── Stage 2: production image ───────────────────────────────────────────────
 FROM python:3.11-slim
 
-# Runtime system libraries (same set as build stage, smaller list — no build-essential)
+# Runtime system libraries:
+#   libgl1, libglib2.0-0  — pillow / opencv for sentence-transformers
+#   curl, ca-certificates — Node.js install + general healthchecks
+#   tesseract-ocr + eng   — OCR engine used by liteparse for scanned pages
+#   libreoffice           — Office-document conversion path inside liteparse
+#   imagemagick           — image preprocessing helpers used by liteparse
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        libgl1 \
        libglib2.0-0 \
+       curl \
+       ca-certificates \
+       gnupg \
+       tesseract-ocr \
+       tesseract-ocr-eng \
+       tesseract-ocr-fra \
+       tesseract-ocr-spa \
+       tesseract-ocr-deu \
+       tesseract-ocr-ita \
+       tesseract-ocr-por \
+       tesseract-ocr-nld \
+       tesseract-ocr-osd \
+       libreoffice \
+       imagemagick \
     && rm -rf /var/lib/apt/lists/*
+
+# ── Install Node.js 20.x + pin LiteParse CLI globally ────────────────────────
+# liteparse Python package shells out to `lit` (provided by
+# @llamaindex/liteparse). Pin both Python and Node packages to insulate
+# against breaking releases.
+RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && rm -rf /var/lib/apt/lists/* \
+    && npm install -g @llamaindex/liteparse@~1.5 \
+    && lit --version
+
+# Pre-bake every installed Tesseract traineddata file into a stable path
+# so cold starts never need to fetch from a CDN. apt installs traineddata
+# under /usr/share/tesseract-ocr/*/tessdata; we mirror them all here.
+RUN mkdir -p /opt/tessdata \
+    && cp /usr/share/tesseract-ocr/*/tessdata/*.traineddata /opt/tessdata/
+ENV TESSDATA_PREFIX=/opt/tessdata
 
 WORKDIR /app
 
